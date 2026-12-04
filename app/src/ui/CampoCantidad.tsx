@@ -1,5 +1,5 @@
 import { Minus, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { ajustarAPermitido, equivalenciaCompleta, maxFormatos, nombreFormato, normalizarFormatos } from '../domain/cantidades';
 import type { Producto } from '../domain/tipos';
 
@@ -12,24 +12,26 @@ interface Props {
   compacto?: boolean;
   /** Oculta la línea de equivalencia en vivo (p. ej. en la tabla densa). */
   sinEquivalencia?: boolean;
+  /** Mínimo que puede emitir (1 en el pedido: para quitar una línea hay un botón propio). */
+  minimo?: number;
 }
 
 /** Selector de cantidad en FORMATOS de compra, con unidades y equivalencia en vivo y aviso de tope. */
-export function CampoCantidad({ producto, valor, onChange, compacto = false, sinEquivalencia = false }: Props) {
+export function CampoCantidad({ producto, valor, onChange, compacto = false, sinEquivalencia = false, minimo = 0 }: Props) {
   const [texto, setTexto] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const tope = maxFormatos(producto);
   const actual = normalizarFormatos(valor);
 
   const aplicar = (n: number) => {
-    const r = ajustarAPermitido(n, producto);
+    const r = ajustarAPermitido(Math.max(n, minimo), producto);
     setAviso(r.aviso);
     onChange(r.formatos);
     return r.formatos;
   };
   const equiv = sinEquivalencia ? null : equivalenciaCompleta(actual, producto);
   const nombre = nombreFormato(producto, actual === 1 ? 1 : 2);
-  const idAviso = `aviso-${producto.id}`;
+  const idAviso = useId();
   const lado = compacto ? 'h-8 w-8' : 'h-9 w-9';
 
   return (
@@ -39,7 +41,7 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
           <button
             type="button"
             aria-label={`Quitar un ${nombreFormato(producto, 1)}`}
-            disabled={actual <= 0}
+            disabled={actual <= minimo}
             onClick={() => {
               setTexto(null);
               aplicar(actual - 1);
@@ -61,7 +63,7 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
               if (raw.trim() === '') {
                 setTexto('');
                 setAviso(null);
-                onChange(0);
+                if (minimo === 0) onChange(0);
                 return;
               }
               setTexto(null);

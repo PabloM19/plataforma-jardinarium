@@ -1,4 +1,4 @@
-import { agruparPorProveedor } from './carrito';
+import { agruparPorProveedor, type ResumenImportes } from './carrito';
 import { ajustarAPermitido, maxFormatos } from './cantidades';
 import { formatPrecio, porteEfectivo, sumar, totalLinea } from './dinero';
 import type {
@@ -29,6 +29,21 @@ export function totalSolicitud(s: Solicitud): Cent {
 }
 export function portesPendientesSolicitud(s: Solicitud): number {
   return s.bloques.filter((b) => porteBloque(b) === null).length;
+}
+
+/** Lo que falta para el pedido mínimo del bloque con las cantidades ACTUALES (0 si se llega o no hay mínimo). */
+export function faltaParaMinimoBloque(b: BloqueSolicitud): Cent {
+  return b.pedidoMinimo === null ? 0 : Math.max(0, b.pedidoMinimo - subtotalBloque(b));
+}
+/** Desglose de la solicitud. `total` coincide siempre con `totalSolicitud`. */
+export function resumenSolicitud(s: Solicitud): ResumenImportes {
+  const mercancia = sumar(s.bloques.map(subtotalBloque));
+  const portes = sumar(s.bloques.map((b) => porteBloque(b) ?? 0));
+  return { mercancia, portes, portesPendientes: portesPendientesSolicitud(s), total: mercancia + portes };
+}
+/** Líneas de la solicitud que Central ha ajustado. */
+export function lineasAjustadas(s: Solicitud): number {
+  return s.bloques.reduce((n, b) => n + b.lineas.filter((l) => l.ajuste !== null).length, 0);
 }
 
 export interface ParametrosCrear {

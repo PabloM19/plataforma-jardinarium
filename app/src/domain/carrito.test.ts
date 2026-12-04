@@ -5,6 +5,7 @@ import {
   lineasVista,
   portesPendientes,
   quitarDelCarrito,
+  resumenCarrito,
   reconocerPrecios,
   subtotalCarrito,
   totalCarrito,
@@ -75,5 +76,17 @@ describe('subtotalCarrito', () => {
     const portes = sumar(bloques.map((b) => b.porteAplicado ?? 0));
     expect(subtotalCarrito(bloques)).toBe(sumar(bloques.flatMap((b) => b.lineas.map((l) => l.total))));
     expect(totalCarrito(bloques)).toBe(subtotalCarrito(bloques) + portes);
+  });
+});
+
+describe('resumenCarrito', () => {
+  it('mercancía + portes conocidos = totalCarrito, y cuenta los portes pendientes', () => {
+    const carrito = anadirAlCarrito([], P('fansa-deroma:DER-1001'), 2).carrito;
+    const bloques = agruparPorProveedor(carrito, base.productos, base.proveedores);
+    const r = resumenCarrito(bloques);
+    expect(r.total).toBe(totalCarrito(bloques));
+    expect(r.mercancia + r.portes).toBe(r.total);
+    expect(r.portesPendientes).toBe(portesPendientes(bloques));
+    expect(resumenCarrito([])).toEqual({ mercancia: 0, portes: 0, portesPendientes: 0, total: 0 });
   });
 });
