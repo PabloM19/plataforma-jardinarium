@@ -35,9 +35,13 @@ export function construirBase(
   hashExtra = '',
 ): BaseCatalogo {
   const productos: Record<string, Producto> = {};
+  const fechaProveedor = new Map(proveedores.map((p) => [p.id, p.fechaActualizacion]));
   for (const { reservadoParaAlta, ...resto } of semilla.articulos) {
+    // Una sola fecha de «disponible según vivero»: la de actualización del proveedor, si consta.
+    const fecha = fechaProveedor.get(resto.proveedorId);
     productos[resto.id] = {
       ...resto,
+      disponible: resto.disponible && fecha ? { ...resto.disponible, fecha } : resto.disponible,
       publicado: !reservadoParaAlta,
       altaEnVersion: null,
       cambioPrecioEnVersion: null,

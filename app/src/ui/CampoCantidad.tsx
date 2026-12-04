@@ -1,0 +1,95 @@
+import { Minus, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { ajustarAPermitido, equivalenciaCompleta, maxFormatos, nombreFormato, normalizarFormatos } from '../domain/cantidades';
+import type { Producto } from '../domain/tipos';
+
+interface Props {
+  producto: Producto;
+  /** Formatos (cajas, packs…) seleccionados. */
+  valor: number;
+  /** Solo emite enteros ≥ 0 y dentro del disponible. */
+  onChange: (formatos: number) => void;
+  compacto?: boolean;
+  /** Oculta la línea de equivalencia en vivo (p. ej. en la tabla densa). */
+  sinEquivalencia?: boolean;
+}
+
+/** Selector de cantidad en FORMATOS de compra, con unidades y equivalencia en vivo y aviso de tope. */
+export function CampoCantidad({ producto, valor, onChange, compacto = false, sinEquivalencia = false }: Props) {
+  const [texto, setTexto] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const tope = maxFormatos(producto);
+  const actual = normalizarFormatos(valor);
+
+  const aplicar = (n: number) => {
+    const r = ajustarAPermitido(n, producto);
+    setAviso(r.aviso);
+    onChange(r.formatos);
+    return r.formatos;
+  };
+  const equiv = sinEquivalencia ? null : equivalenciaCompleta(actual, producto);
+  const nombre = nombreFormato(producto, actual === 1 ? 1 : 2);
+  const idAviso = `aviso-${producto.id}`;
+  const lado = compacto ? 'h-8 w-8' : 'h-9 w-9';
+
+  return (
+    <div className="min-w-0">
+      <div className="flex items-center gap-2">
+        <div className="inline-flex items-center rounded-lg border border-borde-fuerte bg-white">
+          <button
+            type="button"
+            aria-label={`Quitar un ${nombreFormato(producto, 1)}`}
+            disabled={actual <= 0}
+            onClick={() => {
+              setTexto(null);
+              aplicar(actual - 1);
+            }}
+            className={`${lado} inline-grid place-items-center rounded-l-lg text-texto-suave hover:bg-fondo disabled:opacity-35`}
+          >
+            <Minus size={14} aria-hidden="true" />
+          </button>
+          <input
+            type="text"
+            inputMode="numeric"
+            aria-label={`Cantidad de ${producto.nombre} (${nombreFormato(producto)})`}
+            aria-describedby={aviso ? idAviso : undefined}
+            value={texto ?? String(actual)}
+            onFocus={(e) => e.currentTarget.select()}
+            onBlur={() => setTexto(null)}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (raw.trim() === '') {
+                setTexto('');
+                setAviso(null);
+                onChange(0);
+                return;
+              }
+              setTexto(null);
+              aplicar(Number(raw.replace(',', '.')));
+            }}
+            className={`cifras ${compacto ? 'h-8 w-11' : 'h-9 w-12'} border-x border-borde bg-transparent text-center text-sm font-semibold text-texto outline-none focus:bg-planta-soft`}
+          />
+          <button
+            type="button"
+            aria-label={`Añadir un ${nombreFormato(producto, 1)}`}
+            disabled={actual >= tope}
+            onClick={() => {
+              setTexto(null);
+              aplicar(actual + 1);
+            }}
+            className={`${lado} inline-grid place-items-center rounded-r-lg text-texto-suave hover:bg-fondo disabled:opacity-35`}
+          >
+            <Plus size={14} aria-hidden="true" />
+          </button>
+        </div>
+        <span className="text-xs text-texto-suave">{nombre}</span>
+      </div>
+      {equiv && actual > 0 && <div className="cifras mt-1 text-xs text-texto-suave">{equiv}</div>}
+      {aviso && (
+        <div id={idAviso} role="status" className="mt-1 rounded-md bg-aviso-soft px-2 py-1 text-xs text-aviso-texto">
+          {aviso}
+        </div>
+      )}
+    </div>
+  );
+}

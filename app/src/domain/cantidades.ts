@@ -36,7 +36,7 @@ export function ajustarAPermitido(n: number, p: ConFormato): { formatos: number;
   const pedido = normalizarFormatos(n);
   const tope = maxFormatos(p);
   if (pedido <= tope) return { formatos: pedido, aviso: null };
-  const aviso = `Solo caben ${formatNumero(tope)} ${tope === 1 ? 'formato' : 'formatos'}. ${textoDisponible(p) ?? ''}`.trim();
+  const aviso = `Solo caben ${formatNumero(tope)} ${nombreFormato(p, tope)}. ${textoDisponible(p) ?? ''}`.trim();
   return { formatos: tope, aviso };
 }
 
@@ -73,5 +73,50 @@ export function equivalencia(formatos: number, p: ConFormato): string | null {
   else if (e?.plantasPorCarry) carries = u / e.plantasPorCarry;
   if (carries !== null) partes.push(plural(carries, 'carry', 'carries'));
 
+  return partes.length ? partes.join(' · ') : null;
+}
+
+/** «caja» / «cajas» según la cantidad (por defecto, plural). */
+export function nombreFormato(p: Pick<Producto, 'formato'>, n = 2): string {
+  const [sing, pl] = NOMBRE_FORMATO[p.formato.tipo];
+  return n === 1 ? sing : pl;
+}
+
+/** Referencia logística fija: «1 piso = 6 cajas · 1 carry = 7 pisos». null si no hay equivalencias. */
+export function referenciaLogistica(p: Pick<Producto, 'equivalencias' | 'formato'>): string | null {
+  const e = p.equivalencias;
+  if (!e) return null;
+  const partes: string[] = [];
+  if (e.cajasPorPiso) partes.push(`1 piso = ${plural(e.cajasPorPiso, 'caja', 'cajas')}`);
+  else if (e.plantasPorPiso) partes.push(`1 piso = ${plural(e.plantasPorPiso, 'planta', 'plantas')}`);
+  if (e.cajasPorPiso && e.pisosPorCarry) partes.push(`1 carry = ${plural(e.pisosPorCarry, 'piso', 'pisos')}`);
+  else if (e.plantasPorCarry) partes.push(`1 carry = ${plural(e.plantasPorCarry, 'planta', 'plantas')}`);
+  return partes.length ? partes.join(' · ') : null;
+}
+
+/**
+ * Equivalencia legible de una cantidad: unidades y, de la logística, solo pisos o carries COMPLETOS
+ * (≥ 1). Si no llega a un piso, «menos de un piso». Nada de fracciones.
+ */
+export function equivalenciaCompleta(formatos: number, p: ConFormato): string | null {
+  const n = normalizarFormatos(formatos);
+  const u = unidades(n, p);
+  const e = p.equivalencias;
+  const partes: string[] = [];
+  const [sing, pl] = NOMBRE_FORMATO[p.formato.tipo];
+  if (p.formato.unidades > 1) partes.push(`${plural(n, sing, pl)} = ${formatNumero(u)} ud`);
+  let pisos: number | null = null;
+  if (e?.cajasPorPiso) pisos = n / e.cajasPorPiso;
+  else if (e?.plantasPorPiso) pisos = u / e.plantasPorPiso;
+  let carries: number | null = null;
+  if (e?.cajasPorPiso && e.pisosPorCarry) carries = n / e.cajasPorPiso / e.pisosPorCarry;
+  else if (e?.plantasPorCarry) carries = u / e.plantasPorCarry;
+  const EPS = 1e-9;
+  if (pisos !== null && n > 0) {
+    const pisosCompletos = Math.floor(pisos + EPS);
+    if (pisosCompletos < 1) partes.push('menos de un piso');
+    else partes.push(`${plural(pisosCompletos, 'piso completo', 'pisos completos')}`);
+  }
+  if (carries !== null && carries + EPS >= 1) partes.push(plural(Math.floor(carries + EPS), 'carry completo', 'carries completos'));
   return partes.length ? partes.join(' · ') : null;
 }

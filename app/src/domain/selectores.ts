@@ -9,6 +9,14 @@ export function solicitudesDeGarden(estado: Pick<EstadoDemo, 'solicitudes'>, gar
     .sort((a, b) => b.creadaEl.localeCompare(a.creadaEl) || b.numero.localeCompare(a.numero));
 }
 
+/** Una solicitud está abierta mientras no esté tramitada (recibida o en revisión). */
+export function esAbierta(s: Pick<Solicitud, 'estado'>): boolean {
+  return s.estado !== 'tramitada';
+}
+export function solicitudesAbiertas<T extends Pick<Solicitud, 'estado'>>(lista: readonly T[]): T[] {
+  return lista.filter(esAbierta);
+}
+
 /** Una solicitud ajena responde igual que una inexistente. */
 export function solicitudDeGarden(estado: Pick<EstadoDemo, 'solicitudes'>, gardenId: string, id: string): Solicitud | null {
   return estado.solicitudes.find((s) => s.id === id && s.gardenId === gardenId) ?? null;
