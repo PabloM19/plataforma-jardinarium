@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/quicksand/500.css";
+@import "@fontsource/quicksand/600.css";
+@import "@fontsource/quicksand/700.css";
+
+/* Tokens de marca Jardinarium + tokens de trabajo de Stitch. `static` fuerza su emisión en el CSS compilado. */
+@theme static {
+  /* Marca */
+  --color-marca: #006341;
+  --color-marca-oscuro: #073c2d;
+  --color-lima: #c6d400;
+
+  /* Superficies, bordes y texto (Stitch) */
+  --color-fondo: #f6f8f5;
+  --color-superficie: #ffffff;
+  --color-borde: #dfe5df;
+  --color-borde-fuerte: #c5cdc5;
+  --color-texto: #202924;
+  --color-texto-suave: #5c6960;
+
+  /* Acentos por vertical / rol */
+  --color-brico: #465970;
+  --color-brico-soft: #e9edf2;
+  --color-planta: #245f40;
+  --color-planta-soft: #e6f1ea;
+  --color-central: #80683f;
+  --color-central-soft: #f5efe3;
+
+  /* Estados */
+  --color-exito: #1e6b43;
+  --color-exito-soft: #e6f4ec;
+  --color-exito-texto: #144d2f;
+  --color-aviso: #9a5b13;
+  --color-aviso-soft: #fdf3e7;
+  --color-aviso-texto: #6b3d09;
+  --color-error: #b91c1c;
+  --color-error-soft: #feecec;
+  --color-error-texto: #7f1d1d;
+  --color-info: #2b5b84;
+  --color-info-soft: #eaf2f8;
+  --color-info-texto: #1d3e5b;
+
+  /* Radios */
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Sombra ambiental de Stitch */
+  --shadow-ambiental: 0 1px 2px rgba(23, 60, 43, 0.04), 0 4px 12px rgba(23, 60, 43, 0.03);
+
+  /* Tipografía */
+  --font-sans: "Inter Variable", system-ui, sans-serif;
+  --font-marca: "Quicksand", "Inter Variable", system-ui, sans-serif;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background: var(--color-fondo);
+    color: var(--color-texto);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2 {
+    font-family: var(--font-marca);
+    font-weight: 700;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-marca);
+    outline-offset: 2px;
+  }
+}
+
+@utility cifras {
+  font-variant-numeric: tabular-nums;
+}
