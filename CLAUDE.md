@@ -15,7 +15,14 @@ con Jardinarium del **10/12/2026, 14:00**. Lo hace Green Digital.
   y activos de marca en `/Users/bleras/Documents/ChatGPT/jardinarium/cornella/assets/` (emblema, iconos).
 
 ## Comandos (dentro de `app/`)
-Se completan al montar el andamiaje (Fase 0): `npm run dev`, `npm run build`, `npm test`, `npm run lint`.
+- `npm install` — dependencias (Node 22; react-router 8 avisa de `engines` ≥ 22.22 en Node 22.17, sin efecto en el navegador).
+- `npm run dev` — servidor de desarrollo (Vite).
+- `npm test` — Vitest (jsdom). `npm run test:watch` en modo vigilancia.
+- `npm run lint` — ESLint. `npm run typecheck` — `tsc -b --noEmit`.
+- `npm run build` — `tsc -b` + `vite build` (salida en `dist/`). `npm run preview` — sirve `dist/` en :4173.
+- `npm run e2e` — Playwright (chromium); construye y levanta `preview` solo. Un spec: `npm run e2e -- humo.spec.ts`.
+- Primera vez en una máquina: `npx playwright install chromium`.
+- Puerta de cada fase: `npm run lint && npm test && npm run build`.
 
 ## Reglas del producto
 - **Coherencia de datos por encima de todo.** Totales derivados de las líneas, cantidades en múltiplos

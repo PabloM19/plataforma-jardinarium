@@ -11,3 +11,13 @@ dist/
 .DS_Store
 .env*
 !.env.example
+
+# Extracción bruta del portal (precios reales)
+datos/extraccion/
+
+# Playwright
+app/test-results/
+app/playwright-report/
+
+# Crudo de extracción (si se usa la ruta del plan original)
+app/datos/crudo/
