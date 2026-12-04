@@ -2,8 +2,8 @@ import { ArrowRight, CalendarClock, Info } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import type { SemillaProveedor, Vertical } from '../../data/esquema-semilla';
-import { etiquetaVersion, recuentoPorProveedor, textoCondiciones } from '../../domain/catalogo-vista';
-import { formatFecha, formatNumero } from '../../domain/fechas';
+import { etiquetaVersion, recuentoPorProveedor, textoActualizacion, textoCondiciones } from '../../domain/catalogo-vista';
+import { formatNumero } from '../../domain/fechas';
 import { useProductos, useProveedores, useVersion } from '../../store/hooks';
 import { Badge } from '../../ui/Badge';
 import { Cabecera } from '../../ui/Cabecera';
@@ -48,7 +48,7 @@ function TarjetaProveedor({ proveedor, articulos }: { proveedor: SemillaProveedo
       <div className="mt-4 flex items-center gap-2 text-sm text-texto-suave">
         <CalendarClock size={15} aria-hidden="true" className="shrink-0" />
         <span className="cifras">
-          {proveedor.fechaActualizacion ? `Actualizado el ${formatFecha(proveedor.fechaActualizacion)}` : 'Fecha de actualización no registrada'}
+          {textoActualizacion(version)}
         </span>
       </div>
       {disponible && (

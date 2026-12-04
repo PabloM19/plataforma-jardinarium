@@ -1,3 +1,4 @@
+import { conflictoIdentificadores } from './lote-simulado';
 import type { SemillaPortal, SemillaProveedor } from '../data/esquema-semilla';
 import type {
   BaseCatalogo,
@@ -106,6 +107,17 @@ export function valoresEfectivos(fila: FilaLote): Partial<Producto> {
   return { ...fila.propuesto, ...(fila.correccion ?? {}) };
 }
 
+/** Lo que publicaría el lote ahora: altas y cambios aceptados/corregidos, y filas pendientes o excluidas. */
+export function resumenPublicacion(filas: readonly FilaLote[]): VersionCatalogo['resumen'] {
+  const aplicada = (f: FilaLote) => f.decision === 'aceptada' || f.decision === 'corregida';
+  return {
+    altas: filas.filter((f) => f.tipo === 'alta' && aplicada(f)).length,
+    cambios: filas.filter((f) => f.tipo === 'cambio' && aplicada(f)).length,
+    pendientes: filas.filter((f) => f.decision === 'pendiente').length,
+    excluidas: filas.filter((f) => f.decision === 'excluida').length,
+  };
+}
+
 /**
  * Publica el lote: aplica SOLO las filas aceptadas/corregidas, deja las pendientes en su versión anterior
  * y crea la versión n+1. No toca `solicitudes` (están congeladas).
@@ -129,6 +141,17 @@ export function publicarLote(
     if (f.decision === 'aceptada' && (f.incidencia === 'identificador_duplicado' || f.incidencia === 'formato_incompleto')) {
       throw new Error('Una fila con incidencia de datos solo se publica corregida');
     }
+  }
+
+  const conflicto = conflictoIdentificadores(lote.filas, productos);
+  if (conflicto) throw new Error(conflicto);
+  for (const f of aplicadas) {
+    const ef = valoresEfectivos(f);
+    const actual = productos[f.productoId];
+    const neto = ef.precioNeto ?? actual?.precioNeto;
+    const pvp = ef.pvp !== undefined ? ef.pvp : actual?.pvp;
+    if (neto !== undefined && !(neto > 0)) throw new Error('Una fila tiene un precio no válido');
+    if (neto !== undefined && pvp != null && pvp < neto) throw new Error('El PVP no puede ser inferior al precio neto');
   }
 
   const n = (catalogo.versiones[catalogo.versiones.length - 1]?.numero ?? 0) + 1;
@@ -160,12 +183,7 @@ export function publicarLote(
     publicadaEl: el,
     publicadaPor: usuario,
     loteId,
-    resumen: {
-      altas: aplicadas.filter((f) => f.tipo === 'alta').length,
-      cambios: aplicadas.filter((f) => f.tipo === 'cambio').length,
-      pendientes: lote.filas.filter((f) => f.decision === 'pendiente').length,
-      excluidas: lote.filas.filter((f) => f.decision === 'excluida').length,
-    },
+    resumen: resumenPublicacion(lote.filas),
   };
   return {
     ...estado,

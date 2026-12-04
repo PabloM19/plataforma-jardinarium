@@ -28,3 +28,28 @@ export function formatNumero(n: number): string {
 export function formatUnidades(n: number): string {
   return `${formatNumero(n)} ud`;
 }
+
+const UNO = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1, useGrouping: 'always' });
+/** 0,24 → «+24 %»; −0,02 → «−2 %». */
+export function formatVariacion(v: number): string {
+  const pct = Math.round(v * 1000) / 10;
+  const signo = pct > 0 ? '+' : pct < 0 ? '−' : '';
+  return `${signo}${UNO.format(Math.abs(pct))} %`;
+}
+
+/** Tamaño de archivo: 2048 → «2 KB». */
+export function formatTamano(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${UNO.format(bytes / 1024)} KB`;
+  return `${UNO.format(bytes / (1024 * 1024))} MB`;
+}
+
+/** Número escrito por una persona («1.250,5», «1,25», «3.5») → número, o null si no es válido. */
+export function parsearNumero(texto: string): number | null {
+  const t = texto.trim().replace(/\s/g, '');
+  if (!t) return null;
+  const normal = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t;
+  if (!/^\d+(\.\d+)?$/.test(normal)) return null;
+  const n = Number(normal);
+  return Number.isFinite(n) ? n : null;
+}

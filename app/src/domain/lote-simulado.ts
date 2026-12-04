@@ -1,4 +1,5 @@
 import { formatPrecio } from './dinero';
+import { formatVariacion } from './fechas';
 import type {
   ArchivoLote,
   DecisionFila,
@@ -76,8 +77,18 @@ function cuenta(prefijo: string, i: number) {
 const PCT_CICLO = [0.03, 0.05, -0.02];
 const PCT_SALTO = 0.24; // > 20 % → incidencia variacion_precio
 
-function redondear4(n: number): number {
-  return Math.max(0.0001, Math.round(n * 1e4) / 1e4);
+/**
+ * Precio propuesto tras aplicar `pct`, redondeado al CÉNTIMO por unidad (la semilla trae todos los precios en céntimos
+ * exactos), de modo que el precio del formato sea siempre unidad × unidades exacto. Siempre cambia al menos un
+ * céntimo. El PVP se mueve en la misma proporción, también al céntimo, y nunca queda por debajo del neto.
+ */
+export function precioCambiado(p: Pick<Producto, 'precioNeto' | 'pvp'>, pct: number): { nuevo: number; pvp: number | null } {
+  const actual = Math.max(1, Math.round(p.precioNeto * 100));
+  let cent = Math.max(1, Math.round(p.precioNeto * 100 * (1 + pct)));
+  if (cent === actual) cent = Math.max(1, actual + (pct < 0 ? -1 : 1));
+  if (p.pvp === null) return { nuevo: cent / 100, pvp: null };
+  const centPvp = Math.max(cent, Math.round(p.pvp * 100 * (cent / actual)));
+  return { nuevo: cent / 100, pvp: centPvp / 100 };
 }
 
 function origenFila(i: number, archivos: readonly ArchivoLote[], valorLeido: string): FilaLote['origen'] {
@@ -96,6 +107,7 @@ function origenFila(i: number, archivos: readonly ArchivoLote[], valorLeido: str
  * Filas del lote: DETERMINISTA y sin casos por proveedor (orden por referencia).
  * - altas: todos los reservados del proveedor;
  * - cambios: 1 de cada 4 publicados con ciclo +3 %, +5 %, −2 %; el primero salta +24 % (variacion_precio);
+ *   el PVP, si existe, se mueve en la misma proporción;
  * - la última alta repite un identificador ya publicado (EAN, o referencia si el proveedor no tiene EAN);
  * - la primera alta llega con el formato incompleto (sin pisosPorCarry/plantasPorCarry en planta; sin unidades en brico).
  */
@@ -158,14 +170,15 @@ export function generarFilas(
     const primero = ciclo === 0;
     const pct = primero ? PCT_SALTO : (PCT_CICLO[(ciclo - 1) % PCT_CICLO.length] ?? 0.03);
     ciclo++;
-    const nuevo = redondear4(p.precioNeto * (1 + pct));
+    const { nuevo, pvp } = precioCambiado(p, pct);
     filas.push({
       id: cuenta('fila-', i + 1),
       tipo: 'cambio',
       productoId: p.id,
       incidencia: primero ? 'variacion_precio' : null,
-      anterior: { precioNeto: p.precioNeto },
-      propuesto: { precioNeto: nuevo },
+      anterior: p.pvp === null ? { precioNeto: p.precioNeto } : { precioNeto: p.precioNeto, pvp: p.pvp },
+      // El PVP orientativo se mueve en la misma proporción, para que nunca quede por debajo del neto.
+      propuesto: pvp === null ? { precioNeto: nuevo } : { precioNeto: nuevo, pvp },
       origen: origenFila(i, archivos, formatPrecio(nuevo)),
       decision: 'pendiente',
       correccion: null,
@@ -190,6 +203,8 @@ function reemplazarFila(lote: Lote, filaId: string, cambio: (f: FilaLote) => Fil
   return { ...lote, filas: lote.filas.map((f) => (f.id === filaId ? cambio(f) : f)) };
 }
 
+/** Los precios se corrigen en céntimos exactos: así el precio del formato siempre es unidad × unidades. */
+const enCentimos = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
 const esPositivo = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
 function equivalenciasCompletas(e: NonNullable<Producto['equivalencias']> | null | undefined): boolean {
@@ -205,6 +220,21 @@ export function campoDuplicado(fila: FilaLote, productos: Record<string, Product
   return 'referencia';
 }
 
+/** Qué artículo existente choca con el EAN o la referencia de una corrección, para decírselo a quien corrige. */
+export function choqueIdentificador(fila: FilaLote, c: Partial<Producto>, productos: Record<string, Producto>): string | null {
+  const propio = productos[fila.productoId];
+  if (c.ean) {
+    const otro = Object.values(productos).find((p) => p.id !== fila.productoId && p.ean === c.ean);
+    if (otro) return `el EAN ${c.ean} ya pertenece a «${otro.nombre}»`;
+  }
+  if (c.referencia?.trim()) {
+    const ref = c.referencia.trim();
+    const otro = Object.values(productos).find((p) => p.id !== fila.productoId && p.proveedorId === propio?.proveedorId && p.referencia === ref);
+    if (otro) return `la referencia ${ref} ya pertenece a «${otro.nombre}»`;
+  }
+  return null;
+}
+
 /**
  * Una corrección debe arreglar lo que la incidencia señala sin romper invariantes del catálogo:
  * precio > 0, unidades enteras ≥ 1, identificadores únicos (EAN en todo el catálogo, referencia por proveedor),
@@ -214,10 +244,16 @@ export function correccionValida(fila: FilaLote, c: Partial<Producto>, productos
   const claves = Object.keys(c).filter((k) => c[k as keyof Producto] !== undefined);
   if (claves.length === 0) return false;
   if (fila.tipo === 'cambio' && claves.some((k) => k !== 'precioNeto' && k !== 'pvp')) return false;
-  if (c.precioNeto !== undefined && !esPositivo(c.precioNeto)) return false;
-  if (c.pvp !== undefined && c.pvp !== null && !esPositivo(c.pvp)) return false;
+  if (c.precioNeto !== undefined && !(esPositivo(c.precioNeto) && enCentimos(c.precioNeto))) return false;
+  if (c.pvp !== undefined && c.pvp !== null && !(esPositivo(c.pvp) && enCentimos(c.pvp))) return false;
   if (c.formato !== undefined && !(Number.isInteger(c.formato.unidades) && c.formato.unidades >= 1)) return false;
   const propio = productos[fila.productoId];
+  // El PVP orientativo nunca puede quedar por debajo del precio neto (se evalúa con lo que valdría tras publicar).
+  if (c.precioNeto !== undefined || c.pvp !== undefined) {
+    const neto = c.precioNeto ?? fila.propuesto.precioNeto ?? propio?.precioNeto;
+    const pvp = c.pvp !== undefined ? c.pvp : (fila.propuesto.pvp ?? propio?.pvp ?? null);
+    if (neto !== undefined && pvp !== null && pvp < neto) return false;
+  }
   if (c.ean !== undefined && c.ean !== null) {
     if (!/^(\d{8}|\d{13})$/.test(c.ean)) return false;
     if (Object.values(productos).some((p) => p.id !== fila.productoId && p.ean === c.ean)) return false;
@@ -241,6 +277,36 @@ export function correccionValida(fila: FilaLote, c: Partial<Producto>, productos
 }
 
 /**
+ * Unicidad de identificadores entre lo que se va a publicar: dos filas aceptadas/corregidas del mismo lote
+ * (o una fila y un artículo ya existente) no pueden acabar con la misma referencia (por proveedor) ni el mismo EAN.
+ * Devuelve el motivo del conflicto o null.
+ */
+export function conflictoIdentificadores(filas: readonly FilaLote[], productos: Record<string, Producto>): string | null {
+  const efectivos = new Map<string, Partial<Producto>>();
+  for (const f of filas) {
+    if (f.decision === 'aceptada' || f.decision === 'corregida') efectivos.set(f.productoId, { ...f.propuesto, ...(f.correccion ?? {}) });
+  }
+  if (efectivos.size === 0) return null;
+  const refs = new Map<string, string>();
+  const eans = new Map<string, string>();
+  for (const q of Object.values(productos)) {
+    const ef = efectivos.get(q.id);
+    const ref = (ef?.referencia ?? q.referencia).trim();
+    const ean = ef?.ean !== undefined ? ef.ean : q.ean;
+    const claveRef = `${q.proveedorId}|${ref}`;
+    const otraRef = refs.get(claveRef);
+    if (otraRef !== undefined && (ef || efectivos.has(otraRef))) return `La referencia ${ref} aparece repetida en el proveedor`;
+    refs.set(claveRef, q.id);
+    if (ean) {
+      const otraEan = eans.get(ean);
+      if (otraEan !== undefined && (ef || efectivos.has(otraEan))) return `El EAN ${ean} aparece repetido`;
+      eans.set(ean, q.id);
+    }
+  }
+  return null;
+}
+
+/**
  * Decisión explícita sobre una fila. Con incidencia de datos (duplicado, formato incompleto) solo se puede
  * excluir o corregir; la variación > 20 % exige decisión explícita («Validar precio» = aceptada).
  */
@@ -251,21 +317,39 @@ export function decidirFila(
   correccion: Partial<Producto> | null,
   productos: Record<string, Producto>,
 ): Lote {
-  return reemplazarFila(lote, filaId, (f) => {
+  const nuevo = reemplazarFila(lote, filaId, (f) => {
     if (decision === 'aceptada' && (f.incidencia === 'identificador_duplicado' || f.incidencia === 'formato_incompleto')) {
       throw new Error('La fila tiene una incidencia de datos: corrígela o exclúyela');
     }
     if (decision === 'corregida') {
-      if (!correccion || !correccionValida(f, correccion, productos)) throw new Error('La corrección no resuelve la incidencia');
+      if (!correccion || !correccionValida(f, correccion, productos)) {
+        const choque = correccion ? choqueIdentificador(f, correccion, productos) : null;
+        throw new Error(`La corrección no resuelve la incidencia${choque ? `: ${choque}` : ''}`);
+      }
       return { ...f, decision, correccion };
     }
     return { ...f, decision, correccion: null };
   });
+  if (decision === 'aceptada' || decision === 'corregida') {
+    const conflicto = conflictoIdentificadores(nuevo.filas, productos);
+    if (conflicto) throw new Error(conflicto);
+  }
+  return nuevo;
+}
+
+/** Un lote está en curso mientras se procesa o se revisa. Única definición de la regla. */
+export function esLoteEnCurso(l: Pick<Lote, 'estado'>): boolean {
+  return l.estado === 'procesando' || l.estado === 'en_revision';
+}
+
+/** El lote en curso de un proveedor, si lo hay (como mucho uno). */
+export function loteEnCurso(lotes: readonly Lote[], proveedorId: string): Lote | undefined {
+  return lotes.find((l) => l.proveedorId === proveedorId && esLoteEnCurso(l));
 }
 
 /** Un proveedor solo admite un lote en curso (procesando o en revisión) a la vez. */
 export function exigirSinLoteEnCurso(lotes: readonly Lote[], proveedorId: string): void {
-  if (lotes.some((l) => l.proveedorId === proveedorId && (l.estado === 'procesando' || l.estado === 'en_revision'))) {
+  if (loteEnCurso(lotes, proveedorId)) {
     throw new Error('Ese proveedor ya tiene un lote en curso');
   }
 }
@@ -317,6 +401,14 @@ export function retirarArchivo(lote: Lote, archivoId: string): Lote {
   return { ...lote, archivos: lote.archivos.filter((a) => a.id !== archivoId) };
 }
 
+/** Un lote vacío o abandonado se descarta: deja de bloquear al proveedor. Un lote publicado no se descarta. */
+export function descartarLote(lote: Lote): Lote {
+  if (lote.estado !== 'procesando' && lote.estado !== 'en_revision' && lote.estado !== 'borrador') {
+    throw new Error('Solo se puede descartar una carga en curso');
+  }
+  return { ...lote, estado: 'descartado' };
+}
+
 /** «Sustituir y reintentar»: el archivo nuevo ocupa su sitio y empieza a procesarse desde `el`. */
 export function sustituirArchivo(lote: Lote, archivoId: string, nuevo: DatosArchivo, el: string): Lote {
   exigirProcesando(lote);
@@ -337,4 +429,58 @@ export function iniciarRevision(
   if (!loteListoParaRevisar(lote, ahora)) throw new Error('El lote todavía no está listo para revisar');
   const archivos = procesarArchivos(lote.archivos, ahora);
   return { ...lote, estado: 'en_revision', archivos, filas: generarFilas(lote.proveedorId, productos, archivos, vertical) };
+}
+
+/** Formato de compra con `n` unidades: conserva el tipo (caja, pack, bandeja) y rehace la etiqueta. */
+export function formatoConUnidades(formato: Producto['formato'], n: number): Producto['formato'] {
+  if (n === 1) return { tipo: 'unidad', unidades: 1, etiqueta: 'Unidad' };
+  const tipo = formato.tipo === 'unidad' ? 'caja' : formato.tipo;
+  const nombre = { caja: 'Caja', pack: 'Pack', bandeja: 'Bandeja', unidad: 'Caja' }[tipo];
+  return { tipo, unidades: n, etiqueta: `${nombre} ${n} ud` };
+}
+
+/** Variación porcentual del precio neto de una fila «cambio» (0,24 = +24 %); null si no aplica. */
+export function variacionPrecio(fila: Pick<FilaLote, 'anterior' | 'propuesto' | 'correccion'>): number | null {
+  const antes = fila.anterior?.precioNeto;
+  const despues = fila.correccion?.precioNeto ?? fila.propuesto.precioNeto;
+  if (antes === undefined || despues === undefined || antes <= 0) return null;
+  return despues / antes - 1;
+}
+
+/** Texto que explica por qué una fila tiene incidencia (derivado de los datos, nunca escrito por fila). */
+export function explicacionIncidencia(fila: FilaLote, productos: Record<string, Producto>): string | null {
+  switch (fila.incidencia) {
+    case null:
+      return null;
+    case 'variacion_precio': {
+      const v = variacionPrecio({ anterior: fila.anterior, propuesto: fila.propuesto, correccion: null });
+      return `El precio propuesto varía ${v === null ? 'más de un 20 %' : `un ${formatVariacion(Math.abs(v)).replace('+', '')}`} respecto a la tarifa vigente. Valídalo expresamente o corrígelo.`;
+    }
+    case 'identificador_duplicado': {
+      const campo = campoDuplicado(fila, productos);
+      const valor = fila.propuesto[campo];
+      const otro = Object.values(productos).find((p) => p.id !== fila.productoId && p[campo] === valor && (campo === 'ean' || p.proveedorId === productos[fila.productoId]?.proveedorId));
+      return `${campo === 'ean' ? 'El EAN' : 'La referencia'} ${String(valor)} ya pertenece a ${otro ? `«${otro.nombre}»` : 'otro artículo'}. Corrígelo o excluye la fila.`;
+    }
+    case 'formato_incompleto': {
+      const faltan = fila.propuesto.equivalencias !== undefined && fila.propuesto.equivalencias !== null
+        ? 'Faltan las equivalencias de piso y carry'
+        : 'Faltan las unidades del formato de compra';
+      return `${faltan}. Complétalas para poder publicar la fila.`;
+    }
+  }
+}
+
+/** Recuento de archivos por estado derivado del tiempo, y progreso conjunto (0–1) de los que se procesan. */
+export function resumenArchivos(archivos: readonly ArchivoLote[], ahora: string) {
+  const d = procesarArchivos(archivos, ahora);
+  const validos = d.filter((a) => a.estado !== 'error');
+  const progreso = validos.length === 0 ? 0 : validos.reduce((s, a) => s + progresoArchivo(a, ahora), 0) / validos.length;
+  return {
+    total: d.length,
+    procesados: d.filter((a) => a.estado === 'procesado').length,
+    analizando: d.filter((a) => a.estado === 'analizando' || a.estado === 'en_cola').length,
+    errores: d.filter((a) => a.estado === 'error').length,
+    progreso,
+  };
 }

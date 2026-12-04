@@ -15,7 +15,9 @@ describe('formato y dinero', () => {
   });
   it('formatUnidades y formatPrecio usan coma decimal', () => {
     expect(formatUnidades(24)).toBe('24 ud');
-    expect(formatPrecio(0.985)).toBe('0,985 €');
+    expect(formatPrecio(0.985)).toBe('0,99 €');
+    expect(formatPrecio(10.2214)).toBe('10,22 €');
+    expect(formatPrecio(0.004)).toBe('0,004 €');
     expect(formatPrecio(4.5)).toBe('4,50 €');
   });
   it('totalLinea redondea una sola vez, sin deriva de coma flotante', () => {

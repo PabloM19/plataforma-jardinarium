@@ -15,6 +15,7 @@ import {
   aceptarSinIncidencia,
   crearLote,
   decidirFila,
+  descartarLote,
   exigirSinLoteEnCurso,
   iniciarRevision,
   retirarArchivo,
@@ -74,6 +75,7 @@ export interface StoreDemo {
   retirarArchivo: (loteId: string, archivoId: string) => void;
   sustituirArchivo: (loteId: string, archivoId: string, nuevo: DatosArchivo) => void;
   iniciarRevision: (loteId: string) => void;
+  descartarLote: (loteId: string) => void;
   decidirFila: (loteId: string, filaId: string, decision: DecisionFila, correccion?: Partial<Producto> | null) => void;
   aceptarSinIncidencia: (loteId: string) => void;
   publicarLote: (loteId: string) => void;
@@ -287,6 +289,10 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             const ps = productos();
             const el = reloj();
             cambiarLote(loteId, (l) => iniciarRevision(l, ps, b.proveedores[l.proveedorId]?.vertical ?? 'brico', el));
+          },
+          descartarLote: (loteId) => {
+            central();
+            cambiarLote(loteId, descartarLote);
           },
           decidirFila: (loteId, filaId, decision, correccion = null) => {
             central();

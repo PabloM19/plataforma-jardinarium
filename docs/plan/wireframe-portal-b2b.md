@@ -660,7 +660,7 @@ Calendario orientativo:
   - «Reiniciar» solo con icono en móvil;
   - marcar más claro el perfil de Central en móvil.
 
-### Fase 6 — Central: carga de tarifas simulada, revisión, publicación y versiones  [ ]
+### Fase 6 — Central: carga de tarifas simulada, revisión, publicación y versiones  [x]
 - Tareas:
   - `/central/catalogos`: tabla por proveedor (vertical, versión vigente y fecha, lotes en curso con incidencias) con «Nueva carga».
   - Cajetín:
@@ -691,6 +691,25 @@ Calendario orientativo:
   - e2e: la misma secuencia con otro proveedor (no el del guion) produce al menos 1 alta y 1 cambio publicables sin errores (sin parches por proveedor).
   - Ninguna petición de red sale de la app durante la carga (Playwright `page.on('request')` solo ve el mismo origen).
 - Revisiones: revisor + seguridad (entrada de archivos externos) + qa-visual.
+
+- **Cerrada el 04/12.** Revisor opus en PASA a la 3.ª vuelta; seguridad, qa-visual y aceptación en PASA; 207 tests y 52 e2e.
+  Desviaciones:
+  - pantallas extra: `LoteProcesando`, `LoteRevision`, `LotePublicado` y `CabeceraLote`; también `AvisoSimulado`, `PasosCarga`, `EtiquetaLote` y `CorreccionFilaModal`;
+  - el `.exe` se admite en el cajetín con advertencia y acaba en «error»; máximo 12 archivos, con aviso;
+  - «Disponible» como tipo de carga se queda desactivado («pronto»);
+  - `generarFilas`/`precioCambiado` trabajan en céntimos por unidad: precio del formato = unidad × unidades, siempre con al menos 1 céntimo de cambio y pvp ≥ neto;
+  - regla única `formatPrecio`: 2 decimales, y más solo si saldría «0,00 €»;
+  - antes y ahora se comparan por formato (`textoPrecioFormato`) en la ficha y en el pedido;
+  - la fecha visible de la tarifa sale de la versión vigente (`textoActualizacion`), no de la semilla;
+  - `descartarLote`, unicidad de referencia y EAN entre las filas del lote, pvp ≥ neto y correcciones en céntimos exactos;
+  - selector `loteEnCurso` y test `publicacion-real.test.ts` (los 7 proveedores, v2 y v3, con la semilla real);
+  - arreglada una carrera en los filtros de la bandeja de Central (`setParams` funcional).
+
+  Pendiente para la Fase 7:
+  - mensaje específico cuando un precio corregido tiene más de 2 decimales;
+  - `pasoGuion` cuenta un lote descartado como «cargar» hecho;
+  - `TablaRevision` repite la política de acciones;
+  - panel Original en móvil como bottom-sheet.
 
 ### Fase 7 — Modo guiado, estados, pulido y ensayo  [ ]
 - Tareas:
