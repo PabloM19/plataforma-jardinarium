@@ -60,7 +60,8 @@ test('pedido con un artículo Brico y uno de planta: 2 bloques y el mismo total 
   await expect(page.getByTestId('bloque-proveedor')).toHaveCount(0);
   await expect(page.getByTestId('linea-pedido')).toHaveCount(2);
   await expect(page.getByTestId('total-importes')).toHaveText(formatEuros(esperado.total));
-  // Las condiciones de demo van rotuladas.
+  // Las condiciones de demo van rotuladas (en la vista por producto están plegadas bajo «Condiciones por proveedor»).
+  await page.getByText(/^Condiciones por proveedor/).click();
   await expect(page.getByText(/condición de demo/).first()).toBeVisible();
   await expect(page.getByText('sin IVA').first()).toBeVisible();
 

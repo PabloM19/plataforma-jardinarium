@@ -21,6 +21,7 @@ con Jardinarium del **10/12/2026, 14:00**. Lo hace Green Digital.
 - `npm run lint` — ESLint. `npm run typecheck` — `tsc -b --noEmit`.
 - `npm run build` — `tsc -b` + `vite build` (salida en `dist/`). `npm run preview` — sirve `dist/` en :4173.
 - `npm run e2e` — Playwright (chromium); construye y levanta `preview` solo en :4180 (configurable con `E2E_PUERTO`). Un spec: `npm run e2e -- humo.spec.ts`.
+- `npm run fotos` — copia en `public/img/demo/` las fotos remotas que la demo muestra (demo sin wifi) y actualiza `src/data/fotos-locales.json`; usa la caché de `datos/extraccion/`.
 - Primera vez en una máquina: `npx playwright install chromium`.
 - Puerta de cada fase: `npm run lint && npm test && npm run build`.
 

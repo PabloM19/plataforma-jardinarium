@@ -47,3 +47,44 @@ describe('componentes ui base', () => {
     expect(screen.getByRole('button', { name: 'Quitar filtros' })).toBeInTheDocument();
   });
 });
+
+describe('ImagenProducto y fotos locales', () => {
+  it('una foto remota con copia local usa la copia; sin copia usa la remota', async () => {
+    const { urlImagen, rutaFotoLocal } = await import('./imagen');
+    const fotos = (await import('../data/fotos-locales.json')).default as string[];
+    expect(fotos.length).toBeGreaterThan(100);
+    const sin = 'https://centrojardineria.eu/wp-content/uploads/no-existe-en-la-copia.jpg';
+    expect(urlImagen(sin)).toBe(sin);
+    expect(urlImagen('img/productos/x/y.webp')).toBe('/img/productos/x/y.webp');
+    expect(urlImagen(null)).toBeNull();
+    expect(rutaFotoLocal(sin)).toMatch(/^img\/demo\/[0-9a-z]+\.webp$/);
+  });
+  it('si la foto falla se ve el estado neutro con el emblema, no un hueco', async () => {
+    const { fireEvent, render, screen } = await import('@testing-library/react');
+    const { ImagenProducto } = await import('./ImagenProducto');
+    const { container } = render(<ImagenProducto ruta="https://centrojardineria.eu/x/no-local.jpg" alt="Maceta" className="h-10 w-10" />);
+    fireEvent.error(container.querySelector('img')!);
+    expect(screen.getByRole('img', { name: 'Sin foto: Maceta' })).toBeInTheDocument();
+    expect(container.querySelector('img[src$="emblema-jardinarium.png"]')).not.toBeNull();
+  });
+});
+
+describe('AjusteLineaModal: ajustar a 0 pide confirmación', () => {
+  it('el primer clic avisa y el segundo guarda', async () => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    const { AjusteLineaModal } = await import('./AjusteLineaModal');
+    const { estadoMinimo, prod } = await import('../domain/fixtures');
+    const linea = estadoMinimo().solicitudes[0]!.bloques[0]!.lineas[0]!;
+    const onGuardar = vi.fn();
+    render(<AjusteLineaModal linea={linea} producto={prod(linea.productoId)} onGuardar={onGuardar} onCerrar={() => {}} />);
+    const u = userEvent.setup();
+    await u.clear(screen.getByRole('textbox', { name: /Cantidad de/ }));
+    await u.type(screen.getByRole('textbox', { name: /Cantidad de/ }), '0');
+    await u.type(screen.getByRole('textbox', { name: /Motivo/ }), 'Sin existencias');
+    await u.click(screen.getByRole('button', { name: 'Guardar ajuste' }));
+    expect(onGuardar).not.toHaveBeenCalled();
+    expect(screen.getByTestId('confirmar-cero')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Sí, dejar en 0' }));
+    expect(onGuardar).toHaveBeenCalledWith(0, 'Sin existencias');
+  });
+});

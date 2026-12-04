@@ -1,4 +1,4 @@
-import { ArrowRight, Layers, ListOrdered, ShoppingCart, Trash2 } from 'lucide-react';
+import { ArrowRight, ChevronDown, Layers, ListOrdered, ShoppingCart, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { nombreFormato } from '../../domain/cantidades';
@@ -168,9 +168,16 @@ export function Pedido() {
                   ))}
                 </ul>
               </section>
-              <section aria-label="Condiciones por proveedor" className="rounded-2xl border border-borde bg-superficie p-4 shadow-ambiental md:p-5">
-                <h2 className="mb-3 text-base text-marca-oscuro">Condiciones por proveedor</h2>
-                <ul className="space-y-4">
+              <details className="group rounded-2xl border border-borde bg-superficie p-4 shadow-ambiental md:p-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-marca-oscuro [&::-webkit-details-marker]:hidden">
+                  <span>Condiciones por proveedor <span className="cifras text-sm font-normal text-texto-suave">({bloques.length})</span>
+                    {bloques.some((b) => b.faltaParaMinimo > 0) && (
+                      <span className="ml-2 align-middle"><Badge tono="aviso">{bloques.filter((b) => b.faltaParaMinimo > 0).length} bajo el pedido mínimo</Badge></span>
+                    )}
+                  </span>
+                  <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-texto-suave transition-transform group-open:rotate-180" />
+                </summary>
+                <ul className="mt-3 space-y-4">
                   {bloques.map((b) => (
                     <li key={b.proveedorId} className="text-sm">
                       <div className="mb-1 flex items-baseline justify-between gap-3">
@@ -181,12 +188,12 @@ export function Pedido() {
                     </li>
                   ))}
                 </ul>
-              </section>
+              </details>
             </>
           )}
         </div>
 
-        <aside className="space-y-3 lg:sticky lg:top-24">
+        <aside className="space-y-3 lg:sticky lg:top-[calc(var(--alto-barra)+4.75rem)]">
           <ResumenImportes
             resumen={resumen}
             detalle={`${lineas.length} ${lineas.length === 1 ? 'línea' : 'líneas'} · ${bloques.length} ${bloques.length === 1 ? 'proveedor' : 'proveedores'}`}
@@ -236,11 +243,11 @@ function FilaPedido({ vista, mostrarProveedor = false, nombreProveedor }: { vist
   const fijar = useDemo((s) => s.fijarFormatos);
   const quitar = useDemo((s) => s.quitarDelCarrito);
   return (
-    <li data-testid="linea-pedido" className="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 md:flex-nowrap md:px-5">
+    <li data-testid="linea-pedido" className="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 md:px-5 lg:flex-nowrap">
       <Link to={rutaProducto(p.id)} aria-label={`Ver ficha de ${p.nombre}`} tabIndex={-1} className="shrink-0 overflow-hidden rounded-xl border border-borde">
         <ImagenProducto ruta={p.imagenes[0]} alt={p.nombre} className="h-[72px] w-[72px] p-1" />
       </Link>
-      <div className="min-w-0 flex-1 basis-52">
+      <div className="min-w-[13rem] flex-1 basis-64">
         {mostrarProveedor && nombreProveedor && (
           <div className="truncate text-[11px] font-semibold uppercase tracking-wider text-marca">{nombreProveedor}</div>
         )}
@@ -258,7 +265,7 @@ function FilaPedido({ vista, mostrarProveedor = false, nombreProveedor }: { vist
           </div>
         )}
       </div>
-      <div className="flex w-full items-start justify-between gap-4 md:w-auto md:justify-end">
+      <div className="flex w-full shrink-0 items-start justify-between gap-4 lg:w-auto lg:justify-end">
         <CampoCantidad producto={p} valor={linea.formatos} minimo={1} compacto onChange={(n) => fijar(p.id, n)} />
         <div className="w-28 text-right">
           <Importe cent={total} data-testid="total-linea" className="text-base font-bold text-marca-oscuro" />

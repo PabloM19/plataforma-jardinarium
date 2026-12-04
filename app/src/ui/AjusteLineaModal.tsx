@@ -22,12 +22,15 @@ export function AjusteLineaModal({ linea, producto, onGuardar, onCerrar }: Props
   const [formatos, setFormatos] = useState(linea.formatosActuales);
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [confirmaCero, setConfirmaCero] = useState(false);
   const sinCambio = formatos === linea.formatosActuales;
   const nombre = producto ? nombreFormato(producto) : 'formatos';
 
   const guardar = () => {
     if (sinCambio) return setError('Cambia la cantidad para poder guardar el ajuste.');
     if (!motivo.trim()) return setError('Escribe el motivo del ajuste: el socio lo verá en su solicitud.');
+    // Dejar la línea en 0 equivale a no servirla: se pide una segunda confirmación.
+    if (formatos === 0 && !confirmaCero) return setConfirmaCero(true);
     try {
       onGuardar(formatos, motivo);
     } catch (e) {
@@ -45,7 +48,7 @@ export function AjusteLineaModal({ linea, producto, onGuardar, onCerrar }: Props
           <Boton variante="secundario" onClick={onCerrar}>
             Cancelar
           </Boton>
-          <Boton onClick={guardar}>Guardar ajuste</Boton>
+          <Boton onClick={guardar}>{confirmaCero && formatos === 0 ? 'Sí, dejar en 0' : 'Guardar ajuste'}</Boton>
         </>
       }
     >
@@ -69,6 +72,7 @@ export function AjusteLineaModal({ linea, producto, onGuardar, onCerrar }: Props
               valor={formatos}
               onChange={(n) => {
                 setFormatos(n);
+                setConfirmaCero(false);
                 setError(null);
               }}
             />
@@ -100,6 +104,11 @@ export function AjusteLineaModal({ linea, producto, onGuardar, onCerrar }: Props
             className="mt-1.5 w-full resize-y rounded-xl border border-borde-fuerte bg-white px-3.5 py-2.5 text-sm outline-none transition placeholder:text-texto-suave focus:border-marca focus:ring-4 focus:ring-marca/10"
           />
         </label>
+        {confirmaCero && formatos === 0 && (
+          <Aviso tono="aviso">
+            <span data-testid="confirmar-cero">Vas a dejar esta línea en 0 {nombre}: Central no la servirá y el socio verá el motivo. Pulsa «Sí, dejar en 0» para confirmarlo.</span>
+          </Aviso>
+        )}
         {error && <Aviso tono="error">{error}</Aviso>}
       </div>
     </Modal>

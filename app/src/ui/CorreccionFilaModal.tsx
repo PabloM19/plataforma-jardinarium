@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { campoDuplicado, formatoConUnidades } from '../domain/lote-simulado';
+import { campoDuplicado, errorImporteCorreccion, formatoConUnidades } from '../domain/lote-simulado';
 import { parsearNumero } from '../domain/fechas';
 import type { FilaLote, Producto } from '../domain/tipos';
 import { Aviso } from './Aviso';
@@ -69,12 +69,15 @@ export function CorreccionFilaModal({ fila, producto, productos, onGuardar, onCe
       c = { equivalencias: { cajasPorPiso: cp ?? null, pisosPorCarry: pc ?? null, plantasPorPiso: pp ?? null, plantasPorCarry: pcy ?? null } };
     } else {
       const precio = parsearNumero(valores.precio!);
-      if (precio === null || precio <= 0) return setError('El precio neto debe ser un importe mayor que 0.');
+      const malPrecio = errorImporteCorreccion(precio, 'El precio neto');
+      if (malPrecio) return setError(malPrecio);
+      if (precio === null) return;
       c = { precioNeto: precio };
       if (valores.pvp!.trim() !== '') {
         const pvp = parsearNumero(valores.pvp!);
-        if (pvp === null || pvp <= 0) return setError('El PVP debe ser un importe mayor que 0.');
-        c.pvp = pvp;
+        const malPvp = errorImporteCorreccion(pvp, 'El PVP');
+        if (malPvp) return setError(malPvp);
+        c.pvp = pvp as number;
       }
     }
     const rechazo = onGuardar(c);

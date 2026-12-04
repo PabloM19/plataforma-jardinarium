@@ -28,6 +28,7 @@ import {
   cambiarEstado,
   enviarCarrito,
   repetirPedido,
+  type HuellaPrecios,
 } from '../domain/solicitudes';
 import type {
   BaseCatalogo,
@@ -64,7 +65,7 @@ export interface StoreDemo {
   quitarDelCarrito: (productoId: string) => void;
   vaciarCarrito: () => void;
   reconocerPrecios: () => void;
-  enviarSolicitud: (nota: string | null) => Solicitud;
+  enviarSolicitud: (nota: string | null, preciosRevisados?: HuellaPrecios) => Solicitud;
   repetirPedido: (solicitudId: string) => { avisos: string[] };
 
   // Central
@@ -209,7 +210,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             const ps = productos();
             muta((e) => ({ ...e, carritos: { ...e.carritos, [gardenId]: reconocerPrecios(carritoActual(e, gardenId), ps) } }));
           },
-          enviarSolicitud: (nota) => {
+          enviarSolicitud: (nota, preciosRevisados) => {
             const { u, gardenId } = socio();
             const b = baseOError();
             const r = enviarCarrito(get().estado, {
@@ -219,6 +220,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
               nota,
               el: reloj(),
               por: u.nombre,
+              preciosRevisados,
             });
             set({ estado: r.estado });
             return r.solicitud;

@@ -9,6 +9,7 @@ import { ImagenProducto } from './ImagenProducto';
 import { Importe } from './Importe';
 import { Precio } from './Precio';
 import { rutaProducto } from './TarjetaProducto';
+import { useAnchoMd } from './useEscritorio';
 
 interface Props {
   productos: Producto[];
@@ -22,9 +23,10 @@ interface Props {
 export function TablaPedidoRapido({ productos, version, cantidades, onCantidad, enPedido = {} }: Props) {
   const seleccionables = productos.filter((p) => maxFormatos(p) >= 1);
   const todas = seleccionables.length > 0 && seleccionables.every((p) => (cantidades[p.id] ?? 0) > 0);
+  const ancho = useAnchoMd();
   return (
     <>
-    <ul className="space-y-3 md:hidden" aria-label="Pedido rápido">
+    {!ancho && <ul className="space-y-3" aria-label="Pedido rápido">
       {productos.map((p) => {
         const n = cantidades[p.id] ?? 0;
         const sinStock = maxFormatos(p) < 1;
@@ -62,8 +64,8 @@ export function TablaPedidoRapido({ productos, version, cantidades, onCantidad, 
           </li>
         );
       })}
-    </ul>
-    <div className="hidden overflow-x-auto rounded-2xl border border-borde bg-superficie shadow-ambiental md:block">
+    </ul>}
+    {ancho && <div className="overflow-x-auto rounded-2xl border border-borde bg-superficie shadow-ambiental">
       <table className="w-full min-w-[860px] border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-borde bg-fondo/70 text-xs font-semibold uppercase tracking-wide text-texto-suave">
@@ -133,7 +135,7 @@ export function TablaPedidoRapido({ productos, version, cantidades, onCantidad, 
           })}
         </tbody>
       </table>
-    </div>
+    </div>}
     </>
   );
 }

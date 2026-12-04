@@ -205,6 +205,12 @@ function reemplazarFila(lote: Lote, filaId: string, cambio: (f: FilaLote) => Fil
 
 /** Los precios se corrigen en céntimos exactos: así el precio del formato siempre es unidad × unidades. */
 const enCentimos = (n: number) => Math.abs(n * 100 - Math.round(n * 100)) < 1e-6;
+/** Mensaje específico cuando un importe corregido no es válido (mayor que 0 y en céntimos exactos); null si vale. */
+export function errorImporteCorreccion(n: number | null, etiqueta: string): string | null {
+  if (n === null || n <= 0) return `${etiqueta} debe ser un importe mayor que 0.`;
+  if (!enCentimos(n)) return `${etiqueta} admite como máximo 2 decimales (céntimos exactos): por ejemplo, 1,25.`;
+  return null;
+}
 const esPositivo = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
 
 function equivalenciasCompletas(e: NonNullable<Producto['equivalencias']> | null | undefined): boolean {
@@ -306,6 +312,13 @@ export function conflictoIdentificadores(filas: readonly FilaLote[], productos: 
   return null;
 }
 
+/** Acciones que admite cada fila según su incidencia. «Validar precio» solo existe en la variación > 20 %. */
+export function accionesFila(f: Pick<FilaLote, 'incidencia' | 'tipo'>): { aceptar: 'aceptar' | 'validar' | null; corregir: boolean } {
+  if (f.incidencia === 'identificador_duplicado' || f.incidencia === 'formato_incompleto') return { aceptar: null, corregir: true };
+  if (f.incidencia === 'variacion_precio') return { aceptar: 'validar', corregir: true };
+  return { aceptar: 'aceptar', corregir: f.tipo === 'cambio' };
+}
+
 /**
  * Decisión explícita sobre una fila. Con incidencia de datos (duplicado, formato incompleto) solo se puede
  * excluir o corregir; la variación > 20 % exige decisión explícita («Validar precio» = aceptada).
@@ -318,7 +331,7 @@ export function decidirFila(
   productos: Record<string, Producto>,
 ): Lote {
   const nuevo = reemplazarFila(lote, filaId, (f) => {
-    if (decision === 'aceptada' && (f.incidencia === 'identificador_duplicado' || f.incidencia === 'formato_incompleto')) {
+    if (decision === 'aceptada' && accionesFila(f).aceptar === null) {
       throw new Error('La fila tiene una incidencia de datos: corrígela o exclúyela');
     }
     if (decision === 'corregida') {

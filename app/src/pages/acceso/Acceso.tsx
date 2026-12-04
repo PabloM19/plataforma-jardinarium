@@ -43,7 +43,7 @@ export function Acceso() {
   };
 
   return (
-    <div className="grid min-h-[calc(100vh-2.25rem)] flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+    <div className="grid min-h-[calc(100vh-var(--alto-barra))] flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       <section aria-label="Presentación" className="relative hidden overflow-hidden bg-gradient-to-br from-marca-oscuro via-marca-oscuro to-marca p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
         <div aria-hidden="true" className="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-lima/15 blur-3xl" />
         <div aria-hidden="true" className="absolute -bottom-40 -left-20 h-[28rem] w-[28rem] rounded-full border-[44px] border-white/5" />
@@ -71,14 +71,14 @@ export function Acceso() {
                 </span>
                 <div>
                   <div className="font-semibold text-white">{p.titulo}</div>
-                  <div className="text-sm text-white/65">{p.texto}</div>
+                  <div className="text-sm text-white/75">{p.texto}</div>
                 </div>
               </li>
             ))}
           </ul>
         </div>
 
-        <p className="relative text-xs text-white/50">Wireframe navegable · propuesta GD-JAR-01 · datos de producto reales, stock y condiciones simulados.</p>
+        <p className="relative text-xs text-white/75">Wireframe navegable · propuesta GD-JAR-01 · datos de producto reales, stock y condiciones simulados.</p>
       </section>
 
       <section aria-labelledby="t-acceso" className="flex items-center justify-center bg-fondo px-5 py-10 sm:px-10">

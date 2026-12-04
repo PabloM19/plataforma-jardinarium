@@ -1,4 +1,3 @@
-import { Leaf } from 'lucide-react';
 import { useState } from 'react';
 import { urlImagen } from './imagen';
 
@@ -10,7 +9,7 @@ interface Props {
   prioritaria?: boolean;
 }
 
-/** Foto con carga diferida y estado neutro (emblema sobre fondo suave) si no existe o falla. */
+/** Foto con carga diferida y estado neutro (emblema de la marca sobre fondo suave) si no existe o falla: nunca un hueco en blanco. */
 export function ImagenProducto({ ruta, alt, className = '', prioritaria = false }: Props) {
   const src = urlImagen(ruta);
   const [fallida, setFallida] = useState<string | null>(null);
@@ -20,9 +19,9 @@ export function ImagenProducto({ ruta, alt, className = '', prioritaria = false 
       <div
         role="img"
         aria-label={`Sin foto: ${alt}`}
-        className={`grid place-items-center bg-gradient-to-br from-planta-soft to-fondo text-marca/40 ${className}`}
+        className={`grid place-items-center overflow-hidden bg-gradient-to-br from-planta-soft to-fondo ${className}`}
       >
-        <Leaf size={28} strokeWidth={1.5} aria-hidden="true" />
+        <img src="/img/marca/emblema-jardinarium.png" alt="" aria-hidden="true" className="aspect-square w-1/2 max-w-12 min-w-5 rounded-full opacity-35 grayscale" />
       </div>
     );
   }

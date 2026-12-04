@@ -1,5 +1,5 @@
 import { Search, X } from 'lucide-react';
-import { useDeferredValue, useMemo, useState, type FormEvent } from 'react';
+import { useDeferredValue, useId, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { buscar } from '../domain/busqueda';
 import { formatEuros, totalLinea } from '../domain/dinero';
@@ -40,6 +40,8 @@ function BuscadorSocio() {
   const [texto, setTexto] = useState(qUrl);
   const [vistoUrl, setVistoUrl] = useState(qUrl);
   const [abierto, setAbierto] = useState(false);
+  const [activo, setActivo] = useState(-1);
+  const idLista = useId();
   // Si la URL cambia desde fuera (enlace, atrás), el campo la sigue.
   if (vistoUrl !== qUrl) {
     setVistoUrl(qUrl);
@@ -64,12 +66,25 @@ function BuscadorSocio() {
     else p.delete('q');
     return `/socio/buscar?${p.toString()}`;
   };
+  const mostrar = abierto && !enBusqueda && texto.trim().length >= 2;
+  // Opciones navegables con el teclado: las sugerencias y, al final, «Ver los N resultados».
+  const nOpciones = sugerencias.items.length > 0 ? sugerencias.items.length + 1 : 0;
+  const idOpcion = (i: number) => `${idLista}-op-${i}`;
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     setAbierto(false);
-    navigate(destino(texto.trim()));
+    const elegida = mostrar && activo >= 0 ? sugerencias.items[activo] : undefined;
+    navigate(elegida ? rutaProducto(elegida.id) : destino(texto.trim()));
   };
-  const mostrar = abierto && !enBusqueda && texto.trim().length >= 2;
+  const alPulsar = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Escape') return setAbierto(false);
+    if (!mostrar || nOpciones === 0) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      const abajo = e.key === 'ArrowDown';
+      setActivo((a) => (abajo ? (a + 1) % nOpciones : a <= 0 ? nOpciones - 1 : a - 1));
+    }
+  };
 
   return (
     <div
@@ -83,12 +98,20 @@ function BuscadorSocio() {
         <Search size={17} aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-texto-suave" />
         <input
           type="search"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-haspopup="listbox"
+          aria-expanded={mostrar}
+          aria-controls={mostrar && nOpciones > 0 ? idLista : undefined}
+          aria-activedescendant={mostrar && activo >= 0 ? idOpcion(activo) : undefined}
+          onKeyDown={alPulsar}
           value={texto}
           onFocus={() => setAbierto(true)}
           onChange={(e) => {
             const v = e.target.value;
             setTexto(v);
             setAbierto(true);
+            setActivo(-1);
             if (enBusqueda) navigate(destino(v.trim()), { replace: true });
           }}
           aria-label="Buscar producto, referencia, EAN o proveedor"
@@ -117,13 +140,14 @@ function BuscadorSocio() {
             </div>
           ) : (
             <>
-              <ul aria-label="Sugerencias" className="divide-y divide-borde">
-                {sugerencias.items.map((p) => (
-                  <li key={p.id}>
+              <ul id={idLista} role="listbox" aria-label="Sugerencias" className="divide-y divide-borde">
+                {sugerencias.items.map((p, i) => (
+                  <li key={p.id} id={idOpcion(i)} role="option" aria-selected={activo === i}>
                     <Link
                       to={rutaProducto(p.id)}
+                      tabIndex={-1}
                       onClick={() => setAbierto(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 hover:bg-planta-soft focus-visible:bg-planta-soft"
+                      className={`flex items-center gap-3 px-3 py-2.5 hover:bg-planta-soft ${activo === i ? 'bg-planta-soft' : ''}`}
                     >
                       <ImagenProducto ruta={p.imagenes[0]} alt="" className="h-11 w-11 shrink-0 rounded-lg border border-borde" />
                       <span className="min-w-0 flex-1">
@@ -139,13 +163,16 @@ function BuscadorSocio() {
                   </li>
                 ))}
               </ul>
-              <Link
-                to={destino(texto.trim())}
-                onClick={() => setAbierto(false)}
-                className="block border-t border-borde bg-fondo px-4 py-2.5 text-sm font-semibold text-marca hover:underline"
-              >
-                Ver los {formatNumero(sugerencias.total)} resultados
-              </Link>
+              <div id={idOpcion(sugerencias.items.length)} role="option" aria-selected={activo === sugerencias.items.length}>
+                <Link
+                  to={destino(texto.trim())}
+                  tabIndex={-1}
+                  onClick={() => setAbierto(false)}
+                  className={`block border-t border-borde px-4 py-2.5 text-sm font-semibold text-marca hover:underline ${activo === sugerencias.items.length ? 'bg-planta-soft' : 'bg-fondo'}`}
+                >
+                  Ver los {formatNumero(sugerencias.total)} resultados
+                </Link>
+              </div>
             </>
           )}
         </div>

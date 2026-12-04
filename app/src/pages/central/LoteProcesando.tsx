@@ -77,7 +77,7 @@ export function LoteProcesando({ lote, proveedorNombre }: { lote: Lote; proveedo
           )}
         </section>
 
-        <aside aria-label="Estado de la carga" className="h-fit space-y-4 rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental lg:sticky lg:top-28">
+        <aside aria-label="Estado de la carga" className="h-fit space-y-4 rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental lg:sticky lg:top-[calc(var(--alto-barra)+4.75rem)]">
           <div>
             <div className="flex items-end justify-between">
               <h2 className="text-lg text-marca-oscuro">Estado</h2>

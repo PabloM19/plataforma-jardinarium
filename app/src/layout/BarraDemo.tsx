@@ -1,15 +1,24 @@
-import { RotateCcw } from 'lucide-react';
-import { useState } from 'react';
+import { ChevronDown, ChevronUp, Info, RotateCcw } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { usuarios } from '../data/escenario-demo';
 import { formatFecha } from '../domain/fechas';
 import { useDemo } from '../store/demo';
+import { useInterfaz } from '../store/interfaz';
 import { Boton } from '../ui/Boton';
 import { Modal } from '../ui/Modal';
+import { useMovil } from './useMovil';
 
 /** Etiqueta corta de cada perfil de prueba en el selector. */
 const ETIQUETA_PERFIL: Record<string, string> = {
   'usr-berroa': 'Berroa Garden',
+  'usr-cornella': 'Cornellà',
+  'usr-central': 'Central',
+};
+
+/** Etiqueta corta para pantallas estrechas. */
+const ETIQUETA_CORTA: Record<string, string> = {
+  'usr-berroa': 'Berroa',
   'usr-cornella': 'Cornellà',
   'usr-central': 'Central',
 };
@@ -27,6 +36,17 @@ export function BarraDemo() {
   const reiniciar = useDemo((s) => s.reiniciar);
   const navigate = useNavigate();
   const [confirmando, setConfirmando] = useState(false);
+  const plegada = useInterfaz((s) => s.barraPlegada);
+  const setPlegada = useInterfaz((s) => s.setBarraPlegada);
+  const [verOrigen, setVerOrigen] = useState(false);
+  const movil = useMovil();
+
+  useEffect(() => {
+    if (!verOrigen) return;
+    const alPulsar = (e: KeyboardEvent) => e.key === 'Escape' && setVerOrigen(false);
+    window.addEventListener('keydown', alPulsar);
+    return () => window.removeEventListener('keydown', alPulsar);
+  }, [verOrigen]);
 
   const cambiarPerfil = (id: string) => {
     entrar(id);
@@ -39,17 +59,67 @@ export function BarraDemo() {
   };
   const origen = `Datos reales de centrojardineria.eu${extraidoEl ? ` (${formatFecha(extraidoEl)})` : ''} · stock y condiciones simulados`;
 
+  const botonPlegar = (
+    <button
+      type="button"
+      onClick={() => {
+        setVerOrigen(false);
+        setPlegada(!plegada);
+      }}
+      aria-expanded={!plegada}
+      aria-label={plegada ? 'Desplegar la barra de demo' : 'Plegar la barra de demo'}
+      title={plegada ? 'Desplegar la barra de demo' : 'Plegar la barra de demo'}
+      className={`inline-flex shrink-0 items-center justify-center rounded-md text-white/85 hover:bg-white/10 hover:text-white ${plegada ? 'h-5 w-7' : 'h-6 w-6'}`}
+    >
+      {plegada ? <ChevronDown size={14} aria-hidden="true" /> : <ChevronUp size={14} aria-hidden="true" />}
+    </button>
+  );
+
+  if (plegada) {
+    return (
+      <div data-testid="barra-demo" data-modo={modo} data-plegada="true" role="region" aria-label="Barra de demo" className="sticky top-0 z-50 flex h-5 shrink-0 items-center gap-2 bg-marca-oscuro px-3 text-[11px] text-white/85 sm:px-4">
+        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-lima" />
+        <span className="font-semibold text-white">Demo</span>
+        <span className="text-white/75">· {modo === 'guiado' ? 'Guiado' : 'Libre'}</span>
+        <span className="ml-auto">{botonPlegar}</span>
+      </div>
+    );
+  }
+
   return (
     <>
-      <div data-testid="barra-demo" data-modo={modo} role="region" aria-label="Barra de demo" className="sticky top-0 z-50 flex h-9 shrink-0 items-center gap-2 bg-marca-oscuro px-3 text-[12px] text-white/85 shadow-[0_1px_0_rgba(255,255,255,0.08)] sm:gap-3 sm:px-4">
-        <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold text-white" title={origen}>
+      <div data-testid="barra-demo" data-modo={modo} data-plegada="false" role="region" aria-label="Barra de demo" className="sticky top-0 z-50 flex h-9 shrink-0 items-center gap-2 bg-marca-oscuro px-2 text-[12px] text-white/85 shadow-[0_1px_0_rgba(255,255,255,0.08)] sm:gap-3 sm:px-4">
+        <span className="hidden shrink-0 items-center gap-1.5 font-semibold text-white xl:inline-flex">
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lima" />
           Demo
         </span>
         <span className="hidden min-w-0 truncate text-white/70 xl:inline" data-testid="origen-datos">{origen}</span>
+        {/* Por debajo de xl el rótulo largo no cabe: «Demo ⓘ» lo abre en un recuadro. */}
+        <button
+          type="button"
+          onClick={() => setVerOrigen((v) => !v)}
+          aria-expanded={verOrigen}
+          aria-controls="origen-datos-detalle"
+          aria-label="Origen de los datos"
+          className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md px-1 font-semibold text-white hover:bg-white/10 xl:hidden"
+        >
+          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lima" />
+          Demo
+          <Info size={13} aria-hidden="true" className="text-white/80" />
+        </button>
         <span className="hidden min-w-0 truncate text-white/70 sm:inline xl:hidden">Datos reales · stock y condiciones simulados</span>
+        {verOrigen && (
+          <div
+            id="origen-datos-detalle"
+            data-testid="origen-datos-detalle"
+            className="absolute left-2 top-full z-50 mt-1 w-[min(22rem,calc(100vw-1rem))] rounded-xl border border-borde bg-superficie p-3 text-xs leading-relaxed text-texto shadow-lg xl:hidden"
+          >
+            <div className="mb-0.5 font-semibold text-marca-oscuro">Origen de los datos</div>
+            {origen}
+          </div>
+        )}
 
-        <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
           <div role="group" aria-label="Modo de la demo" className="inline-flex rounded-md bg-white/10 p-0.5">
             {(
               [
@@ -62,7 +132,7 @@ export function BarraDemo() {
                 type="button"
                 aria-pressed={modo === id}
                 onClick={() => setModo(id)}
-                className={`rounded px-2 py-0.5 font-semibold transition-colors sm:px-2.5 ${modo === id ? 'bg-lima text-marca-oscuro' : 'text-white/80 hover:bg-white/10'}`}
+                className={`rounded px-1.5 py-0.5 font-semibold transition-colors sm:px-2.5 ${modo === id ? 'bg-lima text-marca-oscuro' : 'text-white/80 hover:bg-white/10'}`}
               >
                 {texto}
               </button>
@@ -76,7 +146,7 @@ export function BarraDemo() {
                 aria-label="Perfil de la demo"
                 value={usuarioId}
                 onChange={(e) => cambiarPerfil(e.target.value)}
-                className="h-6 max-w-[7.5rem] rounded-md border-0 bg-white/10 py-0 pl-2 pr-1 text-[12px] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-lima sm:max-w-none [&>option]:bg-white [&>option]:text-texto"
+                className="h-6 max-w-[5.5rem] rounded-md border-0 bg-white/10 py-0 pl-2 pr-1 text-[12px] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-lima sm:max-w-none [&>option]:bg-white [&>option]:text-texto"
               >
                 {usuarioId === '' && (
                   <option value="" disabled>
@@ -85,7 +155,7 @@ export function BarraDemo() {
                 )}
                 {usuarios.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {ETIQUETA_PERFIL[u.id] ?? u.nombre}
+                    {(movil ? ETIQUETA_CORTA[u.id] : ETIQUETA_PERFIL[u.id]) ?? u.nombre}
                   </option>
                 ))}
               </select>
@@ -97,11 +167,13 @@ export function BarraDemo() {
             onClick={() => setConfirmando(true)}
             aria-label="Reiniciar demo"
             title="Reiniciar demo"
-            className="inline-flex h-6 items-center gap-1.5 rounded-md px-1.5 font-semibold text-white/85 hover:bg-white/10 hover:text-white sm:px-2"
+            className="inline-flex h-6 items-center gap-1.5 rounded-md px-1 font-semibold text-white/85 hover:bg-white/10 hover:text-white sm:px-2"
           >
             <RotateCcw size={13} aria-hidden="true" />
+            <span className="sm:hidden">Reiniciar</span>
             <span className="hidden sm:inline">Reiniciar demo</span>
           </button>
+          {botonPlegar}
         </div>
       </div>
 

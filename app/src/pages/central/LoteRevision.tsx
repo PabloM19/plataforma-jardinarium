@@ -216,17 +216,22 @@ export function LoteRevision({ lote, proveedorNombre }: { lote: Lote; proveedorN
           )}
         </div>
         {escritorio && (
-          <aside aria-label="Detalle de la fila" className="sticky top-28 max-h-[calc(100vh-8rem)] overflow-y-auto rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
+          <aside aria-label="Detalle de la fila" className="sticky top-[calc(var(--alto-barra)+4.75rem)] max-h-[calc(100vh-8rem)] overflow-y-auto rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
             {seleccion ? panel(seleccion) : <p className="text-sm text-texto-suave">Selecciona una fila para ver de dónde se ha leído.</p>}
           </aside>
         )}
       </div>
 
-      <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-borde bg-superficie/95 px-5 py-3 shadow-[0_8px_30px_rgba(20,41,31,0.18)] backdrop-blur">
-        <p data-testid="barra-decision" className="cifras text-sm text-texto-suave">
-          <strong className="text-texto">{resumen.altas + resumen.cambios}</strong> aceptadas · <strong className="text-texto">{resumen.pendientes}</strong> pendientes · <strong className="text-texto">{resumen.excluidas}</strong> excluidas
+      {/* En móvil la barra es de una sola línea (cifras cortas y botón compacto) para no tapar los filtros ni las filas. */}
+      <div className="sticky bottom-2 z-10 flex items-center justify-between gap-2 rounded-2xl border border-borde bg-superficie/95 px-3 py-2 shadow-[0_8px_30px_rgba(20,41,31,0.18)] backdrop-blur sm:bottom-3 sm:gap-3 sm:px-5 sm:py-3">
+        <p data-testid="barra-decision" className="cifras min-w-0 text-xs text-texto-suave sm:text-sm">
+          <strong className="text-texto">{resumen.altas + resumen.cambios}</strong> aceptadas<span className="hidden sm:inline"> · </span>
+          <span className="sm:hidden"> · </span>
+          <strong className="text-texto">{resumen.pendientes}</strong> pendientes<span className="hidden sm:inline"> · </span>
+          <span className="sm:hidden"> · </span>
+          <strong className="text-texto">{resumen.excluidas}</strong><span className="hidden sm:inline"> excluidas</span><span className="sm:hidden"> excl.</span>
         </p>
-        <Boton onClick={() => { setErrorPublicar(null); setPublicando(true); }} disabled={resumen.altas + resumen.cambios === 0} className="bg-central-oscuro px-5 py-2.5 hover:bg-marca-oscuro">
+        <Boton onClick={() => { setErrorPublicar(null); setPublicando(true); }} disabled={resumen.altas + resumen.cambios === 0} className="shrink-0 bg-central-oscuro px-4 py-2 hover:bg-marca-oscuro sm:px-5 sm:py-2.5">
           <Rocket size={16} aria-hidden="true" /> Publicar
         </Boton>
       </div>

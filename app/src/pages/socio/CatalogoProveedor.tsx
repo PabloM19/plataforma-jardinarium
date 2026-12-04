@@ -1,9 +1,10 @@
-import { Check, LayoutGrid, Rows3, Search, ShoppingCart, X } from 'lucide-react';
+import { Check, LayoutGrid, Rows3, Search, ShoppingCart, Sparkles, X } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router';
+import { Link, useParams } from 'react-router';
 import { buscar } from '../../domain/busqueda';
-import { etiquetaVersion, familiasDeProveedor, importeSeleccion, textoCondiciones } from '../../domain/catalogo-vista';
+import { avisoTarifaAntigua, etiquetaVersion, filtrarNovedades, familiasDeProveedor, importeSeleccion, textoCondiciones } from '../../domain/catalogo-vista';
 import { formatEuros } from '../../domain/dinero';
+import { PARAM_NOVEDADES } from '../../domain/guion';
 import { formatNumero } from '../../domain/fechas';
 import { useDemo } from '../../store/demo';
 import { useFormatosEnPedido, useProductos, useProveedores, useVersion } from '../../store/hooks';
@@ -11,6 +12,8 @@ import { Aviso } from '../../ui/Aviso';
 import { Boton } from '../../ui/Boton';
 import { Cabecera } from '../../ui/Cabecera';
 import { EstadoVacio } from '../../ui/EstadoVacio';
+import { useHoy } from '../../ui/useAhora';
+import { useParamsUrl } from '../../ui/useParamsUrl';
 import { TablaPedidoRapido } from '../../ui/TablaPedidoRapido';
 import { TarjetaProducto } from '../../ui/TarjetaProducto';
 
@@ -40,9 +43,10 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
   const proveedor = useProveedores()[proveedorId]!;
   const productos = useProductos();
   const version = useVersion(proveedorId);
+  const hoy = useHoy();
   const enPedido = useFormatosEnPedido();
   const anadir = useDemo((s) => s.anadirAlCarrito);
-  const [params, setParams] = useSearchParams();
+  const [params, cambiarParams] = useParamsUrl();
 
   const vista = params.get('vista') === 'tabla' ? 'tabla' : 'cuadricula';
   const familia = params.get('familia') ?? '';
@@ -54,24 +58,20 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
   const [mensaje, setMensaje] = useState<{ ok: string; avisos: string[] } | null>(null);
   const [mostrar, setMostrar] = useState({ clave: '', n: 0 });
 
-  const cambiarParam = (cambios: Record<string, string | null>, reemplazar = true) => {
-    const p = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(cambios)) {
-      if (v) p.set(k, v);
-      else p.delete(k);
-    }
-    setParams(p, { replace: reemplazar });
-  };
+  const cambiarParam = cambiarParams;
 
   const familias = useMemo(() => familiasDeProveedor(productos, proveedorId), [productos, proveedorId]);
-  const resultados = useMemo(
+  const soloNovedades = params.get(PARAM_NOVEDADES) === '1';
+  const base = useMemo(
     () => buscar(productos, qDiferido, { [proveedorId]: proveedor }, { proveedorId, familia: familia || null }),
     [productos, qDiferido, proveedor, proveedorId, familia],
   );
+  const novedades = useMemo(() => filtrarNovedades(base, version), [base, version]);
+  const resultados = soloNovedades ? novedades : base;
   const total = useMemo(() => familias.reduce((a, f) => a + f.total, 0), [familias]);
 
   const pagina = vista === 'tabla' ? PAGINA_TABLA : PAGINA_CUADRICULA;
-  const clave = `${proveedorId}|${qDiferido}|${familia}|${vista}`;
+  const clave = `${proveedorId}|${qDiferido}|${familia}|${vista}|${soloNovedades}`;
   const visibles = mostrar.clave === clave ? mostrar.n : pagina;
   const slice = resultados.slice(0, visibles);
 
@@ -96,7 +96,8 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
   };
 
   const cond = textoCondiciones(proveedor);
-  const hayFiltros = Boolean(q || familia);
+  const avisoTarifa = avisoTarifaAntigua(version, hoy);
+  const hayFiltros = Boolean(q || familia || soloNovedades);
 
   return (
     <div>
@@ -120,7 +121,13 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
         }
       />
 
-      <div className="z-10 -mx-4 mb-5 flex flex-wrap items-center gap-3 border-b border-borde bg-fondo/90 px-4 py-3 backdrop-blur md:sticky md:top-16 md:-mx-8 md:px-8">
+      {avisoTarifa && (
+        <div className="mb-4" data-testid="aviso-tarifa-antigua">
+          <Aviso tono="aviso">{avisoTarifa}</Aviso>
+        </div>
+      )}
+
+      <div className="z-10 -mx-4 mb-5 flex flex-wrap items-center gap-3 border-b border-borde bg-fondo/90 px-4 py-3 backdrop-blur md:sticky md:top-[calc(var(--alto-barra)+4rem)] md:-mx-8 md:px-8">
         <div className="relative min-w-[200px] flex-1 sm:max-w-sm">
           <Search size={16} aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2 text-texto-suave" />
           <input
@@ -148,12 +155,26 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
             </option>
           ))}
         </select>
+        {(novedades.length > 0 || soloNovedades) && (
+          <button
+            type="button"
+            aria-pressed={soloNovedades}
+            data-testid="filtro-novedades"
+            onClick={() => cambiarParam({ [PARAM_NOVEDADES]: soloNovedades ? null : '1' })}
+            className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-semibold transition ${
+              soloNovedades ? 'border-marca bg-marca text-white' : 'border-borde-fuerte bg-white text-marca hover:bg-planta-soft'
+            }`}
+          >
+            <Sparkles size={15} aria-hidden="true" /> Nuevo precio y novedades
+            <span className={`cifras rounded-full px-2 text-xs ${soloNovedades ? 'bg-white/20' : 'bg-fondo'}`}>{formatNumero(novedades.length)}</span>
+          </button>
+        )}
         {hayFiltros && (
           <button
             type="button"
             onClick={() => {
               setTexto('');
-              cambiarParam({ q: null, familia: null });
+              cambiarParam({ q: null, familia: null, [PARAM_NOVEDADES]: null });
             }}
             className="inline-flex h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold text-marca hover:bg-planta-soft"
           >

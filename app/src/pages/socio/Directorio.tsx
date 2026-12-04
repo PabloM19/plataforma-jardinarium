@@ -2,9 +2,10 @@ import { ArrowRight, CalendarClock, Info } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import type { SemillaProveedor, Vertical } from '../../data/esquema-semilla';
-import { etiquetaVersion, recuentoPorProveedor, textoActualizacion, textoCondiciones } from '../../domain/catalogo-vista';
+import { etiquetaVersionCorta, recuentoPorProveedor, tarifaAntigua, textoActualizacion, textoCondiciones } from '../../domain/catalogo-vista';
 import { formatNumero } from '../../domain/fechas';
 import { useProductos, useProveedores, useVersion } from '../../store/hooks';
+import { useHoy } from '../../ui/useAhora';
 import { Badge } from '../../ui/Badge';
 import { Cabecera } from '../../ui/Cabecera';
 import { EstadoVacio } from '../../ui/EstadoVacio';
@@ -24,6 +25,7 @@ const TEXTOS: Record<Vertical, { titulo: string; descripcion: string; ruta: stri
 
 function TarjetaProveedor({ proveedor, articulos }: { proveedor: SemillaProveedor; articulos: number }) {
   const version = useVersion(proveedor.id);
+  const antigua = tarifaAntigua(version, useHoy()).desactualizada;
   const cond = textoCondiciones(proveedor);
   const disponible = proveedor.conArticulos;
   const acento = proveedor.vertical === 'brico' ? 'text-brico bg-brico-soft' : 'text-planta bg-planta-soft';
@@ -41,7 +43,8 @@ function TarjetaProveedor({ proveedor, articulos }: { proveedor: SemillaProveedo
           <h2 className="text-lg leading-tight text-marca-oscuro">{proveedor.nombre}</h2>
           <p className="cifras mt-1 flex flex-wrap items-center gap-2 text-sm text-texto-suave">
             {disponible ? `${formatNumero(articulos)} artículos` : 'Sin catálogo vigente en la demo'}
-            {disponible && <Badge tono="neutro">{etiquetaVersion(version).split(' · ')[0]}</Badge>}
+            {disponible && <Badge tono="neutro">{etiquetaVersionCorta(version)}</Badge>}
+            {disponible && antigua && <Badge tono="aviso">Tarifa desactualizada</Badge>}
           </p>
         </div>
       </div>

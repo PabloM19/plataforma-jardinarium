@@ -1,7 +1,7 @@
 import { Check, ChevronRight, Pencil, ShieldCheck, Undo2, X } from 'lucide-react';
 import { formatEuros, precioPorFormato } from '../domain/dinero';
 import { formatVariacion } from '../domain/fechas';
-import { variacionPrecio } from '../domain/lote-simulado';
+import { accionesFila, variacionPrecio } from '../domain/lote-simulado';
 import type { DecisionFila, FilaLote, Incidencia, Producto } from '../domain/tipos';
 import { Badge, type TonoBadge } from './Badge';
 import { ImagenProducto } from './ImagenProducto';
@@ -36,13 +36,6 @@ interface Props {
 }
 
 const BOTON = 'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors';
-
-/** Cuántas acciones admite cada fila según su incidencia. «Validar precio» solo existe en la variación > 20 %. */
-export function accionesFila(f: FilaLote): { aceptar: 'aceptar' | 'validar' | null; corregir: boolean } {
-  if (f.incidencia === 'identificador_duplicado' || f.incidencia === 'formato_incompleto') return { aceptar: null, corregir: true };
-  if (f.incidencia === 'variacion_precio') return { aceptar: 'validar', corregir: true };
-  return { aceptar: 'aceptar', corregir: f.tipo === 'cambio' };
-}
 
 export function TablaRevision({ filas, productos, seleccionada, onSeleccionar, onDecidir, onCorregir, detalle }: Props) {
   return (

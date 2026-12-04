@@ -75,7 +75,8 @@ export interface PasoGuion {
 
 /** Los 4 pasos del guion, derivados de los datos (nunca de clics). */
 export function pasoGuion(estado: EstadoDemo, proveedorGuionId: string): PasoGuion[] {
-  const cargar = estado.lotes.some((l) => l.proveedorId === proveedorGuionId);
+  // Un lote descartado no cuenta: la carga se tiró y no hay nada que publicar.
+  const cargar = estado.lotes.some((l) => l.proveedorId === proveedorGuionId && l.estado !== 'descartado');
   const version = versionVigente(estado.catalogos, proveedorGuionId);
   const publicar = (version?.numero ?? 1) > 1;
   const pedidas = estado.solicitudes.filter((s) =>

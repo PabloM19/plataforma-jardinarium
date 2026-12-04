@@ -59,6 +59,10 @@
 }
 
 @layer base {
+  :root {
+    /* Alto de la barra de demo; Raiz lo reduce a 1.25rem cuando está plegada. */
+    --alto-barra: 2.25rem;
+  }
   html,
   body,
   #root {

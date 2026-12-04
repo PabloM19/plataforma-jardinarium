@@ -1,12 +1,13 @@
 import { ChevronRight } from 'lucide-react';
 import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { gardenPorId, gardens } from '../../data/escenario-demo';
 import { formatFecha } from '../../domain/fechas';
 import { recuentoPorEstado, solicitudesCentral } from '../../domain/selectores';
 import { lineasAjustadas, portesPendientesSolicitud, totalSolicitud } from '../../domain/solicitudes';
 import type { EstadoSolicitud } from '../../domain/tipos';
 import { useDemo } from '../../store/demo';
+import { useParamsUrl } from '../../ui/useParamsUrl';
 import { Badge } from '../../ui/Badge';
 import { BadgeEstado } from '../../ui/BadgeEstado';
 import { Cabecera } from '../../ui/Cabecera';
@@ -24,7 +25,7 @@ const COLUMNAS = 'md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)_minmax(0,1
 
 /** Bandeja de solicitudes de compra de Central, con filtros por estado y garden (en la URL). */
 export function SolicitudesCentral() {
-  const [params, setParams] = useSearchParams();
+  const [params, cambiarParams] = useParamsUrl(['todas', 'todos']);
   const estadoParam = params.get('estado');
   const filtroEstado: FiltroEstado = ESTADOS.some((e) => e.id === estadoParam) ? (estadoParam as FiltroEstado) : 'todas';
   const gardenParam = params.get('garden');
@@ -37,18 +38,7 @@ export function SolicitudesCentral() {
   );
   const recuento = recuentoPorEstado(estado);
   const total = estado.solicitudes.length;
-  const cambiar = (clave: 'estado' | 'garden', valor: string) => {
-    // Función de actualización: parte siempre de la URL más reciente (dos cambios seguidos no se pisan).
-    setParams(
-      (previos) => {
-        const p = new URLSearchParams(previos);
-        if (valor === 'todas' || valor === 'todos') p.delete(clave);
-        else p.set(clave, valor);
-        return p;
-      },
-      { replace: true },
-    );
-  };
+  const cambiar = (clave: 'estado' | 'garden', valor: string) => cambiarParams({ [clave]: valor });
 
   return (
     <div>

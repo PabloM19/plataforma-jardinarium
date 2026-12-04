@@ -2,6 +2,7 @@ import { maxFormatos } from './cantidades';
 import type { SemillaProveedor } from '../data/esquema-semilla';
 import { aCentimos, formatEuros, sumar, totalLinea } from './dinero';
 import { formatFecha } from './fechas';
+import { badgesProducto } from './selectores';
 import type { Cent, Producto, VersionCatalogo } from './tipos';
 
 export interface FamiliaConRecuento {
@@ -73,6 +74,11 @@ export function etiquetaVersion(v: VersionCatalogo | null): string {
   return v.publicadaEl ? `Tarifa v${v.numero} · vigente desde ${formatFecha(v.publicadaEl)}` : `Tarifa v${v.numero} · fecha de actualización no registrada`;
 }
 
+/** «Tarifa v2» (o «Sin tarifa vigente»), para etiquetas cortas. */
+export function etiquetaVersionCorta(v: VersionCatalogo | null): string {
+  return v ? `Tarifa v${v.numero}` : 'Sin tarifa vigente';
+}
+
 export interface TextoCondiciones {
   pedidoMinimo: string;
   porte: string;
@@ -107,4 +113,46 @@ export function textoResumenVersion(r: VersionCatalogo['resumen']): string {
 /** Fecha de la tarifa vigente: sale de la versión (la misma fuente que `etiquetaVersion`), nunca de la fecha de la semilla. */
 export function textoActualizacion(v: VersionCatalogo | null): string {
   return v?.publicadaEl ? `Actualizado el ${formatFecha(v.publicadaEl)}` : 'Fecha de actualización no registrada';
+}
+
+/** Días desde los que una tarifa se considera desactualizada (se avisa con más de 30). */
+export const DIAS_TARIFA_DESACTUALIZADA = 30;
+
+const MS_DIA = 24 * 60 * 60 * 1000;
+/** Días naturales entre dos fechas ISO (`AAAA-MM-DD` o fecha-hora; se usa la parte de fecha). */
+export function diasEntre(desdeISO: string, hastaISO: string): number {
+  const dia = (iso: string) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+    if (!m) throw new Error(`Fecha no válida: ${iso}`);
+    return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  };
+  return Math.round((dia(hastaISO) - dia(desdeISO)) / MS_DIA);
+}
+
+export interface TarifaAntigua {
+  /** Más de 30 días desde la fecha de la versión vigente. */
+  desactualizada: boolean;
+  dias: number | null;
+}
+
+/**
+ * Regla de «tarifa desactualizada»: la fecha de la versión vigente tiene más de 30 días respecto a `ahora`.
+ * Sin fecha registrada no se puede afirmar nada, así que no se avisa.
+ */
+export function tarifaAntigua(v: VersionCatalogo | null, ahora: string): TarifaAntigua {
+  if (!v?.publicadaEl) return { desactualizada: false, dias: null };
+  const dias = diasEntre(v.publicadaEl, ahora);
+  return { desactualizada: dias > DIAS_TARIFA_DESACTUALIZADA, dias };
+}
+
+/** «La tarifa tiene 45 días (desde 02/12/2026)…» para el aviso; null si no procede. */
+export function avisoTarifaAntigua(v: VersionCatalogo | null, ahora: string): string | null {
+  const t = tarifaAntigua(v, ahora);
+  if (!t.desactualizada || t.dias === null || !v?.publicadaEl) return null;
+  return `Tarifa desactualizada: la versión vigente es del ${formatFecha(v.publicadaEl)}, hace ${t.dias} días. Los precios pueden haber cambiado.`;
+}
+
+/** Artículos con «Nuevo precio» o «Novedad» en la versión vigente (mantiene el orden recibido). */
+export function filtrarNovedades(productos: readonly Producto[], version: VersionCatalogo | null): Producto[] {
+  return productos.filter((p) => badgesProducto(p, version).length > 0);
 }
