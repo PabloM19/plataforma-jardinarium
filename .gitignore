@@ -1,0 +1,13 @@
+# Material de referencia (fuera de git)
+catalogo2b2-contexto.pdf
+jardinarium_b2b_platform_redesign/
+
+# Node
+node_modules/
+dist/
+.vercel/
+
+# Sistema
+.DS_Store
+.env*
+!.env.example
