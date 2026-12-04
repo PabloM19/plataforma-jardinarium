@@ -139,3 +139,17 @@ export function totalCarrito(bloques: readonly BloqueCarrito[]): Cent {
 export function portesPendientes(bloques: readonly { porteAplicado: Cent | null }[]): number {
   return bloques.filter((b) => b.porteAplicado === null).length;
 }
+
+export interface ResumenImportes {
+  mercancia: Cent; // suma de subtotales de bloque
+  portes: Cent; // suma de portes conocidos
+  portesPendientes: number; // bloques cuyo porte lo confirma Central
+  total: Cent; // mercancía + portes conocidos
+}
+
+/** Desglose del carrito. `total` coincide siempre con `totalCarrito`. */
+export function resumenCarrito(bloques: readonly BloqueCarrito[]): ResumenImportes {
+  const mercancia = subtotalCarrito(bloques);
+  const portes = sumar(bloques.map((b) => b.porteAplicado ?? 0));
+  return { mercancia, portes, portesPendientes: portesPendientes(bloques), total: mercancia + portes };
+}

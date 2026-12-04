@@ -7,8 +7,12 @@ import {
   cambiarEstado,
   crearSolicitud,
   enviarCarrito,
+  faltaParaMinimoBloque,
+  lineasAjustadas,
+  resumenSolicitud,
   numeroSolicitud,
   repetirPedido,
+  subtotalBloque,
   totalSolicitud,
   transicionesPosibles,
 } from './solicitudes';
@@ -146,5 +150,28 @@ describe('solicitudes', () => {
     const r = repetirPedido(s, sin);
     expect(r.lineas).toEqual([]);
     expect(r.avisos[0]).toMatch(/ya no está/);
+  });
+});
+
+describe('resumen de solicitud', () => {
+  it('el desglose cuadra con totalSolicitud y se recalcula con un ajuste', () => {
+    const s = solicitudBase();
+    const r = resumenSolicitud(s);
+    expect(r.total).toBe(totalSolicitud(s));
+    expect(r.mercancia + r.portes).toBe(r.total);
+    expect(r.portesPendientes).toBe(0);
+    const en = cambiarEstado(s, 'en_revision', EL, 'Laia');
+    const aj = ajustarLinea(en, base.productos, { productoId: 'fansa-deroma:DER-1001', formatos: 1, motivo: 'Sin stock', el: EL, por: 'Laia' });
+    expect(resumenSolicitud(aj).mercancia).toBe(totalLinea(4.125, 24, 1));
+    expect(resumenSolicitud(aj).total).toBe(totalSolicitud(aj));
+    expect(lineasAjustadas(s)).toBe(0);
+    expect(lineasAjustadas(aj)).toBe(1);
+  });
+  it('faltaParaMinimoBloque usa las cantidades actuales y nunca es negativo', () => {
+    const s = solicitudBase();
+    const b = s.bloques[0]!;
+    expect(faltaParaMinimoBloque(b)).toBe(Math.max(0, (b.pedidoMinimo ?? 0) - subtotalBloque(b)));
+    expect(faltaParaMinimoBloque({ ...b, pedidoMinimo: null })).toBe(0);
+    expect(faltaParaMinimoBloque({ ...b, pedidoMinimo: 1 })).toBe(0);
   });
 });

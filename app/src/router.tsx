@@ -8,7 +8,11 @@ import { Busqueda } from './pages/socio/Busqueda';
 import { CatalogoProveedor } from './pages/socio/CatalogoProveedor';
 import { Directorio } from './pages/socio/Directorio';
 import { Ficha } from './pages/socio/Ficha';
+import { DetalleSolicitud } from './pages/socio/DetalleSolicitud';
 import { Inicio } from './pages/socio/Inicio';
+import { Pedido } from './pages/socio/Pedido';
+import { Revision } from './pages/socio/Revision';
+import { Solicitudes } from './pages/socio/Solicitudes';
 
 const p = (titulo: string, fase: number) => <Pendiente titulo={titulo} fase={fase} />;
 
@@ -32,10 +36,10 @@ export const rutas: RouteObject[] = [
           { path: 'proveedor/:proveedorId', element: <CatalogoProveedor /> },
           { path: 'buscar', element: <Busqueda /> },
           { path: 'producto/:productoId', element: <Ficha /> },
-          { path: 'pedido', element: p('Mi pedido', 4) },
-          { path: 'pedido/revision', element: p('Revisión del pedido', 4) },
-          { path: 'solicitudes', element: p('Mis solicitudes', 4) },
-          { path: 'solicitudes/:id', element: p('Detalle de solicitud', 4) },
+          { path: 'pedido', element: <Pedido /> },
+          { path: 'pedido/revision', element: <Revision /> },
+          { path: 'solicitudes', element: <Solicitudes /> },
+          { path: 'solicitudes/:id', element: <DetalleSolicitud /> },
           { path: '*', element: <NoEncontrado /> },
         ],
       },

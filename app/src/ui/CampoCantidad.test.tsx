@@ -53,4 +53,28 @@ describe('CampoCantidad', () => {
     expect(screen.getByText(/= 72 ud/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Añadir un/ })).toBeDisabled();
   });
+
+  it('con minimo=1 no emite 0 ni al borrar el texto ni al restar', async () => {
+    const emitidos: number[] = [];
+    function Con() {
+      const [v, setV] = useState(2);
+      return <CampoCantidad producto={producto} valor={v} minimo={1} onChange={(n) => { emitidos.push(n); setV(n); }} />;
+    }
+    render(<Con />);
+    const u = userEvent.setup();
+    await u.clear(screen.getByRole('textbox'));
+    await u.click(screen.getByRole('button', { name: /Quitar un/ }));
+    expect(emitidos.every((n) => n >= 1)).toBe(true);
+    await u.click(screen.getByRole('button', { name: /Quitar un/ }));
+    expect(screen.getByRole('button', { name: /Quitar un/ })).toBeDisabled();
+  });
+
+  it('los avisos de dos campos del mismo artículo tienen ids distintos (tabla y tarjetas comparten DOM)', async () => {
+    render(<><Montar emitidos={[]} /><Montar emitidos={[]} /></>);
+    const u = userEvent.setup();
+    for (const c of screen.getAllByRole('textbox')) await u.type(c, '9');
+    const ids = screen.getAllByRole('status').map((e) => e.id);
+    expect(ids).toHaveLength(2);
+    expect(new Set(ids).size).toBe(2);
+  });
 });

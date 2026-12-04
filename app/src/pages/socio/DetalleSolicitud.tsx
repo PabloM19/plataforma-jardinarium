@@ -1,0 +1,187 @@
+import { ArrowLeft, CheckCircle2, MessageSquare, Repeat } from 'lucide-react';
+import { useMemo } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
+import { formatEuros } from '../../domain/dinero';
+import { formatFecha, formatFechaHora } from '../../domain/fechas';
+import { solicitudDeGarden } from '../../domain/selectores';
+import {
+  faltaParaMinimoBloque,
+  lineasAjustadas,
+  porteBloque,
+  resumenSolicitud,
+  subtotalBloque,
+  totalLineaSolicitud,
+} from '../../domain/solicitudes';
+import { useDemo } from '../../store/demo';
+import { useGarden } from '../../store/hooks';
+import { BadgeEstado } from '../../ui/BadgeEstado';
+import { BloqueProveedor } from '../../ui/BloqueProveedor';
+import { Boton, clasesBoton } from '../../ui/Boton';
+import { Badge } from '../../ui/Badge';
+import { Cabecera } from '../../ui/Cabecera';
+import { EstadoVacio } from '../../ui/EstadoVacio';
+import { FilaLinea } from '../../ui/FilaLinea';
+import { LineaTiempo } from '../../ui/LineaTiempo';
+import { ResumenImportes } from '../../ui/ResumenImportes';
+
+export function DetalleSolicitud() {
+  const { id = '' } = useParams();
+  const [params] = useSearchParams();
+  const garden = useGarden();
+  const solicitudes = useDemo((s) => s.estado.solicitudes);
+  const repetir = useDemo((s) => s.repetirPedido);
+  const navigate = useNavigate();
+  // El aislamiento lo da el selector: una solicitud de otro garden responde igual que una inexistente.
+  const s = useMemo(() => (garden ? solicitudDeGarden({ solicitudes }, garden.id, id) : null), [solicitudes, garden, id]);
+
+  if (!s) {
+    return (
+      <div>
+        <Cabecera titulo="Solicitud no encontrada" migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: 'Mis solicitudes', to: '/socio/solicitudes' }]} />
+        <EstadoVacio
+          titulo="Solicitud no encontrada"
+          descripcion="No existe ninguna solicitud con ese enlace en tu cuenta."
+          accion={<Link to="/socio/solicitudes" className={clasesBoton('secundario')}>Ir a mis solicitudes</Link>}
+        />
+      </div>
+    );
+  }
+
+  const acuse = params.get('acuse') === '1';
+  const resumen = resumenSolicitud(s);
+  const lineas = s.bloques.reduce((a, b) => a + b.lineas.length, 0);
+  const ajustes = lineasAjustadas(s);
+  const repetirPedido = () => {
+    const r = repetir(s.id);
+    navigate('/socio/pedido', { state: { repetido: { numero: s.numero, avisos: r.avisos } } });
+  };
+
+  return (
+    <div>
+      {acuse && (
+        <section aria-label="Acuse de recibo" className="aparecer mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-marca-oscuro to-marca p-6 text-white shadow-lg shadow-marca/20 md:p-8">
+          <div className="flex flex-wrap items-start gap-4">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-lima text-marca-oscuro">
+              <CheckCircle2 size={30} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h2 className="text-2xl text-white">Solicitud enviada a Jardinarium</h2>
+              <p className="mt-1 text-sm text-white/80">
+                Central de compras la ha recibido el <span className="cifras">{formatFechaHora(s.creadaEl)}</span>. Te avisaremos aquí de cada cambio de estado.
+              </p>
+              <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">Número de solicitud</div>
+                  <div data-testid="numero-solicitud" className="cifras text-2xl font-bold tracking-wide text-lima">{s.numero}</div>
+                  <div className="text-[11px] text-white/60">Numeración a validar el 10/12</div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">Resumen</div>
+                  <div className="cifras text-sm">
+                    {lineas} {lineas === 1 ? 'línea' : 'líneas'} · {s.bloques.length} {s.bloques.length === 1 ? 'proveedor' : 'proveedores'} ·{' '}
+                    <strong className="text-base">{formatEuros(resumen.total)}</strong> sin IVA
+                  </div>
+                  {resumen.portesPendientes > 0 && <div className="text-[11px] text-white/60">Portes pendientes de confirmar por Central</div>}
+                </div>
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Link to="/socio/solicitudes" className="inline-flex items-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-marca-oscuro hover:bg-planta-soft">
+                  Ir a mis solicitudes
+                </Link>
+                <Link to="/socio" className="inline-flex items-center rounded-md border border-white/40 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">
+                  Seguir comprando
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      <Cabecera
+        titulo={s.numero}
+        migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: 'Mis solicitudes', to: '/socio/solicitudes' }, { etiqueta: s.numero }]}
+        descripcion={
+          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+            <BadgeEstado estado={s.estado} />
+            <span className="cifras">Enviada el {formatFecha(s.creadaEl)}</span>
+            <span>{garden?.nombre}</span>
+          </span>
+        }
+        acciones={
+          <>
+            <Link to={`/socio/solicitudes${s.estado === 'tramitada' ? '?pestana=historico' : ''}`} className={clasesBoton('fantasma')}>
+              <ArrowLeft size={15} aria-hidden="true" /> Mis solicitudes
+            </Link>
+            <Boton variante="secundario" onClick={repetirPedido}>
+              <Repeat size={15} aria-hidden="true" /> Repetir pedido
+            </Boton>
+          </>
+        }
+      />
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-5">
+          {s.notaSocio && (
+            <section className="flex items-start gap-3 rounded-2xl border border-borde bg-superficie p-4 shadow-ambiental">
+              <MessageSquare size={18} className="mt-0.5 shrink-0 text-marca" aria-hidden="true" />
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Tu nota para Central</div>
+                <p className="mt-0.5 text-sm text-texto">{s.notaSocio}</p>
+              </div>
+            </section>
+          )}
+          {s.bloques.map((b) => (
+            <BloqueProveedor
+              key={b.proveedorId}
+              proveedorId={b.proveedorId}
+              proveedorNombre={b.proveedorNombre}
+              detalle={
+                <>
+                  {b.lineas.length} {b.lineas.length === 1 ? 'línea' : 'líneas'} · tarifa v{b.lineas[0]?.versionTarifa ?? 1} · precios congelados
+                </>
+              }
+              subtotal={subtotalBloque(b)}
+              pedidoMinimo={b.pedidoMinimo}
+              faltaParaMinimo={faltaParaMinimoBloque(b)}
+              porte={b.porte}
+              porteAplicado={porteBloque(b)}
+              enviada
+            >
+              <ul className="divide-y divide-borde">
+                {b.lineas.map((l) => (
+                  <FilaLinea
+                    key={l.productoId}
+                    productoId={l.productoId}
+                    nombre={l.nombre}
+                    referencia={l.referencia}
+                    imagen={l.imagen}
+                    formatoEtiqueta={l.formatoEtiqueta}
+                    unidadesPorFormato={l.unidadesPorFormato}
+                    precioNetoUnidad={l.precioNetoUnidad}
+                    formatos={l.formatosActuales}
+                    formatosSolicitados={l.formatosSolicitados}
+                    motivoAjuste={l.ajuste?.motivo}
+                    total={totalLineaSolicitud(l)}
+                    extra={l.ajuste ? <Badge tono="aviso">Ajustada</Badge> : undefined}
+                  />
+                ))}
+              </ul>
+            </BloqueProveedor>
+          ))}
+        </div>
+
+        <aside className="space-y-4 lg:sticky lg:top-24">
+          <ResumenImportes
+            resumen={resumen}
+            titulo="Importes de la solicitud"
+            detalle={ajustes > 0 ? `Con ${ajustes === 1 ? '1 ajuste' : `${ajustes} ajustes`} de Central` : `${lineas} ${lineas === 1 ? 'línea' : 'líneas'}`}
+          />
+          <section aria-label="Seguimiento" className="rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
+            <h2 className="mb-4 text-base text-marca-oscuro">Seguimiento</h2>
+            <LineaTiempo eventos={s.eventos} />
+          </section>
+        </aside>
+      </div>
+    </div>
+  );
+}

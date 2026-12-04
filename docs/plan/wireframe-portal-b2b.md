@@ -598,7 +598,7 @@ Calendario orientativo:
 
   Pendiente para la Fase 7: ids únicos en los avisos de `CampoCantidad` (tabla y tarjetas comparten DOM), montar solo la vista activa, combobox ARIA en el buscador y `etiquetaVersionCorta` en el directorio.
 
-### Fase 4 — Socio: carrito, envío y seguimiento  [ ]
+### Fase 4 — Socio: carrito, envío y seguimiento  [x]
 - Tareas:
   - Carrito con conmutador **Por producto** (lista plana con el proveedor en pequeño) / **Agrupar por proveedor** (bloques con subtotal, aviso de pedido mínimo y porte conocido o pendiente). Editar cantidad, eliminar, «Precio actualizado» y estado vacío.
   - Revisión: garden, destino «Jardinarium · Central de compras», bloques, importes («sin IVA»), nota, aviso «Numeración única por solicitud · a validar el 10/12» y CTA «Enviar solicitud a Jardinarium».
@@ -615,6 +615,18 @@ Calendario orientativo:
   - e2e: «Repetir pedido» sobre la histórica tramitada del escenario carga sus líneas en el carrito con el precio vigente.
   - El `grep` de importes literales en `src/pages` y `src/ui` sigue sin devolver nada.
 - Revisiones: revisor + qa-visual.
+
+- **Cerrada el 04/12** (revisor, qa-visual y aceptación en PASA a la primera; 166 tests y 27 e2e). Desviaciones:
+  - se reutiliza `BadgeEstado` en lugar de `EstadoSolicitudBadge`; se añaden `FilaLinea` y, en el dominio, `resumenCarrito`, `resumenSolicitud`, `lineasAjustadas` y `faltaParaMinimoBloque`;
+  - el aviso de pedido mínimo no impide enviar («Central decide»);
+  - «Repetir pedido» suma al pedido actual y muestra un panel de avisos (tope y cambio de precio) vía `location.state`;
+  - `CampoCantidad` con `useId` y prop `minimo`; para quitar una línea está el botón «Quitar»;
+  - e2e en el puerto 4180 (configurable con `E2E_PUERTO`): el 4173 lo usa otro proyecto de la máquina.
+
+  Pendiente para la Fase 7:
+  - **fotos sin conexión**: las fotos se cargan en directo de centrojardineria.eu; hay que copiar en local las del recorrido de demo y comprobar el estado neutro con `onError`;
+  - con un aviso largo, la línea del pedido se comprime;
+  - el bloque «Condiciones por proveedor» se repite en la vista por producto.
 
 ### Fase 5 — Central: tramitación, acceso y barra de demo (hilo socio ↔ Central completo)  [ ]
 - Tareas:
