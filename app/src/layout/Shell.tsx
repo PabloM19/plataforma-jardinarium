@@ -37,16 +37,16 @@ export function Shell({ rol }: { rol: Rol }) {
       )}
       <aside
         data-testid="sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex w-[260px] shrink-0 flex-col border-r border-borde bg-superficie transition-transform md:static md:z-auto md:translate-x-0 md:transition-[width] ${
+        className={`fixed inset-y-0 left-0 z-40 flex w-[260px] shrink-0 flex-col bg-marca-oscuro text-white transition-transform md:static md:z-auto md:translate-x-0 md:transition-[width] ${
           plegado ? 'md:w-[72px]' : ''
         } ${abierto ? 'translate-x-0' : '-translate-x-full max-md:invisible'}`}
       >
-        <div className={`flex h-16 items-center gap-3 border-b border-borde px-4 ${plegadoEfectivo ? 'justify-center' : ''}`}>
-          <img src="/img/marca/emblema-jardinarium.png" alt="Emblema de Jardinarium" className="h-9 w-9 rounded-full" />
+        <div className={`flex h-16 items-center gap-3 border-b border-white/10 px-4 ${plegadoEfectivo ? 'justify-center' : ''}`}>
+          <img src="/img/marca/emblema-jardinarium.png" alt="Emblema de Jardinarium" className="h-9 w-9 rounded-full ring-2 ring-white/20" />
           {!plegadoEfectivo && (
             <div className="min-w-0 flex-1 leading-tight">
-              <div className="font-marca text-sm font-bold tracking-wide text-marca-oscuro">JARDINARIUM</div>
-              <div className="text-xs font-semibold text-marca">{subtitulo}</div>
+              <div className="font-marca text-sm font-bold tracking-[0.16em] text-white">JARDINARIUM</div>
+              <div className="text-xs font-medium text-lima">{subtitulo}</div>
             </div>
           )}
         </div>
@@ -58,13 +58,13 @@ export function Shell({ rol }: { rol: Rol }) {
           type="button"
           onClick={() => setPlegado((p) => !p)}
           aria-label={plegado ? 'Desplegar menú lateral' : 'Plegar menú lateral'}
-          className="m-3 hidden items-center justify-center rounded-lg p-2 text-texto-suave hover:bg-fondo md:inline-flex"
+          className="m-3 hidden items-center justify-center rounded-lg p-2 text-white/60 hover:bg-white/10 hover:text-white md:inline-flex"
         >
           <PanelLeft size={18} aria-hidden="true" />
         </button>
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-borde bg-superficie px-4 md:gap-4 md:px-6">
+        <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-borde bg-superficie/90 px-4 backdrop-blur md:gap-4 md:px-8">
           <button
             type="button"
             onClick={() => setAbierto(true)}
@@ -75,7 +75,7 @@ export function Shell({ rol }: { rol: Rol }) {
             <Menu size={20} aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1">
-            <BuscadorGlobal />
+            <BuscadorGlobal rol={rol} />
           </div>
           {rol === 'socio' && (
             <div className="shrink-0">
@@ -83,7 +83,7 @@ export function Shell({ rol }: { rol: Rol }) {
             </div>
           )}
         </header>
-        <main className="min-w-0 flex-1 p-4 md:p-6">
+        <main className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 p-4 md:p-8">
           <Outlet />
         </main>
       </div>

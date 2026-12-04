@@ -34,6 +34,9 @@ Fuente de verdad de la feature. Marca cada fase `[x]` al cerrarla y anota aquí 
 - **Ruta del crudo:** `datos/extraccion/` en la raíz del repositorio (ignorada en git), en lugar de `app/datos/crudo/`.
 - **Hallazgo para la reunión:** la Store API pública expone los precios netos de socio sin iniciar sesión.
 
+- **Rediseño (04/12, noche):** el usuario considera «horrible» el diseño de Stitch. La interfaz es un diseño propio, tipo SaaS B2B de compras: moderno, limpio, con las fotos de producto como protagonistas, sobre la marca Jardinarium. Stitch solo sirve para saber qué información lleva cada pantalla. A partir de la Fase 3 se aplica a cada pantalla nueva, y el shell de la Fase 0 se ajusta al mismo nivel.
+- **Autonomía (04/12, noche):** las fases se encadenan sin esperar el «sigue» del usuario. Un dato que baila no bloquea una fase.
+
 ### Hechos de la extracción (04/12) y sus consecuencias
 - **Datos en crudo:**
   - `datos/extraccion/raw/products-*.json`: 4.759 artículos de la Store API;
@@ -558,7 +561,7 @@ Calendario orientativo:
 
   Pendiente para la Fase 6: `descartarLote` (un lote vacío bloquea al proveedor hasta reiniciar), unicidad de referencia/EAN entre filas del mismo lote y `pvp ≥ precioNeto` en las correcciones. Para la Fase 7: aviso con el nombre del formato («35 cajas» en vez de «35 formatos»).
 
-### Fase 3 — Socio: descubrir y añadir al pedido  [ ]
+### Fase 3 — Socio: descubrir y añadir al pedido  [x]
 - Tareas:
   - Inicio del socio: buscador con ámbito, accesos a Brico/Deco y Planta Viva, «Mis solicitudes» con recuento real, y el pedido actual.
   - Directorios: tarjeta con fecha o «Fecha de actualización no registrada», «Sin catálogo vigente en la demo» y la versión de tarifa.
@@ -581,6 +584,19 @@ Calendario orientativo:
   - Test de componente: `CampoCantidad` solo emite múltiplos enteros de formato ≥ 0.
   - `grep -rEn "[0-9]+,[0-9]{2} ?€" app/src/pages app/src/ui` no devuelve nada.
 - Revisiones: revisor + qa-visual.
+
+- **Cerrada el 04/12** (revisor PASA en la vuelta 2, qa-visual PASA, aceptación PASA; 157 tests y 17 e2e). Desviaciones:
+  - rediseño propio (sidebar verde oscuro con acento lima, hero con degradado, tarjetas con la foto protagonista); también se restilizó el shell de la Fase 0;
+  - el e2e del tope usa un artículo real de COPLANT con disponible = 3 cajas, porque no existe «caja 24 con 72 ud»; el caso literal lo cubre el test de `CampoCantidad`;
+  - el indicador de pedido muestra el subtotal de mercancía sin portes (`subtotalCarrito`); el total con portes está en el pedido (Fase 4);
+  - `layout/Preparacion.tsx` carga la semilla con una pantalla de marca y abre una sesión temporal (`usr-berroa` / `usr-central`) hasta la Fase 5;
+  - la fecha del disponible se unifica en `construirBase` con la fecha del proveedor cuando consta;
+  - las equivalencias se muestran como referencia fija («1 piso = 5 cajas · 1 carry = 8 pisos») y con pisos o carries completos;
+  - los destacados de inicio tienen un tope de 300 € por formato;
+  - la tabla de pedido rápido es una lista de tarjetas por debajo de `md`, y la barra de selección es `sticky`;
+  - el buscador global solo funciona para el socio.
+
+  Pendiente para la Fase 7: ids únicos en los avisos de `CampoCantidad` (tabla y tarjetas comparten DOM), montar solo la vista activa, combobox ARIA en el buscador y `etiquetaVersionCorta` en el directorio.
 
 ### Fase 4 — Socio: carrito, envío y seguimiento  [ ]
 - Tareas:

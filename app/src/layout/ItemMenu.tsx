@@ -17,13 +17,18 @@ export function ItemMenu({ to, icono: Icono, etiqueta, end, plegado }: Props) {
       title={plegado ? etiqueta : undefined}
       aria-label={plegado ? etiqueta : undefined}
       className={({ isActive }) =>
-        `flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium ${
-          isActive ? 'bg-planta-soft text-marca-oscuro' : 'text-texto-suave hover:bg-fondo'
+        `relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+          isActive ? 'bg-white/12 text-white' : 'text-white/70 hover:bg-white/8 hover:text-white'
         } ${plegado ? 'justify-center' : ''}`
       }
     >
-      <Icono size={18} aria-hidden="true" />
-      {!plegado && <span>{etiqueta}</span>}
+      {({ isActive }) => (
+        <>
+          {isActive && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-lima" />}
+          <Icono size={18} aria-hidden="true" />
+          {!plegado && <span>{etiqueta}</span>}
+        </>
+      )}
     </NavLink>
   );
 }

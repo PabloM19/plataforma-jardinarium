@@ -1,5 +1,5 @@
 import { anadirAlCarrito } from './carrito';
-import { hashSemilla, productosVigentes, publicarLote, valoresEfectivos, versionVigente } from './catalogo';
+import { construirBase, hashSemilla, productosVigentes, publicarLote, valoresEfectivos, versionVigente } from './catalogo';
 import { aceptarSinIncidencia, crearLote, decidirFila as decidirFilaDominio, iniciarRevision, procesarArchivos } from './lote-simulado';
 import { baseMinima, estadoMinimo, prod, semilla } from './fixtures';
 import { badgesProducto } from './selectores';
@@ -127,5 +127,15 @@ describe('catálogo y publicación', () => {
     const procesando = { ...estado, lotes: [{ ...lote, estado: 'procesando' as const }] };
     expect(() => publicarLote(procesando, base.productos, 'lote-1', 'L', T1)).toThrow(/revisión/);
     void procesarArchivos;
+  });
+});
+
+describe('fecha del disponible', () => {
+  it('todos los disponibles de un proveedor con fecha usan la fecha del proveedor', () => {
+    const base = construirBase(semilla);
+    for (const p of Object.values(base.productos)) {
+      const f = base.proveedores[p.proveedorId]?.fechaActualizacion;
+      if (p.disponible && f) expect(p.disponible.fecha).toBe(f);
+    }
   });
 });

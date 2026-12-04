@@ -3,6 +3,12 @@ import { GuardaRol } from './layout/GuardaRol';
 import { Shell } from './layout/Shell';
 import { NoEncontrado } from './pages/NoEncontrado';
 import { Pendiente } from './pages/Pendiente';
+import { Preparacion } from './layout/Preparacion';
+import { Busqueda } from './pages/socio/Busqueda';
+import { CatalogoProveedor } from './pages/socio/CatalogoProveedor';
+import { Directorio } from './pages/socio/Directorio';
+import { Ficha } from './pages/socio/Ficha';
+import { Inicio } from './pages/socio/Inicio';
 
 const p = (titulo: string, fase: number) => <Pendiente titulo={titulo} fase={fase} />;
 
@@ -14,14 +20,18 @@ export const rutas: RouteObject[] = [
     element: <GuardaRol rol="socio" />,
     children: [
       {
-        element: <Shell rol="socio" />,
+        element: (
+          <Preparacion rol="socio">
+            <Shell rol="socio" />
+          </Preparacion>
+        ),
         children: [
-          { index: true, element: p('Inicio del socio', 3) },
-          { path: 'brico', element: p('Brico/Deco', 3) },
-          { path: 'planta', element: p('Planta Viva', 3) },
-          { path: 'proveedor/:proveedorId', element: p('Catálogo de proveedor', 3) },
-          { path: 'buscar', element: p('Búsqueda', 3) },
-          { path: 'producto/:productoId', element: p('Ficha de producto', 3) },
+          { index: true, element: <Inicio /> },
+          { path: 'brico', element: <Directorio vertical="brico" /> },
+          { path: 'planta', element: <Directorio vertical="planta" /> },
+          { path: 'proveedor/:proveedorId', element: <CatalogoProveedor /> },
+          { path: 'buscar', element: <Busqueda /> },
+          { path: 'producto/:productoId', element: <Ficha /> },
           { path: 'pedido', element: p('Mi pedido', 4) },
           { path: 'pedido/revision', element: p('Revisión del pedido', 4) },
           { path: 'solicitudes', element: p('Mis solicitudes', 4) },
@@ -36,7 +46,11 @@ export const rutas: RouteObject[] = [
     element: <GuardaRol rol="central" />,
     children: [
       {
-        element: <Shell rol="central" />,
+        element: (
+          <Preparacion rol="central">
+            <Shell rol="central" />
+          </Preparacion>
+        ),
         children: [
           { index: true, element: p('Inicio de Central', 5) },
           { path: 'solicitudes', element: p('Solicitudes de compra', 5) },

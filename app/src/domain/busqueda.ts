@@ -11,6 +11,18 @@ export function normalizarTexto(t: string): string {
     .trim();
 }
 
+const colador = new Intl.Collator('es');
+const textoCache = new WeakMap<Producto, string>();
+/** Texto normalizado de un producto, cacheado por identidad (la búsqueda global no debe bloquear). */
+function textoBuscable(p: Producto): string {
+  let t = textoCache.get(p);
+  if (t === undefined) {
+    t = normalizarTexto(`${p.nombre} ${p.nombreBotanico ?? ''} ${p.referencia}`);
+    textoCache.set(p, t);
+  }
+  return t;
+}
+
 export interface FiltrosBusqueda {
   ambito?: 'todas' | Vertical;
   proveedorId?: string | null;
@@ -39,7 +51,7 @@ export function buscar(
     if (filtros.familia && p.familia !== filtros.familia) continue;
     if (ambito !== 'todas' && proveedores[p.proveedorId]?.vertical !== ambito) continue;
     if (terminos.length) {
-      const texto = normalizarTexto(`${p.nombre} ${p.nombreBotanico ?? ''} ${p.referencia}`);
+      const texto = textoBuscable(p);
       const porEan = p.ean !== null && p.ean === consulta.trim();
       if (!porEan && !terminos.every((t) => texto.includes(t))) continue;
       if (porEan || normalizarTexto(p.referencia) === q) {
@@ -49,6 +61,6 @@ export function buscar(
     }
     resto.push(p);
   }
-  const porNombre = (a: Producto, b: Producto) => a.nombre.localeCompare(b.nombre, 'es') || a.id.localeCompare(b.id);
+  const porNombre = (a: Producto, b: Producto) => colador.compare(a.nombre, b.nombre) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
   return [...exactos.sort(porNombre), ...resto.sort(porNombre)];
 }

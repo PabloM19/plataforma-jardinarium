@@ -1,4 +1,4 @@
-import { ajustarAPermitido, equivalencia, maxFormatos, normalizarFormatos, textoDisponible, unidades } from './cantidades';
+import { ajustarAPermitido, equivalencia, equivalenciaCompleta, referenciaLogistica, nombreFormato, maxFormatos, normalizarFormatos, textoDisponible, unidades } from './cantidades';
 import { caja } from './fixtures';
 
 const f = '2026-12-02';
@@ -43,5 +43,25 @@ describe('cantidades', () => {
     });
     expect(equivalencia(8, p)).toBe('2 pisos · 1 carry');
     expect(equivalencia(2, caja(1, { formato: { tipo: 'unidad', unidades: 1, etiqueta: 'Unidad' }, equivalencias: null }))).toBeNull();
+  });
+});
+
+describe('equivalencias legibles', () => {
+  const planta = caja(6, { equivalencias: { cajasPorPiso: 6, pisosPorCarry: 7, plantasPorPiso: null, plantasPorCarry: null } });
+  it('referencia fija de logística', () => {
+    expect(referenciaLogistica(planta)).toBe('1 piso = 6 cajas · 1 carry = 7 pisos');
+    expect(referenciaLogistica(caja(6, { equivalencias: null }))).toBeNull();
+  });
+  it('solo pisos y carries completos; si no llega a un piso, «menos de un piso»', () => {
+    expect(equivalenciaCompleta(1, planta)).toBe('1 caja = 6 ud · menos de un piso');
+    expect(equivalenciaCompleta(6, planta)).toContain('1 piso completo');
+    expect(equivalenciaCompleta(6, planta)).not.toContain('carry');
+    expect(equivalenciaCompleta(42, planta)).toBe('42 cajas = 252 ud · 7 pisos completos · 1 carry completo');
+    expect(equivalenciaCompleta(9, planta)).toContain('1 piso completo');
+  });
+  it('el aviso de tope usa el nombre del formato', () => {
+    const p = caja(24, { disponible: { cantidad: 72, unidad: 'unidades', fecha: f, origen: 'simulado' } });
+    expect(ajustarAPermitido(5, p).aviso).toMatch(/^Solo caben 3 cajas\./);
+    expect(nombreFormato(p, 1)).toBe('caja');
   });
 });

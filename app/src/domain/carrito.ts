@@ -126,6 +126,11 @@ export function agruparPorProveedor(
   return bloques;
 }
 
+/** Importe de la mercancía (suma de subtotales de bloque), sin portes. */
+export function subtotalCarrito(bloques: readonly BloqueCarrito[]): Cent {
+  return sumar(bloques.map((b) => b.subtotal));
+}
+
 /** Suma de bloques + portes conocidos. */
 export function totalCarrito(bloques: readonly BloqueCarrito[]): Cent {
   return sumar(bloques.map((b) => b.subtotal)) + sumar(bloques.map((b) => b.porteAplicado ?? 0));

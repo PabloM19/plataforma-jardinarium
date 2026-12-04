@@ -1,0 +1,67 @@
+import { destacados, totalPublicados, etiquetaVersion, textoCondiciones, familiasDeProveedor, importeSeleccion, recuentoPorProveedor } from './catalogo-vista';
+import { aCentimos, formatEuros, totalLinea } from './dinero';
+import { baseMinima } from './fixtures';
+
+const base = baseMinima();
+const ps = base.productos;
+
+describe('vista de catálogo', () => {
+  it('las familias suman los artículos publicados del proveedor', () => {
+    const fam = familiasDeProveedor(ps, 'fansa-deroma');
+    const total = fam.reduce((a, f) => a + f.total, 0);
+    expect(total).toBe(recuentoPorProveedor(ps)['fansa-deroma']);
+    expect(fam.every((f, i) => i === 0 || (fam[i - 1]?.total ?? 0) >= f.total)).toBe(true);
+  });
+  it('el recuento por proveedor no cuenta los reservados', () => {
+    const reservados = Object.values(ps).filter((p) => !p.publicado).length;
+    const publicados = Object.values(ps).filter((p) => p.publicado).length;
+    expect(reservados).toBeGreaterThan(0);
+    expect(Object.values(recuentoPorProveedor(ps)).reduce((a, b) => a + b, 0)).toBe(publicados);
+  });
+  it('destacados respeta el máximo y solo trae publicados destacados', () => {
+    const d = destacados(ps, 3);
+    expect(d.length).toBeLessThanOrEqual(3);
+    expect(d.every((p) => p.publicado && p.destacado)).toBe(true);
+  });
+  it('importeSeleccion suma céntimos línea a línea e ignora ceros e ids desconocidos', () => {
+    const [a, b] = Object.values(ps).filter((p) => p.publicado);
+    if (!a || !b) throw new Error('fixture');
+    const esperado = totalLinea(a.precioNeto, a.formato.unidades, 2) + totalLinea(b.precioNeto, b.formato.unidades, 3);
+    expect(importeSeleccion({ [a.id]: 2, [b.id]: 3, nada: 4, [`${a.id}x`]: 0 }, ps)).toBe(esperado);
+  });
+});
+
+describe('textos de tarifa y condiciones', () => {
+  it('etiquetaVersion con y sin fecha', () => {
+    expect(etiquetaVersion({ numero: 2, publicadaEl: '2026-12-10', publicadaPor: 'x', loteId: null, resumen: { altas: 0, cambios: 0, pendientes: 0, excluidas: 0 } })).toBe(
+      'Tarifa v2 · vigente desde 10/12/2026',
+    );
+    expect(etiquetaVersion({ numero: 1, publicadaEl: null, publicadaPor: 'x', loteId: null, resumen: { altas: 0, cambios: 0, pendientes: 0, excluidas: 0 } })).toContain('no registrada');
+    expect(etiquetaVersion(null)).toBe('Sin tarifa vigente');
+  });
+  it('textoCondiciones formatea mínimo y porte conocido o pendiente', () => {
+    const [p] = Object.values(base.proveedores);
+    if (!p) throw new Error('fixture');
+    const conocido = { ...p, condiciones: { ...p.condiciones, pedidoMinimo: 300, porte: { tipo: 'conocido' as const, importe: 45, gratisDesde: 600 } } };
+    const t = textoCondiciones(conocido);
+    expect(t.pedidoMinimo).toBe(`Pedido mínimo ${formatEuros(aCentimos(300))}`);
+    expect(t.porte).toBe(`Porte ${formatEuros(4500)}, gratis desde ${formatEuros(60000)}`);
+    const pend = textoCondiciones({ ...p, condiciones: { ...p.condiciones, pedidoMinimo: null, porte: { tipo: 'pendiente' } } });
+    expect(pend.pedidoMinimo).toContain('no informado');
+    expect(pend.porte).toContain('Central');
+  });
+});
+
+describe('cifras visibles del catálogo', () => {
+  it('totalPublicados = suma del recuento por proveedor y excluye los reservados', () => {
+    expect(totalPublicados(ps)).toBe(Object.values(recuentoPorProveedor(ps)).reduce((a, b) => a + b, 0));
+    expect(totalPublicados(ps)).toBeLessThan(Object.keys(ps).length);
+  });
+  it('destacados respeta el tope de importe por formato', () => {
+    const caro = Object.values(ps).find((p) => p.publicado);
+    if (!caro) throw new Error('fixture');
+    const conTodos = { [caro.id]: { ...caro, destacado: true, disponible: null } };
+    expect(destacados(conTodos, 5, totalLinea(caro.precioNeto, caro.formato.unidades, 1))).toHaveLength(1);
+    expect(destacados(conTodos, 5, totalLinea(caro.precioNeto, caro.formato.unidades, 1) - 1)).toHaveLength(0);
+  });
+});
