@@ -142,7 +142,7 @@ describe('solicitudes', () => {
       { productoId: c.id, formatos: 10, precioAlAnadir: c.precioNeto },
     ]);
     expect(r.avisos).toHaveLength(2);
-    expect(r.avisos.join(' ')).toMatch(/4,125 €.*4,33 €/);
+    expect(r.avisos.join(' ')).toMatch(/4,13 €.*4,33 €/);
   });
   it('repetirPedido omite artículos que ya no están en catálogo', () => {
     const s = solicitudBase();

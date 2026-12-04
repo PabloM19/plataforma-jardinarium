@@ -38,10 +38,16 @@ export function SolicitudesCentral() {
   const recuento = recuentoPorEstado(estado);
   const total = estado.solicitudes.length;
   const cambiar = (clave: 'estado' | 'garden', valor: string) => {
-    const p = new URLSearchParams(params);
-    if (valor === 'todas' || valor === 'todos') p.delete(clave);
-    else p.set(clave, valor);
-    setParams(p, { replace: true });
+    // Función de actualización: parte siempre de la URL más reciente (dos cambios seguidos no se pisan).
+    setParams(
+      (previos) => {
+        const p = new URLSearchParams(previos);
+        if (valor === 'todas' || valor === 'todos') p.delete(clave);
+        else p.set(clave, valor);
+        return p;
+      },
+      { replace: true },
+    );
   };
 
   return (

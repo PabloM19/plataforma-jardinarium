@@ -4,7 +4,7 @@ import { Link, useParams, useSearchParams } from 'react-router';
 import { buscar } from '../../domain/busqueda';
 import { etiquetaVersion, familiasDeProveedor, importeSeleccion, textoCondiciones } from '../../domain/catalogo-vista';
 import { formatEuros } from '../../domain/dinero';
-import { formatFecha, formatNumero } from '../../domain/fechas';
+import { formatNumero } from '../../domain/fechas';
 import { useDemo } from '../../store/demo';
 import { useFormatosEnPedido, useProductos, useProveedores, useVersion } from '../../store/hooks';
 import { Aviso } from '../../ui/Aviso';
@@ -110,7 +110,6 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
         descripcion={
           <span className="cifras">
             <strong className="font-semibold text-marca">{etiquetaVersion(version)}</strong>
-            {proveedor.fechaActualizacion ? ` · Actualizado el ${formatFecha(proveedor.fechaActualizacion)}` : ''}
           </span>
         }
         acciones={

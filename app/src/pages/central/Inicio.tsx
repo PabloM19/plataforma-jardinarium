@@ -1,4 +1,4 @@
-import { ArrowRight, Inbox, Library } from 'lucide-react';
+import { ArrowRight, FilePlus2, Inbox, Library } from 'lucide-react';
 import { Link } from 'react-router';
 import { gardenPorId } from '../../data/escenario-demo';
 import { formatFecha } from '../../domain/fechas';
@@ -86,13 +86,15 @@ export function InicioCentral() {
             <span className="pb-1 text-sm text-texto-suave">{c.lotesPorRevisar === 1 ? 'carga en curso' : 'cargas en curso'}</span>
           </div>
           <p className="mt-4 rounded-xl bg-fondo px-4 py-3 text-sm text-texto-suave">
-            {c.lotesPorRevisar === 0 ? 'No hay tarifas en proceso.' : 'Hay tarifas en proceso de revisión.'} La carga de tarifas (con revisión y publicación) llega en la siguiente entrega.
+            {c.lotesPorRevisar === 0 ? 'No hay tarifas en proceso. Sube un documento y revisa solo lo dudoso.' : 'Hay tarifas en proceso o pendientes de revisar y publicar.'}
           </p>
-          <div className="mt-auto pt-5">
-            <button type="button" disabled className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-md border border-borde bg-fondo px-4 py-2.5 text-sm font-semibold text-texto-suave">
-              Nueva carga
-              <span className="rounded-full bg-oro/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-central">Próximamente</span>
-            </button>
+          <div className="mt-auto flex flex-wrap gap-2 pt-5">
+            <Link to="/central/catalogos/nueva-carga" className="inline-flex flex-1 items-center justify-center gap-2 rounded-md bg-central-oscuro px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-marca-oscuro">
+              <FilePlus2 size={16} aria-hidden="true" /> Nueva carga
+            </Link>
+            <Link to="/central/catalogos" className="inline-flex flex-1 items-center justify-center gap-2 rounded-md border border-borde-fuerte bg-superficie px-4 py-2.5 text-sm font-semibold text-texto transition-colors hover:bg-fondo">
+              Abrir catálogos <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
         </article>
       </section>

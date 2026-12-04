@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { equivalenciaCompleta, maxFormatos, nombreFormato, referenciaLogistica, textoDisponible, unidadesDisponibles } from '../../domain/cantidades';
 import { etiquetaVersion } from '../../domain/catalogo-vista';
-import { formatEuros, formatPrecio, totalLinea } from '../../domain/dinero';
+import { formatEuros, textoPrecioFormato, totalLinea } from '../../domain/dinero';
 import { formatUnidades } from '../../domain/fechas';
 import { useDemo } from '../../store/demo';
 import { useFormatosEnPedido, useProductos, useProveedores, useVersion } from '../../store/hooks';
@@ -50,6 +50,8 @@ function FichaProducto({ productoId }: { productoId: string }) {
   const sinStock = maxFormatos(p) < 1;
   const subtotal = totalLinea(p.precioNeto, p.formato.unidades, formatos);
   const ruta = `/socio/proveedor/${p.proveedorId}`;
+  // «Antes», «ahora» y PVP se comparan en la misma base que el precio principal: por formato de compra.
+  const textoPorFormato = (euros: number) => textoPrecioFormato(euros, p.formato);
   const atributos = Object.entries(p.atributos);
   const ficha = [
     ['Referencia', p.referencia],
@@ -121,9 +123,11 @@ function FichaProducto({ productoId }: { productoId: string }) {
             </div>
             <Precio producto={p} />
             <div className="cifras mt-1 text-xs text-texto-suave">
-              Precio neto de socio, sin IVA{p.pvp ? ` · PVP orientativo ${formatPrecio(p.pvp)} por unidad` : ''}
-              {p.precioAnterior !== null ? ` · antes ${formatPrecio(p.precioAnterior)}` : ''}
+              Precio neto de socio, sin IVA
+              {p.pvp ? ` · PVP orientativo ${textoPorFormato(p.pvp)}` : ''}
+              {p.precioAnterior !== null ? ` · antes ${textoPorFormato(p.precioAnterior)}` : ''}
             </div>
+            {version && version.numero > 1 && <div className="mt-1 text-[11px] text-texto-suave">Tarifa cargada en la demo · datos simulados</div>}
 
             <div className="mt-5 grid gap-3 rounded-xl bg-fondo p-4 text-sm sm:grid-cols-2">
               <div>

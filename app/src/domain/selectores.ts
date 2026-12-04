@@ -1,5 +1,6 @@
 import type { EstadoDemo, EstadoSolicitud, EventoSolicitud, Producto, Solicitud, VersionCatalogo } from './tipos';
 import { versionVigente } from './catalogo';
+import { esLoteEnCurso } from './lote-simulado';
 
 export { versionVigente };
 
@@ -52,7 +53,7 @@ export function contadoresCentral(estado: Pick<EstadoDemo, 'solicitudes' | 'lote
   return {
     solicitudesPendientes: recibidas + enRevision,
     recibidas,
-    lotesPorRevisar: estado.lotes.filter((l) => l.estado === 'procesando' || l.estado === 'en_revision').length,
+    lotesPorRevisar: estado.lotes.filter(esLoteEnCurso).length,
   };
 }
 

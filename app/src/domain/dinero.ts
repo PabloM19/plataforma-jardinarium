@@ -10,6 +10,13 @@ const FORMATO_PRECIO = new Intl.NumberFormat('es-ES', {
   style: 'currency',
   currency: 'EUR',
   minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  useGrouping: 'always',
+});
+const FORMATO_PRECIO_MINIMO = new Intl.NumberFormat('es-ES', {
+  style: 'currency',
+  currency: 'EUR',
+  minimumFractionDigits: 3,
   maximumFractionDigits: 4,
   useGrouping: 'always',
 });
@@ -19,9 +26,13 @@ export function formatEuros(cent: Cent): string {
   return FORMATO_EUROS.format(cent / 100).replace(/\u00a0/g, ' ');
 }
 
-/** Precio unitario en € (hasta 4 decimales): 0.985 → «0,985 €». */
+/**
+ * Regla única de los precios por unidad: 2 decimales (0.985 → «0,99 €»). Solo si el importe es tan pequeño que
+ * saldría «0,00 €» se muestran 3 o 4 (0.004 → «0,004 €»). Los totales no salen de aquí: se suman en céntimos.
+ */
 export function formatPrecio(euros: number): string {
-  return FORMATO_PRECIO.format(euros).replace(/\u00a0/g, ' ');
+  const f = euros > 0 && Math.round(euros * 100) === 0 ? FORMATO_PRECIO_MINIMO : FORMATO_PRECIO;
+  return f.format(euros).replace(/\u00a0/g, ' ');
 }
 
 /** € → céntimos enteros, sin deriva de coma flotante. */
@@ -46,4 +57,16 @@ export function porteEfectivo(
   if (porte.tipo === 'pendiente') return null;
   if (porte.gratisDesde !== null && subtotal >= porte.gratisDesde) return 0;
   return porte.importe;
+}
+
+/** «54,43 € por caja 4 ud» (o «13,61 € por unidad» si el formato es de una unidad): una sola base para comparar precios. */
+export function textoPrecioFormato(precioNetoUnidad: number, formato: { unidades: number; etiqueta: string }): string {
+  return formato.unidades > 1
+    ? `${formatEuros(precioPorFormato(precioNetoUnidad, formato.unidades))} por ${formato.etiqueta.toLowerCase()}`
+    : `${formatPrecio(precioNetoUnidad)} por unidad`;
+}
+
+/** Precio de un formato de compra completo (un formato = `unidades` unidades; menos de 1 se trata como 1). */
+export function precioPorFormato(precioNetoUnidad: number, unidades: number): Cent {
+  return totalLinea(precioNetoUnidad, Math.max(1, unidades), 1);
 }

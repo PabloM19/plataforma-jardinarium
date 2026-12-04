@@ -91,3 +91,20 @@ export function textoCondiciones(p: SemillaProveedor): TextoCondiciones {
     porte: textoPorte,
   };
 }
+
+const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
+
+/** «1 alta · 246 cambios de precio · 3 pendientes · 0 excluidas». */
+export function textoResumenVersion(r: VersionCatalogo['resumen']): string {
+  return [
+    plural(r.altas, 'alta', 'altas'),
+    plural(r.cambios, 'cambio de precio', 'cambios de precio'),
+    plural(r.pendientes, 'pendiente', 'pendientes'),
+    plural(r.excluidas, 'excluida', 'excluidas'),
+  ].join(' · ');
+}
+
+/** Fecha de la tarifa vigente: sale de la versión (la misma fuente que `etiquetaVersion`), nunca de la fecha de la semilla. */
+export function textoActualizacion(v: VersionCatalogo | null): string {
+  return v?.publicadaEl ? `Actualizado el ${formatFecha(v.publicadaEl)}` : 'Fecha de actualización no registrada';
+}

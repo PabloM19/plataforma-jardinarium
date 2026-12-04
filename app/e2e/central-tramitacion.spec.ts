@@ -48,6 +48,7 @@ test('la bandeja filtra por estado y garden', async ({ page }) => {
   await expect(page).toHaveURL(/estado=recibida/);
   await expect(page.getByTestId('solicitud-central')).toHaveCount(1);
   await page.getByRole('button', { name: /^Todas/ }).click();
+  await expect(page).not.toHaveURL(/estado=/);
   await page.getByLabel('Garden').selectOption({ label: 'Berroa Garden' });
   await expect(page.getByTestId('solicitud-central')).toHaveCount(3);
   await page.getByRole('button', { name: /^Tramitadas/ }).click();
@@ -209,13 +210,12 @@ test('«Reiniciar demo» devuelve los contadores al estado inicial, vacía los c
   await expect(page.getByTestId('solicitud')).toHaveCount(1); // solo la SOL-2026-0003 abierta
 });
 
-test('Catálogos y «Nueva carga» están desactivados hasta la siguiente fase', async ({ page }) => {
+test('Catálogos y «Nueva carga» ya están activos (Fase 6)', async ({ page }) => {
   await entrarComo(page, 'central');
-  await expect(page.getByRole('button', { name: /Nueva carga/ })).toBeDisabled();
-  await page.getByRole('link', { name: /Catálogos/ }).click();
-  await expect(page.getByText('Próximamente').first()).toBeVisible();
-  await page.goto('/central/catalogos/nueva-carga');
-  await expect(page.getByText('Próximamente').first()).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Nueva carga' })).toBeVisible();
+  await page.getByRole('link', { name: /Catálogos/ }).first().click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Catálogos' })).toBeVisible();
+  await expect(page.getByText('Próximamente')).toHaveCount(0);
 });
 
 test.describe('a 390 px', () => {

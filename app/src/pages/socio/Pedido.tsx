@@ -4,7 +4,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { nombreFormato } from '../../domain/cantidades';
 import { lineasVista, resumenCarrito, type LineaCarritoVista } from '../../domain/carrito';
 import { agruparPorProveedor } from '../../domain/carrito';
-import { formatPrecio } from '../../domain/dinero';
+import { textoPrecioFormato } from '../../domain/dinero';
 import { useDemo } from '../../store/demo';
 import { useCarrito, useProductos, useProveedores } from '../../store/hooks';
 import { Aviso } from '../../ui/Aviso';
@@ -254,7 +254,7 @@ function FilaPedido({ vista, mostrarProveedor = false, nombreProveedor }: { vist
         </div>
         {precioActualizado && (
           <div className="cifras mt-1 text-xs text-aviso-texto">
-            Antes {formatPrecio(linea.precioAlAnadir)} por unidad · ahora {formatPrecio(p.precioNeto)}
+            Antes {textoPrecioFormato(linea.precioAlAnadir, p.formato)} · ahora {textoPrecioFormato(p.precioNeto, p.formato)}
           </div>
         )}
       </div>

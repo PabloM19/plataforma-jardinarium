@@ -5,9 +5,12 @@ import { Raiz, RedirigirInicio } from './layout/Raiz';
 import { Shell } from './layout/Shell';
 import { NoEncontrado } from './pages/NoEncontrado';
 import { Acceso } from './pages/acceso/Acceso';
+import { CatalogoProveedorCentral } from './pages/central/CatalogoProveedorCentral';
+import { Catalogos } from './pages/central/Catalogos';
 import { DetalleSolicitudCentral } from './pages/central/DetalleSolicitudCentral';
 import { InicioCentral } from './pages/central/Inicio';
-import { ProximamenteCentral } from './pages/central/Proximamente';
+import { PaginaLote } from './pages/central/Lote';
+import { NuevaCarga } from './pages/central/NuevaCarga';
 import { SolicitudesCentral } from './pages/central/Solicitudes';
 import { Busqueda } from './pages/socio/Busqueda';
 import { CatalogoProveedor } from './pages/socio/CatalogoProveedor';
@@ -18,8 +21,6 @@ import { Inicio } from './pages/socio/Inicio';
 import { Pedido } from './pages/socio/Pedido';
 import { Revision } from './pages/socio/Revision';
 import { Solicitudes } from './pages/socio/Solicitudes';
-
-const TEXTO_CARGA = 'La carga de tarifas simulada, su revisión y su publicación se construyen en la siguiente entrega de la demo.';
 
 export const rutas: RouteObject[] = [
   {
@@ -67,10 +68,10 @@ export const rutas: RouteObject[] = [
               { index: true, element: <InicioCentral /> },
               { path: 'solicitudes', element: <SolicitudesCentral /> },
               { path: 'solicitudes/:id', element: <DetalleSolicitudCentral /> },
-              { path: 'catalogos', element: <ProximamenteCentral titulo="Catálogos" texto={TEXTO_CARGA} /> },
-              { path: 'catalogos/nueva-carga', element: <ProximamenteCentral titulo="Nueva carga" texto={TEXTO_CARGA} /> },
-              { path: 'catalogos/:proveedorId', element: <ProximamenteCentral titulo="Catálogo vigente" texto={TEXTO_CARGA} /> },
-              { path: 'lotes/:loteId', element: <ProximamenteCentral titulo="Carga de tarifa" texto={TEXTO_CARGA} /> },
+              { path: 'catalogos', element: <Catalogos /> },
+              { path: 'catalogos/nueva-carga', element: <NuevaCarga /> },
+              { path: 'catalogos/:proveedorId', element: <CatalogoProveedorCentral /> },
+              { path: 'lotes/:loteId', element: <PaginaLote /> },
               { path: '*', element: <NoEncontrado /> },
             ],
           },

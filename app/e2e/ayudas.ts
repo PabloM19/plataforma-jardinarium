@@ -2,11 +2,15 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
 import { aplicarCondicionesDemo } from '../src/data/escenario-demo';
-import type { SemillaPortal } from '../src/data/esquema-semilla';
+import { hidratarSemilla } from '../src/data/cargar-semilla';
+import type { SemillaPortal, SemillaPortalCompacta } from '../src/data/esquema-semilla';
+import { construirBaseDemo } from '../src/domain/estado-inicial';
+import { generarFilas } from '../src/domain/lote-simulado';
 import { porteDeProveedor } from '../src/domain/carrito';
 import { porteEfectivo, sumar, totalLinea } from '../src/domain/dinero';
 
-export const semilla = JSON.parse(readFileSync(resolve('src/data/semilla-portal.json'), 'utf8')) as SemillaPortal;
+const cruda = JSON.parse(readFileSync(resolve('src/data/semilla-portal.json'), 'utf8')) as SemillaPortalCompacta;
+export const semilla = cruda as unknown as SemillaPortal;
 export const proveedores = Object.fromEntries(aplicarCondicionesDemo(semilla.proveedores).map((p) => [p.id, p]));
 export const publicados = semilla.articulos.filter((a) => !a.reservadoParaAlta);
 export const porId = Object.fromEntries(semilla.articulos.map((a) => [a.id, a]));
@@ -72,3 +76,11 @@ export async function enviarPedido(page: Page, nota?: string) {
 }
 
 export const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+let baseCache: ReturnType<typeof construirBaseDemo> | null = null;
+/** Filas que genera el dominio para un proveedor con el catálogo de partida (las mismas que verá Central). */
+export function filasEsperadas(proveedorId: string) {
+  baseCache ??= construirBaseDemo(hidratarSemilla(cruda));
+  const p = baseCache.proveedores[proveedorId]!;
+  return generarFilas(proveedorId, baseCache.productos, [], p.vertical);
+}
