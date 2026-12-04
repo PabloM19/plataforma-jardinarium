@@ -1,0 +1,92 @@
+import {
+  aplicarCondicionesDemo,
+  condicionesDemo,
+  gardens,
+  solicitudesHistoricas,
+  usuarios,
+  VERSION_ESCENARIO,
+  type PlantillaLinea,
+} from '../data/escenario-demo';
+import type { SemillaPortal } from '../data/esquema-semilla';
+import { maxFormatos } from './cantidades';
+import { catalogosIniciales, construirBase } from './catalogo';
+import { cambiarEstado, enviarCarrito } from './solicitudes';
+import type { BaseCatalogo, EstadoDemo, LineaCarrito, Producto } from './tipos';
+
+/** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
+export const ESQUEMA_ESTADO = 1;
+
+export function construirBaseDemo(semilla: SemillaPortal): BaseCatalogo {
+  return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}`);
+}
+
+/** Estado todavía sin semilla (antes de cargarla o tras un reset de esquema). */
+export function estadoVacio(esquema = ESQUEMA_ESTADO, modo: EstadoDemo['modo'] = 'guiado'): EstadoDemo {
+  return {
+    esquemaVersion: esquema,
+    semillaHash: '',
+    modo,
+    sesion: null,
+    overrides: {},
+    catalogos: {},
+    carritos: {},
+    vistaCarrito: 'proveedor',
+    solicitudes: [],
+    contadorSolicitudes: 0,
+    lotes: [],
+  };
+}
+
+/** Elige el artículo de una plantilla: publicado, con disponible para los formatos pedidos. */
+export function elegirArticulo(productos: Record<string, Producto>, l: PlantillaLinea): Producto {
+  const candidatos = Object.values(productos)
+    .filter((p) => p.proveedorId === l.proveedorId && p.publicado && maxFormatos(p) >= l.formatos)
+    .sort(
+      (a, b) =>
+        Number(b.destacado) - Number(a.destacado) || (a.referencia < b.referencia ? -1 : a.referencia > b.referencia ? 1 : 0),
+    );
+  const p = candidatos[l.indice] ?? candidatos[candidatos.length - 1];
+  if (!p) throw new Error(`El escenario no encuentra artículos de ${l.proveedorId}`);
+  return p;
+}
+
+/** Semilla + escenario → estado inicial. El histórico usa precios de la v1 y respeta múltiplos. */
+export function estadoInicial(semilla: SemillaPortal, modo: EstadoDemo['modo'] = 'guiado'): EstadoDemo {
+  return estadoInicialDesdeBase(construirBaseDemo(semilla), modo);
+}
+
+export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['modo'] = 'guiado'): EstadoDemo {
+  let estado: EstadoDemo = {
+    ...estadoVacio(ESQUEMA_ESTADO, modo),
+    semillaHash: base.semillaHash,
+    catalogos: catalogosIniciales(base),
+    carritos: Object.fromEntries(gardens.map((g) => [g.id, [] as LineaCarrito[]])),
+  };
+  const central = usuarios.find((u) => u.rol === 'central');
+  const ordenadas = [...solicitudesHistoricas].sort((a, b) => a.creadaEl.localeCompare(b.creadaEl));
+  for (const t of ordenadas) {
+    const socio = usuarios.find((u) => u.gardenId === t.gardenId);
+    const lineas: LineaCarrito[] = [];
+    for (const l of t.lineas) {
+      const p = elegirArticulo(base.productos, l);
+      const previa = lineas.find((x) => x.productoId === p.id);
+      if (previa) previa.formatos += l.formatos;
+      else lineas.push({ productoId: p.id, formatos: l.formatos, precioAlAnadir: p.precioNeto });
+    }
+    estado = { ...estado, carritos: { ...estado.carritos, [t.gardenId]: lineas } };
+    const enviado = enviarCarrito(estado, {
+      productos: base.productos,
+      proveedores: base.proveedores,
+      gardenId: t.gardenId,
+      nota: t.nota,
+      el: t.creadaEl,
+      por: socio?.nombre ?? t.gardenId,
+    });
+    let s = enviado.solicitud;
+    const por = central?.nombre ?? 'Central';
+    if (t.estadoFinal !== 'recibida') s = cambiarEstado(s, 'en_revision', t.revisionEl ?? t.creadaEl, por);
+    if (t.estadoFinal === 'tramitada') s = cambiarEstado(s, 'tramitada', t.tramitadaEl ?? t.revisionEl ?? t.creadaEl, por);
+    estado = { ...enviado.estado, solicitudes: [...enviado.estado.solicitudes.slice(0, -1), s] };
+  }
+  return estado;
+}

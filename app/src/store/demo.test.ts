@@ -1,0 +1,208 @@
+import { proveedorGuion } from '../data/escenario-demo';
+import { semillaMinima } from '../data/semilla-minima';
+import { versionVigente } from '../domain/catalogo';
+import { estadoInicial } from '../domain/estado-inicial';
+import { procesarArchivos } from '../domain/lote-simulado';
+import { contadoresCentral, pasoGuion, solicitudesDeGarden } from '../domain/selectores';
+import { totalSolicitud } from '../domain/solicitudes';
+import { crearStoreDemo, selectProductos } from './demo';
+
+const NOMBRE = 'jardinarium-demo-test';
+let reloj = '2026-12-05T10:00:00.000Z';
+const nuevo = (o: Parameters<typeof crearStoreDemo>[0] = {}) => crearStoreDemo({ nombre: NOMBRE, reloj: () => reloj, ...o });
+
+beforeEach(() => {
+  localStorage.clear();
+  reloj = '2026-12-05T10:00:00.000Z';
+});
+
+describe('store: persistencia y reinicio', () => {
+  it('antes de cargar la semilla no hay base y tras iniciar el estado es el inicial del escenario', () => {
+    const s = nuevo();
+    expect(s.getState().listo).toBe(false);
+    expect(Object.keys(selectProductos(s.getState()))).toHaveLength(0);
+    s.getState().iniciar(semillaMinima);
+    expect(s.getState().listo).toBe(true);
+    expect(s.getState().estado).toEqual(estadoInicial(semillaMinima));
+  });
+  it('persiste solo el estado mutable, no el catálogo', () => {
+    const s = nuevo();
+    s.getState().iniciar(semillaMinima);
+    const crudo = localStorage.getItem(NOMBRE)!;
+    expect(Object.keys(JSON.parse(crudo).state)).toEqual(['estado']);
+    expect(crudo).not.toContain('Jardinera Deroma Balcón 60 cm'); // artículo de la semilla fuera del histórico
+  });
+  it('persistir, cambiar ESQUEMA_ESTADO y rehidratar devuelve el estado inicial', () => {
+    const a = nuevo({ esquema: 1 });
+    a.getState().iniciar(semillaMinima);
+    a.getState().entrar('usr-berroa');
+    a.getState().anadirAlCarrito('fansa-deroma:DER-1001', 2);
+    expect(a.getState().estado.carritos.berroa).toHaveLength(1);
+    // misma versión de esquema: se conserva lo persistido
+    const mismo = nuevo({ esquema: 1 });
+    mismo.getState().iniciar(semillaMinima);
+    expect(mismo.getState().estado.carritos.berroa).toHaveLength(1);
+    // esquema distinto: se resetea al inicial
+    const b = nuevo({ esquema: 2 });
+    expect(b.getState().estado.semillaHash).toBe('');
+    b.getState().iniciar(semillaMinima);
+    expect(b.getState().estado).toEqual({ ...estadoInicial(semillaMinima), esquemaVersion: 2 });
+    expect(b.getState().estado.sesion).toBeNull();
+  });
+  it('si cambia la semilla (semillaHash) se reinicia lo persistido', () => {
+    const a = nuevo();
+    a.getState().iniciar(semillaMinima);
+    a.getState().entrar('usr-berroa');
+    a.getState().anadirAlCarrito('fansa-deroma:DER-1001', 2);
+    const otra = { ...semillaMinima, articulos: semillaMinima.articulos.map((x, i) => (i === 0 ? { ...x, precioNeto: x.precioNeto * 2 } : x)) };
+    const b = nuevo();
+    b.getState().iniciar(otra);
+    expect(b.getState().estado.carritos.berroa).toEqual([]);
+    expect(b.getState().estado.semillaHash).not.toBe(a.getState().estado.semillaHash);
+  });
+  it('reiniciar() restaura las solicitudes del escenario, vacía los carritos y conserva el modo', () => {
+    const s = nuevo();
+    s.getState().iniciar(semillaMinima);
+    s.getState().setModo('libre');
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 2);
+    s.getState().enviarSolicitud(null);
+    s.getState().anadirAlCarrito('fansa-deroma:DER-1002', 1);
+    expect(s.getState().estado.solicitudes).toHaveLength(5);
+    s.getState().reiniciar();
+    const e = s.getState().estado;
+    expect(e.solicitudes).toEqual(estadoInicial(semillaMinima).solicitudes);
+    expect(e.contadorSolicitudes).toBe(4);
+    expect(Object.values(e.carritos).every((c) => c.length === 0)).toBe(true);
+    expect(e.modo).toBe('libre');
+    expect(e.sesion).toBeNull();
+  });
+});
+
+describe('store: recorrido socio ↔ Central', () => {
+  function preparado() {
+    const s = nuevo();
+    s.getState().iniciar(semillaMinima);
+    return s;
+  }
+  it('el socio envía y la solicitud aparece en Central con el contador +1', () => {
+    const s = preparado();
+    const antes = contadoresCentral(s.getState().estado).recibidas;
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 3);
+    const sol = s.getState().enviarSolicitud('urgente');
+    expect(s.getState().estado.carritos.berroa).toEqual([]);
+    s.getState().entrar('usr-central');
+    expect(contadoresCentral(s.getState().estado).recibidas).toBe(antes + 1);
+    expect(s.getState().estado.solicitudes.at(-1)?.id).toBe(sol.id);
+  });
+  it('aislamiento: carrito y solicitudes de un garden no se ven en el otro', () => {
+    const s = preparado();
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 1);
+    s.getState().entrar('usr-cornella');
+    expect(s.getState().estado.carritos.cornella).toEqual([]);
+    expect(() => s.getState().repetirPedido(solicitudesDeGarden(s.getState().estado, 'berroa')[0]!.id)).toThrow(/no encontrada/);
+  });
+  it('los roles se respetan: un socio no tramita y Central no pide', () => {
+    const s = preparado();
+    const id = s.getState().estado.solicitudes[0]!.id;
+    expect(() => s.getState().cambiarEstadoSolicitud(id, 'en_revision')).toThrow(/sesión/);
+    s.getState().entrar('usr-berroa');
+    expect(() => s.getState().cambiarEstadoSolicitud(id, 'en_revision')).toThrow(/Central/);
+    s.getState().entrar('usr-central');
+    expect(() => s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 1)).toThrow(/socios/);
+  });
+  it('Central tramita, ajusta y anota; el socio ve los eventos y el total recalculado', () => {
+    const s = preparado();
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 3);
+    const sol = s.getState().enviarSolicitud(null);
+    s.getState().entrar('usr-central');
+    s.getState().cambiarEstadoSolicitud(sol.id, 'en_revision');
+    s.getState().ajustarLineaSolicitud(sol.id, 'fansa-deroma:DER-1001', 2, 'Sin stock');
+    s.getState().anadirNotaSolicitud(sol.id, 'Sale el lunes');
+    s.getState().cambiarEstadoSolicitud(sol.id, 'tramitada');
+    s.getState().entrar('usr-berroa');
+    const vista = solicitudesDeGarden(s.getState().estado, 'berroa').find((x) => x.id === sol.id)!;
+    expect(vista.estado).toBe('tramitada');
+    expect(vista.eventos.map((e) => e.tipo)).toEqual(['creada', 'estado', 'ajuste', 'nota', 'estado']);
+    expect(vista.bloques[0]!.lineas[0]).toMatchObject({ formatosSolicitados: 3, formatosActuales: 2 });
+    expect(totalSolicitud(vista)).toBeLessThan(totalSolicitud(sol));
+    expect(() => s.getState().anadirNotaSolicitud(sol.id, 'tarde')).toThrow(/tramitada/);
+  });
+  it('hilo completo: carga, revisión, publicación, pedido con precio nuevo y tramitación recorren los 4 pasos del guion', () => {
+    const s = preparado();
+    const paso = () => pasoGuion(s.getState().estado, proveedorGuion).map((p) => p.hecho);
+    expect(paso()).toEqual([false, false, false, false]);
+    s.getState().entrar('usr-central');
+    const lote = s.getState().crearLote({ proveedorId: proveedorGuion, tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 'tarifa.xlsx', tamano: 2048 }] });
+    expect(paso()).toEqual([true, false, false, false]);
+    expect(contadoresCentral(s.getState().estado).lotesPorRevisar).toBe(1);
+    expect(() => s.getState().iniciarRevision(lote.id)).toThrow(/listo/);
+    reloj = '2026-12-05T10:05:00.000Z';
+    s.getState().iniciarRevision(lote.id);
+    s.getState().aceptarSinIncidencia(lote.id);
+    s.getState().publicarLote(lote.id);
+    expect(paso()).toEqual([true, true, false, false]);
+    const vigente = versionVigente(s.getState().estado.catalogos, proveedorGuion)!;
+    expect(vigente.numero).toBe(2);
+    expect(contadoresCentral(s.getState().estado).lotesPorRevisar).toBe(0);
+
+    const cambiado = Object.values(selectProductos(s.getState())).find((p) => p.cambioPrecioEnVersion === 2)!;
+    expect(cambiado.precioAnterior).not.toBe(cambiado.precioNeto);
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito(cambiado.id, 1);
+    const sol = s.getState().enviarSolicitud(null);
+    expect(sol.bloques[0]!.lineas[0]!.versionTarifa).toBe(2);
+    expect(sol.bloques[0]!.lineas[0]!.precioNetoUnidad).toBe(cambiado.precioNeto);
+    expect(paso()).toEqual([true, true, true, false]);
+    s.getState().entrar('usr-central');
+    s.getState().cambiarEstadoSolicitud(sol.id, 'en_revision');
+    s.getState().cambiarEstadoSolicitud(sol.id, 'tramitada');
+    expect(paso()).toEqual([true, true, true, true]);
+    s.getState().reiniciar();
+    expect(pasoGuion(s.getState().estado, proveedorGuion).map((p) => p.hecho)).toEqual([false, false, false, false]);
+  });
+  it('el progreso del lote sobrevive a recargar (se deriva de inicioEl, no de un temporizador)', () => {
+    const s = preparado();
+    s.getState().entrar('usr-central');
+    const lote = s.getState().crearLote({ proveedorId: 'coplant', tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 'a.pdf', tamano: 5 }, { nombre: 'b.exe', tamano: 5 }] });
+    const recargado = nuevo();
+    recargado.getState().iniciar(semillaMinima);
+    const l = recargado.getState().estado.lotes[0]!;
+    expect(l.id).toBe(lote.id);
+    expect(procesarArchivos(l.archivos, '2026-12-05T10:00:00.500Z').map((a) => a.estado)).toEqual(['analizando', 'error']);
+    expect(procesarArchivos(l.archivos, '2026-12-05T10:01:00.000Z').map((a) => a.estado)).toEqual(['procesado', 'error']);
+  });
+  it('repetirPedido carga las líneas con el precio vigente y devuelve los avisos', () => {
+    const s = preparado();
+    s.getState().entrar('usr-berroa');
+    const tramitada = solicitudesDeGarden(s.getState().estado, 'berroa').find((x) => x.estado === 'tramitada')!;
+    const r = s.getState().repetirPedido(tramitada.id);
+    const carrito = s.getState().estado.carritos.berroa!;
+    const lineas = tramitada.bloques.flatMap((b) => b.lineas);
+    expect(carrito.map((l) => l.productoId).sort()).toEqual(lineas.map((l) => l.productoId).sort());
+    expect(r.avisos).toEqual([]);
+    const ps = selectProductos(s.getState());
+    for (const l of carrito) expect(l.precioAlAnadir).toBe(ps[l.productoId]!.precioNeto);
+  });
+  it('no admite dos lotes en curso del mismo proveedor', () => {
+    const s = preparado();
+    s.getState().entrar('usr-central');
+    const datos = { proveedorId: proveedorGuion, tipoCarga: 'tarifa' as const, fechaDocumento: null, archivos: [{ nombre: 't.xlsx', tamano: 5 }] };
+    s.getState().crearLote(datos);
+    expect(() => s.getState().crearLote(datos)).toThrow(/en curso/);
+    expect(() => s.getState().crearLote({ ...datos, proveedorId: 'coplant' })).not.toThrow();
+  });
+  it('repetirPedido sobre una línea que ya está en el carrito respeta el tope y avisa', () => {
+    const s = preparado();
+    s.getState().entrar('usr-berroa');
+    // COP-3001 está en la tramitada de Berroa (2 formatos); su disponible es 560 ud = 56 cajas de 10.
+    s.getState().anadirAlCarrito('coplant:COP-3001', 55);
+    const tramitada = solicitudesDeGarden(s.getState().estado, 'berroa').find((x) => x.estado === 'tramitada')!;
+    const r = s.getState().repetirPedido(tramitada.id);
+    expect(s.getState().estado.carritos.berroa!.find((l) => l.productoId === 'coplant:COP-3001')?.formatos).toBe(56);
+    expect(r.avisos.some((a) => a.includes('Central confirma al tramitar'))).toBe(true);
+  });
+});

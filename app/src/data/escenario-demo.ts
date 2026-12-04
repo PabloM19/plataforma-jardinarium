@@ -1,0 +1,142 @@
+import type { SemillaProveedor } from './esquema-semilla';
+import type { EstadoSolicitud } from '../domain/tipos';
+
+/**
+ * Escenario de demo, escrito a mano y SIN importes: el histórico elige artículos de la semilla con un
+ * criterio determinista y sus precios/totales se calculan al construir el estado.
+ * Subir este número al cambiar el escenario fuerza el reinicio de lo persistido.
+ */
+export const VERSION_ESCENARIO = 1;
+
+export interface Garden {
+  id: string;
+  nombre: string;
+}
+export interface UsuarioDemo {
+  id: string;
+  nombre: string; // ficticio
+  rol: 'socio' | 'central';
+  gardenId: string | null;
+}
+
+export const gardens: Garden[] = [
+  { id: 'berroa', nombre: 'Berroa Garden' },
+  { id: 'cornella', nombre: 'Jardinarium Garden Cornellà' },
+];
+
+export const usuarios: UsuarioDemo[] = [
+  { id: 'usr-berroa', nombre: 'Marta Ferrer', rol: 'socio', gardenId: 'berroa' },
+  { id: 'usr-cornella', nombre: 'Jordi Vidal', rol: 'socio', gardenId: 'cornella' },
+  { id: 'usr-central', nombre: 'Laia Soler', rol: 'central', gardenId: null },
+];
+
+/** Proveedor de la tarifa del guion (modo guiado). */
+export const proveedorGuion = 'fansa-deroma';
+
+/** Garden del guion (el que pide la referencia publicada). */
+export const gardenGuion = 'berroa';
+
+/**
+ * Selecciona el artículo de la semilla: publicado, con disponible suficiente, ordenado por
+ * (destacado primero, referencia) y tomado en la posición `indice`. Funciona con cualquier semilla.
+ */
+export interface PlantillaLinea {
+  proveedorId: string;
+  indice: number;
+  formatos: number;
+}
+export interface PlantillaSolicitud {
+  gardenId: string;
+  creadaEl: string;
+  revisionEl?: string;
+  tramitadaEl?: string;
+  estadoFinal: EstadoSolicitud;
+  lineas: PlantillaLinea[];
+  nota: string | null;
+}
+
+/** Fechas fijas de noviembre/diciembre de 2026, ordenadas en el tiempo: fijan la numeración SOL-2026-000N. */
+export const solicitudesHistoricas: PlantillaSolicitud[] = [
+  {
+    gardenId: 'cornella',
+    creadaEl: '2026-11-05T09:30:00.000Z',
+    revisionEl: '2026-11-05T14:00:00.000Z',
+    tramitadaEl: '2026-11-06T10:15:00.000Z',
+    estadoFinal: 'tramitada',
+    lineas: [
+      { proveedorId: 'fiskars-gerber', indice: 0, formatos: 2 },
+      { proveedorId: 'fiskars-gerber', indice: 1, formatos: 1 },
+    ],
+    nota: 'Reposición de herramienta de primavera.',
+  },
+  {
+    gardenId: 'berroa',
+    creadaEl: '2026-11-12T08:45:00.000Z',
+    revisionEl: '2026-11-12T12:20:00.000Z',
+    tramitadaEl: '2026-11-13T09:00:00.000Z',
+    estadoFinal: 'tramitada',
+    lineas: [
+      { proveedorId: 'fansa-deroma', indice: 0, formatos: 3 },
+      { proveedorId: 'fansa-deroma', indice: 1, formatos: 2 },
+      { proveedorId: 'coplant', indice: 0, formatos: 2 },
+    ],
+    nota: null,
+  },
+  {
+    gardenId: 'berroa',
+    creadaEl: '2026-11-26T10:10:00.000Z',
+    revisionEl: '2026-11-27T08:30:00.000Z',
+    estadoFinal: 'en_revision',
+    lineas: [
+      { proveedorId: 'fiskars-gerber', indice: 2, formatos: 2 },
+      { proveedorId: 'fiskars-gerber', indice: 3, formatos: 1 },
+    ],
+    nota: 'Si no hay todo, servir lo que haya.',
+  },
+  {
+    gardenId: 'cornella',
+    creadaEl: '2026-12-01T11:00:00.000Z',
+    estadoFinal: 'recibida',
+    lineas: [
+      { proveedorId: 'fansa-deroma', indice: 2, formatos: 2 },
+      { proveedorId: 'fiskars-gerber', indice: 4, formatos: 1 },
+    ],
+    nota: null,
+  },
+];
+
+/**
+ * CONDICIONES DE DEMO: el portal no publica pedido mínimo ni portes. Solo se aplican donde la semilla
+ * no los trae (null / pendiente), y la UI los rotula como «condiciones de demo».
+ */
+export const condicionesDemo: Record<string, Pick<SemillaProveedor['condiciones'], 'pedidoMinimo' | 'porte'>> = {
+  'fansa-deroma': { pedidoMinimo: 300, porte: { tipo: 'conocido', importe: 45, gratisDesde: 600 } },
+  'fiskars-gerber': { pedidoMinimo: 250, porte: { tipo: 'pendiente' } },
+  hortalia: { pedidoMinimo: 150, porte: { tipo: 'conocido', importe: 30, gratisDesde: 400 } },
+  'catral-nortene': { pedidoMinimo: 200, porte: { tipo: 'pendiente' } },
+  sidipal: { pedidoMinimo: 150, porte: { tipo: 'pendiente' } },
+  coplant: { pedidoMinimo: 400, porte: { tipo: 'pendiente' } },
+  poleplants: { pedidoMinimo: 500, porte: { tipo: 'conocido', importe: 60, gratisDesde: 1200 } },
+};
+
+export function aplicarCondicionesDemo(proveedores: SemillaProveedor[]): SemillaProveedor[] {
+  return proveedores.map((p) => {
+    const demo = condicionesDemo[p.id];
+    if (!demo) return p;
+    return {
+      ...p,
+      condiciones: {
+        ...p.condiciones,
+        pedidoMinimo: p.condiciones.pedidoMinimo ?? demo.pedidoMinimo,
+        porte: p.condiciones.porte.tipo === 'pendiente' ? demo.porte : p.condiciones.porte,
+      },
+    };
+  });
+}
+
+export function usuarioPorId(id: string): UsuarioDemo | undefined {
+  return usuarios.find((u) => u.id === id);
+}
+export function gardenPorId(id: string): Garden | undefined {
+  return gardens.find((g) => g.id === id);
+}

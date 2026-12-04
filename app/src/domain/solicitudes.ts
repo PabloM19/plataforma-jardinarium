@@ -1,0 +1,217 @@
+import { agruparPorProveedor } from './carrito';
+import { ajustarAPermitido, maxFormatos } from './cantidades';
+import { formatPrecio, porteEfectivo, sumar, totalLinea } from './dinero';
+import type {
+  BloqueSolicitud,
+  Cent,
+  EstadoDemo,
+  EstadoSolicitud,
+  EventoSolicitud,
+  LineaCarrito,
+  LineaSolicitud,
+  Producto,
+  Solicitud,
+} from './tipos';
+import type { SemillaProveedor } from '../data/esquema-semilla';
+
+export function totalLineaSolicitud(l: LineaSolicitud): Cent {
+  return totalLinea(l.precioNetoUnidad, l.unidadesPorFormato, l.formatosActuales);
+}
+export function subtotalBloque(b: BloqueSolicitud): Cent {
+  return sumar(b.lineas.map(totalLineaSolicitud));
+}
+export function porteBloque(b: BloqueSolicitud): Cent | null {
+  return porteEfectivo(subtotalBloque(b), b.porte);
+}
+/** Suma de subtotales de bloque + portes conocidos (los pendientes no suman: se rotulan). */
+export function totalSolicitud(s: Solicitud): Cent {
+  return sumar(s.bloques.map(subtotalBloque)) + sumar(s.bloques.map((b) => porteBloque(b) ?? 0));
+}
+export function portesPendientesSolicitud(s: Solicitud): number {
+  return s.bloques.filter((b) => porteBloque(b) === null).length;
+}
+
+export interface ParametrosCrear {
+  carrito: readonly LineaCarrito[];
+  productos: Record<string, Producto>;
+  proveedores: Record<string, SemillaProveedor>;
+  /** Versión de tarifa vigente por proveedor. */
+  versiones: Record<string, number>;
+  gardenId: string;
+  nota: string | null;
+  el: string;
+  por: string;
+  /** Solicitudes ya creadas (el número será contador + 1). */
+  contador: number;
+}
+
+export function numeroSolicitud(el: string, orden: number): string {
+  return `SOL-${new Date(el).getUTCFullYear()}-${String(orden).padStart(4, '0')}`;
+}
+
+/** Congela las líneas (precio, formato y versión que se vieron). No toca el carrito: ver `enviarCarrito`. */
+export function crearSolicitud(p: ParametrosCrear): Solicitud {
+  const bloquesCarrito = agruparPorProveedor(p.carrito, p.productos, p.proveedores);
+  if (bloquesCarrito.length === 0) throw new Error('El carrito está vacío');
+  const bloques: BloqueSolicitud[] = bloquesCarrito.map((b) => ({
+    proveedorId: b.proveedorId,
+    proveedorNombre: b.proveedorNombre,
+    pedidoMinimo: b.pedidoMinimo,
+    porte: b.porte,
+    lineas: b.lineas.map(({ linea, producto }): LineaSolicitud => {
+      if (linea.formatos > maxFormatos(producto)) {
+        throw new Error(`La línea «${producto.nombre}» supera el disponible`);
+      }
+      return {
+        productoId: producto.id,
+        referencia: producto.referencia,
+        ean: producto.ean,
+        nombre: producto.nombre,
+        imagen: producto.imagenes[0] ?? null,
+        formatoEtiqueta: producto.formato.etiqueta,
+        unidadesPorFormato: producto.formato.unidades,
+        precioNetoUnidad: producto.precioNeto,
+        pvp: producto.pvp,
+        versionTarifa: p.versiones[b.proveedorId] ?? 1,
+        formatosSolicitados: linea.formatos,
+        formatosActuales: linea.formatos,
+        ajuste: null,
+      };
+    }),
+  }));
+  const orden = p.contador + 1;
+  return {
+    id: `sol-${orden}`,
+    numero: numeroSolicitud(p.el, orden),
+    gardenId: p.gardenId,
+    creadaEl: p.el,
+    estado: 'recibida',
+    bloques,
+    notaSocio: p.nota && p.nota.trim() ? p.nota.trim() : null,
+    eventos: [{ tipo: 'creada', el: p.el, por: p.por }],
+  };
+}
+
+/** Crea la solicitud desde el carrito del garden y lo vacía. */
+export function enviarCarrito(
+  estado: EstadoDemo,
+  datos: Omit<ParametrosCrear, 'carrito' | 'contador' | 'versiones'>,
+): { estado: EstadoDemo; solicitud: Solicitud } {
+  const versiones = Object.fromEntries(
+    Object.values(estado.catalogos).map((c) => [c.proveedorId, c.versiones[c.versiones.length - 1]?.numero ?? 1]),
+  );
+  const solicitud = crearSolicitud({
+    ...datos,
+    carrito: estado.carritos[datos.gardenId] ?? [],
+    versiones,
+    contador: estado.contadorSolicitudes,
+  });
+  return {
+    solicitud,
+    estado: {
+      ...estado,
+      solicitudes: [...estado.solicitudes, solicitud],
+      contadorSolicitudes: estado.contadorSolicitudes + 1,
+      carritos: { ...estado.carritos, [datos.gardenId]: [] },
+    },
+  };
+}
+
+const SIGUIENTE: Record<EstadoSolicitud, EstadoSolicitud | null> = {
+  recibida: 'en_revision',
+  en_revision: 'tramitada',
+  tramitada: null,
+};
+
+/** Solo hacia delante: recibida → en_revision → tramitada. */
+export function cambiarEstado(s: Solicitud, nuevo: EstadoSolicitud, el: string, por: string): Solicitud {
+  if (SIGUIENTE[s.estado] !== nuevo) {
+    throw new Error(`Transición no permitida: ${s.estado} → ${nuevo}`);
+  }
+  return { ...s, estado: nuevo, eventos: [...s.eventos, { tipo: 'estado', estado: nuevo, el, por }] };
+}
+
+export function transicionesPosibles(s: Solicitud): EstadoSolicitud[] {
+  const n = SIGUIENTE[s.estado];
+  return n ? [n] : [];
+}
+
+export interface AjusteLinea {
+  productoId: string;
+  formatos: number;
+  motivo: string;
+  el: string;
+  por: string;
+}
+
+/** Central ajusta una línea (en formatos enteros, ≤ disponible). Solo en `en_revision` y con motivo. */
+export function ajustarLinea(s: Solicitud, productos: Record<string, Producto>, a: AjusteLinea): Solicitud {
+  if (s.estado !== 'en_revision') throw new Error('Solo se puede ajustar una solicitud en revisión');
+  const motivo = a.motivo.trim();
+  if (!motivo) throw new Error('El ajuste exige un motivo');
+  if (!Number.isInteger(a.formatos) || a.formatos < 0) {
+    throw new Error('La cantidad debe ser un número entero de formatos (≥ 0)');
+  }
+  let encontrada: LineaSolicitud | null = null;
+  const bloques = s.bloques.map((b) => ({
+    ...b,
+    lineas: b.lineas.map((l) => {
+      if (l.productoId !== a.productoId) return l;
+      encontrada = l;
+      const p = productos[l.productoId];
+      if (p && ajustarAPermitido(a.formatos, p).formatos !== a.formatos) {
+        throw new Error(`La cantidad supera el disponible de «${l.nombre}»`);
+      }
+      return { ...l, formatosActuales: a.formatos, ajuste: { motivo, por: a.por, el: a.el } };
+    }),
+  }));
+  const linea = encontrada as LineaSolicitud | null;
+  if (!linea) throw new Error('La línea no existe en la solicitud');
+  const evento: EventoSolicitud = {
+    tipo: 'ajuste',
+    el: a.el,
+    por: a.por,
+    texto: `${linea.nombre}: ${linea.formatosActuales} → ${a.formatos} (${motivo})`,
+  };
+  return { ...s, bloques, eventos: [...s.eventos, evento] };
+}
+
+export function anadirNota(s: Solicitud, texto: string, el: string, por: string): Solicitud {
+  if (s.estado === 'tramitada') throw new Error('Una solicitud tramitada no admite notas');
+  const t = texto.trim();
+  if (!t) throw new Error('La nota está vacía');
+  return { ...s, eventos: [...s.eventos, { tipo: 'nota', el, por, texto: t }] };
+}
+
+export interface ResultadoRepetir {
+  lineas: LineaCarrito[];
+  avisos: string[];
+}
+
+/** Líneas para el carrito con el precio VIGENTE, ajustadas al disponible, y los avisos de cada cambio. */
+export function repetirPedido(s: Solicitud, productos: Record<string, Producto>): ResultadoRepetir {
+  const lineas: LineaCarrito[] = [];
+  const avisos: string[] = [];
+  for (const b of s.bloques) {
+    for (const l of b.lineas) {
+      if (l.formatosActuales === 0) continue;
+      const p = productos[l.productoId];
+      if (!p || !p.publicado) {
+        avisos.push(`«${l.nombre}» ya no está en catálogo y se omite.`);
+        continue;
+      }
+      const { formatos, aviso } = ajustarAPermitido(l.formatosActuales, p);
+      if (formatos === 0) {
+        avisos.push(`«${l.nombre}» no tiene disponible y se omite.`);
+        continue;
+      }
+      if (aviso) avisos.push(`«${l.nombre}»: ${l.formatosActuales} → ${formatos} formatos. ${aviso}`);
+      if (Math.abs(p.precioNeto - l.precioNetoUnidad) > 1e-9) {
+        avisos.push(`«${l.nombre}»: el precio pasa de ${formatPrecio(l.precioNetoUnidad)} a ${formatPrecio(p.precioNeto)}.`);
+      }
+      lineas.push({ productoId: p.id, formatos, precioAlAnadir: p.precioNeto });
+    }
+  }
+  return { lineas, avisos };
+}
+

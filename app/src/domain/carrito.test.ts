@@ -1,0 +1,68 @@
+import {
+  agruparPorProveedor,
+  anadirAlCarrito,
+  fijarFormatos,
+  lineasVista,
+  portesPendientes,
+  quitarDelCarrito,
+  reconocerPrecios,
+  totalCarrito,
+} from './carrito';
+import { sumar } from './dinero';
+import { baseMinima, prod } from './fixtures';
+import type { LineaCarrito } from './tipos';
+
+const base = baseMinima();
+const P = (id: string) => prod(id, base);
+
+describe('carrito', () => {
+  it('añadir suma formatos y revalida el máximo del disponible', () => {
+    const cop = P('coplant:COP-3003'); // 36 cajas
+    const a = anadirAlCarrito([], cop, 30);
+    const b = anadirAlCarrito(a.carrito, cop, 10);
+    expect(b.carrito[0]?.formatos).toBe(36);
+    expect(b.aviso).toContain('Central confirma al tramitar');
+  });
+  it('fijar a 0 elimina la línea y quitar la elimina', () => {
+    const p = P('fansa-deroma:DER-1001');
+    const a = anadirAlCarrito([], p, 2).carrito;
+    expect(fijarFormatos(a, p, 0).carrito).toEqual([]);
+    expect(quitarDelCarrito(a, p.id)).toEqual([]);
+  });
+  it('si el precio vigente ≠ precioAlAnadir se marca «Precio actualizado» y se puede reconocer', () => {
+    const p = P('fansa-deroma:DER-1001');
+    const carrito = anadirAlCarrito([], p, 1).carrito;
+    const nuevos = { ...base.productos, [p.id]: { ...p, precioNeto: p.precioNeto * 1.05 } };
+    expect(lineasVista(carrito, nuevos)[0]?.precioActualizado).toBe(true);
+    expect(lineasVista(carrito, base.productos)[0]?.precioActualizado).toBe(false);
+    expect(lineasVista(reconocerPrecios(carrito, nuevos), nuevos)[0]?.precioActualizado).toBe(false);
+  });
+  const casos: { nombre: string; lineas: [string, number][] }[] = [
+    { nombre: 'precios con 3 decimales (4,125 y 0,985)', lineas: [['fansa-deroma:DER-1001', 3], ['fansa-deroma:DER-1003', 7]] },
+    { nombre: 'dos proveedores brico', lineas: [['fansa-deroma:DER-1002', 5], ['fiskars-gerber:FIS-2002', 9], ['fiskars-gerber:FIS-2005', 3]] },
+    { nombre: 'brico y planta con 3 decimales', lineas: [['fansa-deroma:DER-1003', 11], ['coplant:COP-3001', 13], ['coplant:COP-3003', 4]] },
+  ];
+  for (const c of casos) {
+    it(`el total del carrito = suma de subtotales + portes conocidos (${c.nombre})`, () => {
+      let carrito: LineaCarrito[] = [];
+      for (const [id, n] of c.lineas) carrito = anadirAlCarrito(carrito, P(id), n).carrito;
+      const bloques = agruparPorProveedor(carrito, base.productos, base.proveedores);
+      const esperado = sumar(bloques.map((b) => b.subtotal)) + sumar(bloques.map((b) => b.porteAplicado ?? 0));
+      expect(totalCarrito(bloques)).toBe(esperado);
+      // El subtotal de cada bloque es la suma de céntimos de sus líneas: sin error de redondeo.
+      for (const b of bloques) expect(b.subtotal).toBe(sumar(b.lineas.map((l) => l.total)));
+      expect(Number.isInteger(totalCarrito(bloques))).toBe(true);
+    });
+  }
+  it('agrupa por proveedor con aviso de mínimo, porte conocido y porte pendiente', () => {
+    let carrito: LineaCarrito[] = [];
+    carrito = anadirAlCarrito(carrito, P('fansa-deroma:DER-1001'), 1).carrito; // 99 € < mínimo 300
+    carrito = anadirAlCarrito(carrito, P('fiskars-gerber:FIS-2001'), 1).carrito;
+    const [d, f] = agruparPorProveedor(carrito, base.productos, base.proveedores);
+    expect(d?.proveedorId).toBe('fansa-deroma');
+    expect(d?.faltaParaMinimo).toBe(30000 - 9900);
+    expect(d?.porteAplicado).toBe(4500);
+    expect(f?.porteAplicado).toBeNull();
+    expect(portesPendientes([d!, f!])).toBe(1);
+  });
+});
