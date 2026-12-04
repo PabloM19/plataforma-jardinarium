@@ -53,9 +53,40 @@ export interface SemillaArticulo {
     unidades: number; // múltiplo de compra (caja de 24 → 24; unidad → 1)
     etiqueta: string; // 'Caja 24 ud'
   };
-  equivalencias: { cajasPorPiso: number | null; pisosPorCarry: number | null } | null;
-  disponible: { cantidad: number; unidad: 'unidades' | 'cajas'; fecha: FechaISO } | null;
+  /**
+   * Logística de planta. Poleplants informa cajas por piso y pisos por carro; Coplant informa plantas por
+   * piso y plantas por carry (sin forzar el modelo de cajas). Los campos que no aplican van a null.
+   */
+  equivalencias: {
+    cajasPorPiso: number | null;
+    pisosPorCarry: number | null;
+    plantasPorPiso: number | null;
+    plantasPorCarry: number | null;
+  } | null;
+  /** `origen: 'simulado'`: el portal no publica cifras de stock; se generan de forma determinista. */
+  disponible: { cantidad: number; unidad: 'unidades' | 'cajas'; fecha: FechaISO; origen: 'simulado' | 'portal' } | null;
   urlOrigen: string; // trazabilidad
   reservadoParaAlta: boolean; // true = no está en v1; el lote simulado lo trae como «alta»
   destacado: boolean; // true = artículo con foto local, usado por el guion y los destacados
+  outlet: boolean; // true = tiene la categoría OUTLET en el portal (para mostrar una etiqueta)
+}
+
+/**
+ * Forma en disco de `semilla-portal.json` (para ocupar menos): las claves vacías se omiten y
+ * `hidratarSemilla()` las restituye (ean/nombreBotanico/descripcion/pvp/equivalencias/disponible → null,
+ * atributos → {}, reservadoParaAlta/destacado → false).
+ */
+export type SemillaArticuloCompacto = Omit<
+  SemillaArticulo,
+  'ean' | 'nombreBotanico' | 'descripcion' | 'atributos' | 'pvp' | 'equivalencias' | 'disponible' | 'reservadoParaAlta' | 'destacado' | 'outlet'
+> &
+  Partial<
+    Pick<
+      SemillaArticulo,
+      'ean' | 'nombreBotanico' | 'descripcion' | 'atributos' | 'pvp' | 'equivalencias' | 'disponible' | 'reservadoParaAlta' | 'destacado' | 'outlet'
+    >
+  >;
+
+export interface SemillaPortalCompacta extends Omit<SemillaPortal, 'articulos'> {
+  articulos: SemillaArticuloCompacto[];
 }

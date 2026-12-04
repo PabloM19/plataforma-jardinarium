@@ -109,7 +109,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fansa-deroma/DER-1001/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fansa-deroma:DER-1002",
@@ -137,7 +138,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fansa-deroma/DER-1002/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fansa-deroma:DER-1003",
@@ -164,7 +166,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fansa-deroma/DER-1003/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fansa-deroma:DER-1004",
@@ -189,7 +192,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fansa-deroma/DER-1004/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fansa-deroma:DER-1005",
@@ -214,7 +218,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fansa-deroma/DER-1005/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fansa-deroma:DER-1006",
@@ -239,7 +244,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fansa-deroma/DER-1006/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fansa-deroma:DER-9001",
@@ -264,7 +270,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fansa-deroma/DER-9001/",
       "reservadoParaAlta": true,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fiskars-gerber:FIS-2001",
@@ -289,7 +296,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fiskars-gerber/FIS-2001/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fiskars-gerber:FIS-2002",
@@ -314,7 +322,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fiskars-gerber/FIS-2002/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fiskars-gerber:FIS-2003",
@@ -339,7 +348,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fiskars-gerber/FIS-2003/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fiskars-gerber:FIS-2004",
@@ -364,7 +374,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fiskars-gerber/FIS-2004/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fiskars-gerber:FIS-2005",
@@ -389,7 +400,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fiskars-gerber/FIS-2005/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fiskars-gerber:FIS-9001",
@@ -414,7 +426,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fiskars-gerber/FIS-9001/",
       "reservadoParaAlta": true,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "coplant:COP-3001",
@@ -440,16 +453,20 @@ export const semillaMinima = {
       },
       "equivalencias": {
         "cajasPorPiso": 4,
-        "pisosPorCarry": 7
+        "pisosPorCarry": 7,
+        "plantasPorPiso": null,
+        "plantasPorCarry": null
       },
       "disponible": {
         "cantidad": 560,
         "unidad": "unidades",
-        "fecha": "2026-12-03"
+        "fecha": "2026-12-03",
+        "origen": "simulado"
       },
       "urlOrigen": "https://centrojardineria.eu/b2b/coplant/COP-3001/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "coplant:COP-3002",
@@ -474,16 +491,20 @@ export const semillaMinima = {
       },
       "equivalencias": {
         "cajasPorPiso": 5,
-        "pisosPorCarry": 6
+        "pisosPorCarry": 6,
+        "plantasPorPiso": null,
+        "plantasPorCarry": null
       },
       "disponible": {
         "cantidad": 240,
         "unidad": "unidades",
-        "fecha": "2026-12-03"
+        "fecha": "2026-12-03",
+        "origen": "simulado"
       },
       "urlOrigen": "https://centrojardineria.eu/b2b/coplant/COP-3002/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "coplant:COP-3003",
@@ -506,16 +527,20 @@ export const semillaMinima = {
       },
       "equivalencias": {
         "cajasPorPiso": 6,
-        "pisosPorCarry": 8
+        "pisosPorCarry": 8,
+        "plantasPorPiso": null,
+        "plantasPorCarry": null
       },
       "disponible": {
         "cantidad": 36,
         "unidad": "cajas",
-        "fecha": "2026-12-03"
+        "fecha": "2026-12-03",
+        "origen": "simulado"
       },
       "urlOrigen": "https://centrojardineria.eu/b2b/coplant/COP-3003/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "coplant:COP-3004",
@@ -540,11 +565,13 @@ export const semillaMinima = {
       "disponible": {
         "cantidad": 300,
         "unidad": "unidades",
-        "fecha": "2026-12-03"
+        "fecha": "2026-12-03",
+        "origen": "simulado"
       },
       "urlOrigen": "https://centrojardineria.eu/b2b/coplant/COP-3004/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "coplant:COP-3005",
@@ -569,11 +596,13 @@ export const semillaMinima = {
       "disponible": {
         "cantidad": 45,
         "unidad": "unidades",
-        "fecha": "2026-12-03"
+        "fecha": "2026-12-03",
+        "origen": "simulado"
       },
       "urlOrigen": "https://centrojardineria.eu/b2b/coplant/COP-3005/",
       "reservadoParaAlta": false,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "coplant:COP-9001",
@@ -596,16 +625,20 @@ export const semillaMinima = {
       },
       "equivalencias": {
         "cajasPorPiso": 6,
-        "pisosPorCarry": 8
+        "pisosPorCarry": 8,
+        "plantasPorPiso": null,
+        "plantasPorCarry": null
       },
       "disponible": {
         "cantidad": 480,
         "unidad": "unidades",
-        "fecha": "2026-12-03"
+        "fecha": "2026-12-03",
+        "origen": "simulado"
       },
       "urlOrigen": "https://centrojardineria.eu/b2b/coplant/COP-9001/",
       "reservadoParaAlta": true,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "coplant:COP-9002",
@@ -628,16 +661,20 @@ export const semillaMinima = {
       },
       "equivalencias": {
         "cajasPorPiso": 6,
-        "pisosPorCarry": 8
+        "pisosPorCarry": 8,
+        "plantasPorPiso": null,
+        "plantasPorCarry": null
       },
       "disponible": {
         "cantidad": 360,
         "unidad": "unidades",
-        "fecha": "2026-12-03"
+        "fecha": "2026-12-03",
+        "origen": "simulado"
       },
       "urlOrigen": "https://centrojardineria.eu/b2b/coplant/COP-9002/",
       "reservadoParaAlta": true,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fansa-deroma:DER-9002",
@@ -662,7 +699,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fansa-deroma/DER-9002/",
       "reservadoParaAlta": true,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     },
     {
       "id": "fiskars-gerber:FIS-9002",
@@ -687,7 +725,8 @@ export const semillaMinima = {
       "disponible": null,
       "urlOrigen": "https://centrojardineria.eu/b2b/fiskars-gerber/FIS-9002/",
       "reservadoParaAlta": true,
-      "destacado": false
+      "destacado": false,
+      "outlet": false
     }
   ]
 } satisfies SemillaPortal;

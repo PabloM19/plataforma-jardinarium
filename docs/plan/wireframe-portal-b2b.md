@@ -38,13 +38,13 @@ Fuente de verdad de la feature. Marca cada fase `[x]` al cerrarla y anota aquí 
 - **Datos en crudo:**
   - `datos/extraccion/raw/products-*.json`: 4.759 artículos de la Store API;
   - `datos/extraccion/proveedores.json`: los 7 proveedores con vertical, fecha (o `null`), logo, total del portal y regla de asignación.
-- **Asignación de proveedor** (verificada contra los totales de cada tienda):
+- **Asignación de proveedor** (verificada contra los totales de cada tienda; COPLANT da 967 por la API y la tienda mostraba 965, y se toma la API como fuente):
   - por marca;
   - excepción: los 202 artículos Deroma que no están en el rango de ids de FANSA (`9204-9395,9597,9601-10397`) son de COPLANT.
 - **Precio:**
   - `prices.price` es el neto socio en céntimos y `regular_price` el PVP; en planta coinciden;
   - es el precio **por unidad de venta**;
-  - el múltiplo de compra sale de `add_to_cart.multiple_of`/`minimum`: hay 1.890 artículos con múltiplo 1 y el resto de 2 a 25.
+  - el múltiplo de compra sale de `add_to_cart.multiple_of`/`minimum`: hay 2.389 artículos con múltiplo 1 y el resto entre 2 y 50 (con un caso de 300).
 - **Equivalencias de planta** (en `description`):
   - Poleplants: «Cajas por piso / Pisos por carro»;
   - Coplant: «Plantas por piso / Plantas por carry».
@@ -471,7 +471,7 @@ Calendario orientativo:
 
   Pendiente para la Fase 7: llevar el foco dentro del cajón móvil (o `inert` en el fondo) y acortar el placeholder del buscador en móvil.
 
-### Fase 1 — Extracción de datos reales (en paralelo con las Fases 0, 2 y 3)  [ ]
+### Fase 1 — Extracción de datos reales (en paralelo con las Fases 0, 2 y 3)  [x]
 - Tareas:
   - **1a. Orquestador:** navegar centrojardineria.eu con la sesión del usuario.
     - Directorio Brico/Deco: todos los proveedores visibles, con nombre, fecha y recuento.
@@ -501,6 +501,22 @@ Calendario orientativo:
   - `du -sh app/public/img/productos` ≤ 8 MB, y todas las rutas de `imagenes` existen (lo comprueba `validarSemilla`).
   - `git status --porcelain app/datos/crudo` no lista nada (ignorado).
 - Revisiones: revisor + seguridad (datos de terceros, entradas externas, dependencia `sharp`).
+
+- **Cerrada el 04/12** (aceptación PASA; revisor en FALLA tras 3 vueltas por detalles de datos que el usuario acepta como «datos que bailan» en una demo). Desviaciones:
+  - el crudo sale de la Store API pública (`datos/extraccion/`, ignorado) en lugar de navegar con sesión: 7 proveedores con el catálogo completo (4.759 artículos, 4.738 publicables y 21 reservados);
+  - normalización pura en `scripts/normalizar.ts`, con tests y las tablas `PERFILES` y `PARSERS_NOMBRE`;
+  - esquema ampliado: `outlet`, `destacado`, `disponible.origen` (`simulado`|`portal`), `equivalencias.plantasPorPiso`/`plantasPorCarry`; semilla en formato compacto que hidrata `cargar-semilla.ts` como chunk aparte con `import()`;
+  - el disponible de planta se simula de forma determinista y la fecha es la del proveedor o `extraidoEl`;
+  - el validador exige `https://centrojardineria.eu/`, rechaza HTML y teléfonos y comprueba `familia ∈ proveedor.familias`;
+  - 62 de los 150 destacados tienen una foto de origen menor de 300 px, porque no hay mejores en el portal;
+  - el respaldo de `sips` para el logo .bmp solo funciona en macOS (`docs/semilla.md`);
+  - `app/.gitignore` creado por `vercel link`.
+
+  **Fallos de datos conocidos** (no bloquean, se arreglan si sobra tiempo):
+  - los 60 artículos solo-OUTLET reciben la familia principal del proveedor; mejor sería una familia «Outlet»;
+  - en Coplant, un N/N precedido de «Ø» se toma como altura (p. ej. «Olea europaea 150L … Ø40/60»);
+  - unas 105 descripciones de Fiskars tienen la cabecera partida en dos líneas (la cabecera suele repetir el nombre);
+  - algunas claves de atributo de Fiskars son frases de marketing.
 
 ### Fase 2 — Dominio y store (lógica pura con tests)  [ ]
 - Tareas:
