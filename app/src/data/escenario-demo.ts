@@ -6,7 +6,7 @@ import type { EstadoSolicitud } from '../domain/tipos';
  * criterio determinista y sus precios/totales se calculan al construir el estado.
  * Subir este número al cambiar el escenario fuerza el reinicio de lo persistido.
  */
-export const VERSION_ESCENARIO = 1;
+export const VERSION_ESCENARIO = 2;
 
 export interface Garden {
   id: string;
@@ -17,6 +17,10 @@ export interface UsuarioDemo {
   nombre: string; // ficticio
   rol: 'socio' | 'central';
   gardenId: string | null;
+  /** Correo ficticio (dominio .example) para el formulario de acceso de la demo. */
+  email: string;
+  /** Cargo ficticio, solo para dar contexto en la pantalla de acceso. */
+  cargo: string;
 }
 
 export const gardens: Garden[] = [
@@ -25,9 +29,9 @@ export const gardens: Garden[] = [
 ];
 
 export const usuarios: UsuarioDemo[] = [
-  { id: 'usr-berroa', nombre: 'Marta Ferrer', rol: 'socio', gardenId: 'berroa' },
-  { id: 'usr-cornella', nombre: 'Jordi Vidal', rol: 'socio', gardenId: 'cornella' },
-  { id: 'usr-central', nombre: 'Laia Soler', rol: 'central', gardenId: null },
+  { id: 'usr-berroa', nombre: 'Marta Ferrer', rol: 'socio', gardenId: 'berroa', email: 'marta.ferrer@berroagarden.example', cargo: 'Responsable de compras' },
+  { id: 'usr-cornella', nombre: 'Jordi Vidal', rol: 'socio', gardenId: 'cornella', email: 'jordi.vidal@gardencornella.example', cargo: 'Jefe de sección de planta' },
+  { id: 'usr-central', nombre: 'Laia Soler', rol: 'central', gardenId: null, email: 'laia.soler@jardinarium.example', cargo: 'Compras y tramitación' },
 ];
 
 /** Proveedor de la tarifa del guion (modo guiado). */
@@ -53,6 +57,10 @@ export interface PlantillaSolicitud {
   estadoFinal: EstadoSolicitud;
   lineas: PlantillaLinea[];
   nota: string | null;
+  /** Ajustes de Central durante la revisión; `linea` es la posición en `lineas`. */
+  ajustes?: { linea: number; formatos: number; motivo: string; el: string }[];
+  /** Notas de Central al socio durante la revisión. */
+  notasCentral?: { texto: string; el: string }[];
 }
 
 /** Fechas fijas de noviembre/diciembre de 2026, ordenadas en el tiempo: fijan la numeración SOL-2026-000N. */
@@ -81,6 +89,17 @@ export const solicitudesHistoricas: PlantillaSolicitud[] = [
       { proveedorId: 'coplant', indice: 0, formatos: 2 },
     ],
     nota: null,
+    ajustes: [
+      {
+        linea: 0,
+        formatos: 2,
+        motivo: 'El proveedor sirve una caja menos hasta la próxima remesa.',
+        el: '2026-11-12T13:05:00.000Z',
+      },
+    ],
+    notasCentral: [
+      { texto: 'Te enviamos la tercera caja con el siguiente pedido, sin coste de porte adicional.', el: '2026-11-12T13:10:00.000Z' },
+    ],
   },
   {
     gardenId: 'berroa',
@@ -92,6 +111,18 @@ export const solicitudesHistoricas: PlantillaSolicitud[] = [
       { proveedorId: 'fiskars-gerber', indice: 3, formatos: 1 },
     ],
     nota: 'Si no hay todo, servir lo que haya.',
+  },
+  {
+    gardenId: 'berroa',
+    creadaEl: '2026-12-02T09:20:00.000Z',
+    revisionEl: '2026-12-02T11:45:00.000Z',
+    tramitadaEl: '2026-12-03T08:50:00.000Z',
+    estadoFinal: 'tramitada',
+    lineas: [
+      { proveedorId: 'coplant', indice: 1, formatos: 1 },
+      { proveedorId: 'fansa-deroma', indice: 3, formatos: 2 },
+    ],
+    nota: 'Entrega por la mañana, por favor.',
   },
   {
     gardenId: 'cornella',

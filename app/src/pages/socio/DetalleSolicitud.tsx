@@ -3,7 +3,7 @@ import { useMemo } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { formatEuros } from '../../domain/dinero';
 import { formatFecha, formatFechaHora } from '../../domain/fechas';
-import { solicitudDeGarden } from '../../domain/selectores';
+import { solicitudDeGarden, ultimaNota } from '../../domain/selectores';
 import {
   faltaParaMinimoBloque,
   lineasAjustadas,
@@ -18,7 +18,7 @@ import { BadgeEstado } from '../../ui/BadgeEstado';
 import { BloqueProveedor } from '../../ui/BloqueProveedor';
 import { Boton, clasesBoton } from '../../ui/Boton';
 import { Badge } from '../../ui/Badge';
-import { Cabecera } from '../../ui/Cabecera';
+import { Cabecera, Migas } from '../../ui/Cabecera';
 import { EstadoVacio } from '../../ui/EstadoVacio';
 import { FilaLinea } from '../../ui/FilaLinea';
 import { LineaTiempo } from '../../ui/LineaTiempo';
@@ -35,9 +35,10 @@ export function DetalleSolicitud() {
   const s = useMemo(() => (garden ? solicitudDeGarden({ solicitudes }, garden.id, id) : null), [solicitudes, garden, id]);
 
   if (!s) {
+    // Una sola vez «Solicitud no encontrada»: el título lo da el estado vacío; arriba solo van las migas.
     return (
       <div>
-        <Cabecera titulo="Solicitud no encontrada" migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: 'Mis solicitudes', to: '/socio/solicitudes' }]} />
+        <Migas migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: 'Mis solicitudes', to: '/socio/solicitudes' }, { etiqueta: 'Detalle' }]} />
         <EstadoVacio
           titulo="Solicitud no encontrada"
           descripcion="No existe ninguna solicitud con ese enlace en tu cuenta."
@@ -51,6 +52,7 @@ export function DetalleSolicitud() {
   const resumen = resumenSolicitud(s);
   const lineas = s.bloques.reduce((a, b) => a + b.lineas.length, 0);
   const ajustes = lineasAjustadas(s);
+  const notaCentral = ultimaNota(s);
   const repetirPedido = () => {
     const r = repetir(s.id);
     navigate('/socio/pedido', { state: { repetido: { numero: s.numero, avisos: r.avisos } } });
@@ -79,7 +81,7 @@ export function DetalleSolicitud() {
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">Resumen</div>
                   <div className="cifras text-sm">
                     {lineas} {lineas === 1 ? 'línea' : 'líneas'} · {s.bloques.length} {s.bloques.length === 1 ? 'proveedor' : 'proveedores'} ·{' '}
-                    <strong className="text-base">{formatEuros(resumen.total)}</strong> sin IVA
+                    <span className="whitespace-nowrap"><strong className="text-base">{formatEuros(resumen.total)}</strong> sin IVA</span>
                   </div>
                   {resumen.portesPendientes > 0 && <div className="text-[11px] text-white/60">Portes pendientes de confirmar por Central</div>}
                 </div>
@@ -127,6 +129,18 @@ export function DetalleSolicitud() {
               <div>
                 <div className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Tu nota para Central</div>
                 <p className="mt-0.5 text-sm text-texto">{s.notaSocio}</p>
+              </div>
+            </section>
+          )}
+          {notaCentral && (
+            <section aria-label="Mensaje de Central" data-testid="nota-central" className="flex items-start gap-3 rounded-2xl border border-central/25 bg-central-soft p-4 shadow-ambiental">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-central text-white">
+                <MessageSquare size={17} aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-xs font-semibold uppercase tracking-wide text-central">Mensaje de Central</div>
+                <p className="mt-0.5 break-words text-sm text-texto">{notaCentral.texto}</p>
+                <div className="cifras mt-1 text-xs text-texto-suave">{notaCentral.por} · {formatFechaHora(notaCentral.el)}</div>
               </div>
             </section>
           )}

@@ -29,6 +29,7 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
     onChange(r.formatos);
     return r.formatos;
   };
+  const articulo = producto.formato.tipo === 'pack' ? 'un' : 'una';
   const equiv = sinEquivalencia ? null : equivalenciaCompleta(actual, producto);
   const nombre = nombreFormato(producto, actual === 1 ? 1 : 2);
   const idAviso = useId();
@@ -40,7 +41,7 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
         <div className="inline-flex items-center rounded-lg border border-borde-fuerte bg-white">
           <button
             type="button"
-            aria-label={`Quitar un ${nombreFormato(producto, 1)}`}
+            aria-label={`Reducir en ${articulo} ${nombreFormato(producto, 1)}`}
             disabled={actual <= minimo}
             onClick={() => {
               setTexto(null);
@@ -57,7 +58,10 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
             aria-describedby={aviso ? idAviso : undefined}
             value={texto ?? String(actual)}
             onFocus={(e) => e.currentTarget.select()}
-            onBlur={() => setTexto(null)}
+            onBlur={() => {
+              if (texto !== null) setAviso(null);
+              setTexto(null);
+            }}
             onChange={(e) => {
               const raw = e.target.value;
               if (raw.trim() === '') {
@@ -66,14 +70,27 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
                 if (minimo === 0) onChange(0);
                 return;
               }
+              const limpio = raw.trim().replace(',', '.');
+              if (!/^\d+$/.test(limpio)) {
+                // Texto no válido: se avisa y se conserva la cantidad actual (el campo muestra lo escrito).
+                setTexto(raw);
+                setAviso(`Escribe un número entero de ${nombreFormato(producto)} (0 o más).`);
+                return;
+              }
+              const n = Number(limpio);
               setTexto(null);
-              aplicar(Number(raw.replace(',', '.')));
+              if (n < minimo) {
+                aplicar(minimo);
+                setAviso(`La cantidad mínima es ${minimo}. Para quitar la línea usa «Quitar».`);
+                return;
+              }
+              aplicar(n);
             }}
             className={`cifras ${compacto ? 'h-8 w-11' : 'h-9 w-12'} border-x border-borde bg-transparent text-center text-sm font-semibold text-texto outline-none focus:bg-planta-soft`}
           />
           <button
             type="button"
-            aria-label={`Añadir un ${nombreFormato(producto, 1)}`}
+            aria-label={`Añadir ${articulo} ${nombreFormato(producto, 1)}`}
             disabled={actual >= tope}
             onClick={() => {
               setTexto(null);

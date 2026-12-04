@@ -1,0 +1,74 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, type Page } from '@playwright/test';
+import { aplicarCondicionesDemo } from '../src/data/escenario-demo';
+import type { SemillaPortal } from '../src/data/esquema-semilla';
+import { porteDeProveedor } from '../src/domain/carrito';
+import { porteEfectivo, sumar, totalLinea } from '../src/domain/dinero';
+
+export const semilla = JSON.parse(readFileSync(resolve('src/data/semilla-portal.json'), 'utf8')) as SemillaPortal;
+export const proveedores = Object.fromEntries(aplicarCondicionesDemo(semilla.proveedores).map((p) => [p.id, p]));
+export const publicados = semilla.articulos.filter((a) => !a.reservadoParaAlta);
+export const porId = Object.fromEntries(semilla.articulos.map((a) => [a.id, a]));
+
+const NOMBRE = { berroa: 'Marta Ferrer', cornella: 'Jordi Vidal', central: 'Laia Soler' } as const;
+export type Perfil = keyof typeof NOMBRE;
+
+/** Abre sesión desde la pantalla de acceso con la tarjeta del usuario de prueba (cambia de perfil si ya había una). */
+export async function entrarComo(page: Page, perfil: Perfil) {
+  await page.goto('/acceso');
+  await page.getByRole('button', { name: new RegExp(`Entrar como ${NOMBRE[perfil]}`) }).click();
+  await expect(page).toHaveURL(perfil === 'central' ? /\/central$/ : /\/socio$/);
+  // La transición de ruta puede dejar la pantalla de acceso un instante: se espera a que ya no esté.
+  await expect(page.getByRole('heading', { name: 'Accede al portal' })).toHaveCount(0);
+}
+
+/** Artículo de un proveedor en formato de varias unidades con disponible para al menos `formatos` formatos. */
+export function articuloConDisponible(proveedorId: string, formatos: number) {
+  return publicados.find(
+    (a) =>
+      a.proveedorId === proveedorId &&
+      a.formato.unidades > 1 &&
+      (!a.disponible || (a.disponible.unidad === 'cajas' ? a.disponible.cantidad >= formatos : a.disponible.cantidad >= formatos * a.formato.unidades)),
+  )!;
+}
+
+/** Total esperado de un pedido, calculado desde la semilla: suma de subtotales de bloque + portes conocidos. */
+export function totalEsperado(lineas: { id: string; formatos: number }[]) {
+  const porProveedor = new Map<string, number[]>();
+  for (const l of lineas) {
+    const a = porId[l.id]!;
+    porProveedor.set(a.proveedorId, [...(porProveedor.get(a.proveedorId) ?? []), totalLinea(a.precioNeto, a.formato.unidades, l.formatos)]);
+  }
+  let subtotales = 0;
+  let portes = 0;
+  for (const [pid, importes] of porProveedor) {
+    const sub = sumar(importes);
+    subtotales += sub;
+    portes += porteEfectivo(sub, porteDeProveedor(proveedores[pid]!)) ?? 0;
+  }
+  return { subtotales, total: subtotales + portes, bloques: [...porProveedor.entries()].map(([pid, i]) => ({ pid, sub: sumar(i) })) };
+}
+
+export const urlProducto = (id: string) => `/socio/producto/${encodeURIComponent(id)}`;
+
+/** Añade un artículo al pedido del socio desde su ficha. */
+export async function anadirAlPedido(page: Page, id: string, formatos: number) {
+  await page.goto(urlProducto(id));
+  await page.getByRole('textbox', { name: /Cantidad de/ }).fill(String(formatos));
+  await page.getByRole('button', { name: 'Añadir al pedido' }).click();
+  await expect(page.getByRole('button', { name: 'Añadido al pedido' })).toBeVisible();
+}
+
+/** Revisa y envía el pedido actual. Devuelve el número y el id de la solicitud creada. */
+export async function enviarPedido(page: Page, nota?: string) {
+  await page.goto('/socio/pedido/revision');
+  if (nota) await page.getByLabel(/Nota para Central/).fill(nota);
+  await page.getByRole('button', { name: 'Enviar solicitud a Jardinarium' }).click();
+  await expect(page).toHaveURL(/\/socio\/solicitudes\/[^?]+\?acuse=1/);
+  const numero = (await page.getByTestId('numero-solicitud').textContent())!;
+  const id = new URL(page.url()).pathname.split('/').pop()!;
+  return { numero, id };
+}
+
+export const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

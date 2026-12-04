@@ -14,7 +14,7 @@ describe('dominio con la semilla real (4.759 artículos)', () => {
     const semilla = await cargarSemillaPortal();
     const base = construirBaseDemo(semilla);
     const e = estadoInicialDesdeBase(base);
-    expect(e.solicitudes).toHaveLength(4);
+    expect(e.solicitudes).toHaveLength(5);
     for (const s of e.solicitudes) {
       for (const b of s.bloques) {
         expect(subtotalBloque(b)).toBe(sumar(b.lineas.map((l) => totalLinea(l.precioNetoUnidad, l.unidadesPorFormato, l.formatosActuales))));

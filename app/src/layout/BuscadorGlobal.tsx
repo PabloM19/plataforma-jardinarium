@@ -8,7 +8,8 @@ import { useDemo } from '../store/demo';
 import { useProductos, useProveedores } from '../store/hooks';
 import { ImagenProducto } from '../ui/ImagenProducto';
 import { rutaProducto } from '../ui/TarjetaProducto';
-import type { Rol } from './sesion-temporal';
+import type { Rol } from '../domain/tipos';
+import { useMovil } from './useMovil';
 
 const MAX_SUGERENCIAS = 6;
 
@@ -21,7 +22,7 @@ export function BuscadorGlobal({ rol }: { rol: Rol }) {
           type="search"
           disabled
           aria-label="Buscar solicitud, proveedor o lote"
-          placeholder="Buscar solicitud, proveedor o lote..."
+          placeholder="Buscar solicitud, proveedor o lote…"
           className="w-full rounded-xl border border-borde bg-fondo py-2.5 pl-9 pr-3 text-sm placeholder:text-texto-suave disabled:cursor-not-allowed"
         />
       </div>
@@ -44,6 +45,7 @@ function BuscadorSocio() {
     setVistoUrl(qUrl);
     setTexto(qUrl);
   }
+  const movil = useMovil();
   const diferido = useDeferredValue(texto);
   const listo = useDemo((s) => s.listo);
   const productos = useProductos();
@@ -90,7 +92,7 @@ function BuscadorSocio() {
             if (enBusqueda) navigate(destino(v.trim()), { replace: true });
           }}
           aria-label="Buscar producto, referencia, EAN o proveedor"
-          placeholder="Buscar producto, referencia o EAN…"
+          placeholder={movil ? 'Buscar…' : 'Buscar producto, referencia o EAN…'}
           className="w-full rounded-xl border border-borde bg-fondo py-2.5 pl-10 pr-9 text-sm outline-none transition placeholder:text-texto-suave focus:border-marca focus:bg-white focus:ring-4 focus:ring-marca/10 [&::-webkit-search-cancel-button]:hidden"
         />
         {texto && (

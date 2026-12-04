@@ -1,4 +1,4 @@
-import type { EstadoDemo, Producto, Solicitud, VersionCatalogo } from './tipos';
+import type { EstadoDemo, EstadoSolicitud, EventoSolicitud, Producto, Solicitud, VersionCatalogo } from './tipos';
 import { versionVigente } from './catalogo';
 
 export { versionVigente };
@@ -20,6 +20,30 @@ export function solicitudesAbiertas<T extends Pick<Solicitud, 'estado'>>(lista: 
 /** Una solicitud ajena responde igual que una inexistente. */
 export function solicitudDeGarden(estado: Pick<EstadoDemo, 'solicitudes'>, gardenId: string, id: string): Solicitud | null {
   return estado.solicitudes.find((s) => s.id === id && s.gardenId === gardenId) ?? null;
+}
+
+export interface FiltroCentral {
+  estado?: EstadoSolicitud | 'todas';
+  gardenId?: string | 'todos';
+}
+
+/** Bandeja de Central: todas las solicitudes (la más reciente primero), filtradas por estado y garden. */
+export function solicitudesCentral(estado: Pick<EstadoDemo, 'solicitudes'>, filtro: FiltroCentral = {}): Solicitud[] {
+  return estado.solicitudes
+    .filter((s) => (!filtro.estado || filtro.estado === 'todas' || s.estado === filtro.estado) && (!filtro.gardenId || filtro.gardenId === 'todos' || s.gardenId === filtro.gardenId))
+    .sort((a, b) => b.creadaEl.localeCompare(a.creadaEl) || b.numero.localeCompare(a.numero));
+}
+
+/** Recuento por estado de TODA la bandeja (no depende del filtro de garden). */
+export function recuentoPorEstado(estado: Pick<EstadoDemo, 'solicitudes'>): Record<EstadoSolicitud, number> {
+  const r: Record<EstadoSolicitud, number> = { recibida: 0, en_revision: 0, tramitada: 0 };
+  for (const s of estado.solicitudes) r[s.estado] += 1;
+  return r;
+}
+
+/** Última nota registrada en la solicitud (la escribe Central), o null. */
+export function ultimaNota(s: Pick<Solicitud, 'eventos'>): EventoSolicitud | null {
+  return [...s.eventos].reverse().find((e) => e.tipo === 'nota') ?? null;
 }
 
 export function contadoresCentral(estado: Pick<EstadoDemo, 'solicitudes' | 'lotes'>) {

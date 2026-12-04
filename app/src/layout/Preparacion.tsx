@@ -1,8 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useDemo } from '../store/demo';
-import type { Rol } from './sesion-temporal';
-
-const USUARIO_POR_DEFECTO: Record<Rol, string> = { socio: 'usr-berroa', central: 'usr-central' };
 
 /** Pantalla de carga con la marca mientras llega el chunk del catálogo. */
 export function PantallaCarga({ error, reintentar }: { error?: boolean; reintentar?: () => void }) {
@@ -33,15 +30,10 @@ export function PantallaCarga({ error, reintentar }: { error?: boolean; reintent
   );
 }
 
-/**
- * Carga la semilla y garantiza una sesión del rol de la ruta (SESIÓN TEMPORAL hasta la Fase 5:
- * por defecto, Berroa Garden para el socio).
- */
-export function Preparacion({ rol, children }: { rol: Rol; children: ReactNode }) {
+/** Carga la semilla (chunk aparte) una sola vez y expone si ya está lista. No abre ninguna sesión. */
+export function useSemilla() {
   const listo = useDemo((s) => s.listo);
   const cargarSemilla = useDemo((s) => s.cargarSemilla);
-  const entrar = useDemo((s) => s.entrar);
-  const usuarioId = useDemo((s) => s.estado.sesion?.usuarioId);
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
 
@@ -54,21 +46,19 @@ export function Preparacion({ rol, children }: { rol: Rol; children: ReactNode }
     };
   }, [listo, cargarSemilla, intento]);
 
-  const esDelRol = usuarioId !== undefined && (rol === 'central' ? usuarioId === 'usr-central' : usuarioId !== 'usr-central');
-  useEffect(() => {
-    if (listo && !esDelRol) entrar(USUARIO_POR_DEFECTO[rol]);
-  }, [listo, esDelRol, rol, entrar]);
+  return {
+    listo,
+    error,
+    reintentar: () => {
+      setError(false);
+      setIntento((i) => i + 1);
+    },
+  };
+}
 
-  if (!listo || !esDelRol) {
-    return (
-      <PantallaCarga
-        error={error}
-        reintentar={() => {
-          setError(false);
-          setIntento((i) => i + 1);
-        }}
-      />
-    );
-  }
+/** Muestra la pantalla de marca hasta que la semilla está cargada. La sesión la decide `GuardaRol`. */
+export function Preparacion({ children }: { children: ReactNode }) {
+  const { listo, error, reintentar } = useSemilla();
+  if (!listo) return <PantallaCarga error={error} reintentar={reintentar} />;
   return <>{children}</>;
 }

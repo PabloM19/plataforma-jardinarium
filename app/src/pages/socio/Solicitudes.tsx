@@ -96,7 +96,7 @@ export function Solicitudes() {
                       <BadgeEstado estado={s.estado} />
                       {ajustes > 0 && <Badge tono="aviso">{ajustes === 1 ? '1 línea ajustada' : `${ajustes} líneas ajustadas`}</Badge>}
                     </div>
-                    <div className="mt-0.5 truncate text-sm text-texto-suave">{s.bloques.map((b) => b.proveedorNombre).join(' · ')}</div>
+                    <div className="mt-0.5 line-clamp-2 text-sm text-texto-suave">{s.bloques.map((b) => b.proveedorNombre).join(' · ')}</div>
                     <div className="cifras text-xs text-texto-suave">
                       {formatFecha(s.creadaEl)} · {lineas} {lineas === 1 ? 'línea' : 'líneas'}
                     </div>

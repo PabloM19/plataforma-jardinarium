@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { entrarComo } from './ayudas';
 import { formatEuros, totalLinea } from '../src/domain/dinero';
 
 interface Articulo {
@@ -26,6 +27,10 @@ const conCaja = publicados.find(
 const tope3 = publicados.find(
   (a) => a.proveedorId === 'coplant' && a.formato.unidades > 1 && a.disponible?.unidad === 'unidades' && a.disponible.cantidad === 3 * a.formato.unidades && referenciaUnica(a),
 )!;
+
+test.beforeEach(async ({ page }) => {
+  await entrarComo(page, 'berroa');
+});
 
 test('buscar una referencia real, abrir la ficha, fijar 2 cajas y añadir', async ({ page }) => {
   await page.goto('/socio');

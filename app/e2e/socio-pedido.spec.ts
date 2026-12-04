@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
+import { anadirAlPedido as anadir, entrarComo, escapar } from './ayudas';
 import { aplicarCondicionesDemo } from '../src/data/escenario-demo';
 import type { SemillaPortal } from '../src/data/esquema-semilla';
 import { porteDeProveedor } from '../src/domain/carrito';
@@ -19,15 +20,6 @@ const brico = enCaja('fansa-deroma');
 const planta = enCaja('coplant');
 const FORMATOS = 2;
 
-const url = (id: string) => `/socio/producto/${encodeURIComponent(id)}`;
-
-async function anadir(page: Page, id: string, formatos: number) {
-  await page.goto(url(id));
-  await page.getByRole('textbox', { name: /Cantidad de/ }).fill(String(formatos));
-  await page.getByRole('button', { name: 'Añadir al pedido' }).click();
-  await expect(page.getByRole('button', { name: 'Añadido al pedido' })).toBeVisible();
-}
-
 /** Total esperado de un pedido, calculado desde la semilla: suma de subtotales de bloque + portes conocidos. */
 function totalEsperado(lineas: { id: string; formatos: number }[]) {
   const porProveedor = new Map<string, number[]>();
@@ -44,6 +36,10 @@ function totalEsperado(lineas: { id: string; formatos: number }[]) {
   }
   return { subtotales, total: subtotales + portes, bloques: [...porProveedor.entries()].map(([pid, i]) => ({ pid, sub: sumar(i) })) };
 }
+
+test.beforeEach(async ({ page }) => {
+  await entrarComo(page, 'berroa');
+});
 
 test('pedido con un artículo Brico y uno de planta: 2 bloques y el mismo total en ambas vistas', async ({ page }) => {
   await anadir(page, brico.id, FORMATOS);
@@ -76,6 +72,19 @@ test('pedido con un artículo Brico y uno de planta: 2 bloques y el mismo total 
   await page.getByRole('textbox', { name: new RegExp(`Cantidad de ${escapar(brico.nombre)}`) }).fill('1');
   await expect(page.getByTestId('total-importes')).toHaveText(formatEuros(nuevo.total));
   await page.getByRole('button', { name: `Quitar ${brico.nombre} del pedido` }).click();
+  await expect(page.getByTestId('linea-pedido')).toHaveCount(1);
+});
+
+test('el indicador de la barra se rotula como mercancía y la cantidad 0 o un texto no válido avisan', async ({ page }) => {
+  await anadir(page, brico.id, FORMATOS);
+  await expect(page.getByRole('link', { name: /Pedido: 1 línea, mercancía sin portes/ })).toContainText('mercancía sin portes');
+  await page.goto('/socio/pedido?vista=producto');
+  const campo = page.getByRole('textbox', { name: new RegExp(`Cantidad de ${escapar(brico.nombre)}`) });
+  await campo.fill('0');
+  await expect(page.getByRole('status').filter({ hasText: 'mínima es 1' })).toBeVisible();
+  await expect(campo).toHaveValue('1');
+  await campo.fill('abc');
+  await expect(page.getByRole('status').filter({ hasText: /número entero de/ })).toBeVisible();
   await expect(page.getByTestId('linea-pedido')).toHaveCount(1);
 });
 
@@ -118,23 +127,17 @@ test('enviar la solicitud: acuse persistente, carrito vacío y estado «Recibida
 });
 
 test('aislamiento: Cornellà no ve ni abre la solicitud de Berroa', async ({ page }) => {
-  await page.goto('/socio');
-  await expect(page.getByTestId('indicador-pedido').or(page.getByRole('link', { name: 'Pedido vacío' }))).toBeVisible();
-  // Sesión de Cornellà fijada en el estado persistido; la hidratación la recoge al recargar.
-  await page.evaluate(() => {
-    const crudo = JSON.parse(localStorage.getItem('jardinarium-demo')!);
-    crudo.state.estado.sesion = { usuarioId: 'usr-cornella' };
-    localStorage.setItem('jardinarium-demo', JSON.stringify(crudo));
-  });
+  await entrarComo(page, 'cornella');
   await page.goto('/socio/solicitudes/sol-2'); // SOL-2026-0002, de Berroa
-  await expect(page.getByRole('heading', { name: 'Solicitud no encontrada' }).last()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Solicitud no encontrada' })).toBeVisible();
+  await expect(page.getByText('Solicitud no encontrada', { exact: true })).toHaveCount(1);
   await expect(page.getByText('SOL-2026-0002')).toHaveCount(0);
 
   for (const pestana of ['abiertas', 'historico']) {
     await page.goto(`/socio/solicitudes?pestana=${pestana}`);
     await expect(page.getByTestId('solicitud').first()).toBeVisible();
     const numeros = await page.getByTestId('solicitud').allTextContents();
-    expect(numeros.join(' ')).not.toMatch(/SOL-2026-000[23]/);
+    expect(numeros.join(' ')).not.toMatch(/SOL-2026-000[235]/);
   }
   // Las de Cornellà sí: 0001 tramitada, 0004 recibida.
   await page.goto('/socio/solicitudes?pestana=historico');
@@ -191,7 +194,3 @@ test.describe('a 390 px', () => {
     });
   }
 });
-
-function escapar(t: string) {
-  return t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
