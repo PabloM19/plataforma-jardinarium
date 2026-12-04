@@ -4,7 +4,9 @@ import { RouterProvider, createMemoryRouter } from 'react-router';
 import { semilla } from '../domain/fixtures';
 import { rutas } from '../router';
 import { useDemo } from '../store/demo';
+import { useInterfaz } from '../store/interfaz';
 import { GuardaRol } from './GuardaRol';
+import { PantallaCarga } from './Preparacion';
 
 function montar(ruta: string) {
   const router = createMemoryRouter(rutas, { initialEntries: [ruta] });
@@ -28,7 +30,7 @@ describe('shell y router con sesión real', () => {
 
   it('/socio muestra el emblema y el menú del socio', async () => {
     montar('/socio');
-    expect(await screen.findByText('Área de Socios')).toBeInTheDocument();
+    expect(await screen.findByText('Área de socios')).toBeInTheDocument();
     expect(screen.getByAltText('Emblema de Jardinarium')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Menú del socio' })).toBeInTheDocument();
     expect(screen.getByText('Pedido vacío')).toBeInTheDocument();
@@ -38,7 +40,7 @@ describe('shell y router con sesión real', () => {
   it('/central muestra el menú de Central (con su acento) y no el indicador de pedido', async () => {
     sesion('usr-central');
     montar('/central');
-    expect(await screen.findByText('Central de Compras')).toBeInTheDocument();
+    expect(await screen.findByText('Central de compras', { selector: 'aside *' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Menú de Central' })).toBeInTheDocument();
     expect(screen.queryByText('Pedido vacío')).not.toBeInTheDocument();
     expect(screen.getByTestId('sidebar')).toHaveAttribute('data-rol', 'central');
@@ -96,7 +98,7 @@ describe('guardas por sesión', () => {
   it('«/» redirige según la sesión', async () => {
     sesion('usr-central');
     const r = montar('/');
-    await screen.findByText('Central de Compras');
+    await screen.findByText('Central de compras', { selector: 'aside *' });
     expect(r.state.location.pathname).toBe('/central');
   });
 });
@@ -169,7 +171,7 @@ describe('BarraDemo', () => {
     await u.selectOptions(await screen.findByRole('combobox', { name: 'Perfil de la demo' }), 'usr-central');
     expect(useDemo.getState().estado.sesion?.usuarioId).toBe('usr-central');
     expect(router.state.location.pathname).toBe('/central');
-    expect(await screen.findByText('Central de Compras')).toBeInTheDocument();
+    expect(await screen.findByText('Central de compras', { selector: 'aside *' })).toBeInTheDocument();
   });
   it('«Reiniciar demo» pide confirmación, cierra la sesión, lleva a /acceso y conserva el modo', async () => {
     sesion('usr-berroa', 'libre');
@@ -188,5 +190,172 @@ describe('BarraDemo', () => {
     expect(useDemo.getState().estado.sesion).toBeNull();
     expect(useDemo.getState().estado.modo).toBe('libre');
     expect(router.state.location.pathname).toBe('/acceso');
+  });
+});
+
+describe('PanelGuion', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useInterfaz.setState({ barraPlegada: false, panelPlegado: false });
+  });
+
+  it('solo aparece en modo guiado y enseña los 4 pasos (el primero, «actual»)', async () => {
+    sesion('usr-berroa', 'guiado');
+    const u = userEvent.setup();
+    montar('/socio');
+    const panel = await screen.findByTestId('panel-guion');
+    const pasos = within(panel).getAllByTestId('paso-guion');
+    expect(pasos.map((p) => p.getAttribute('data-paso'))).toEqual(['cargar', 'publicar', 'pedir', 'seguir']);
+    expect(pasos.map((p) => p.getAttribute('data-estado'))).toEqual(['actual', 'pendiente', 'pendiente', 'pendiente']);
+    expect(screen.getByTestId('progreso-guion')).toHaveTextContent('0 de 4');
+    await u.click(screen.getByRole('button', { name: 'Libre' }));
+    expect(screen.queryByTestId('panel-guion')).not.toBeInTheDocument();
+  });
+  it('«Ir» cambia de rol y navega al punto de partida del paso', async () => {
+    sesion('usr-berroa', 'guiado');
+    const u = userEvent.setup();
+    const router = montar('/socio');
+    await u.click(await screen.findByRole('button', { name: /Ir al paso 1/ }));
+    expect(useDemo.getState().estado.sesion?.usuarioId).toBe('usr-central');
+    expect(router.state.location.pathname + router.state.location.search).toBe('/central/catalogos/nueva-carga?proveedor=fansa-deroma');
+    await u.click(await screen.findByRole('button', { name: /Ir al paso 3/ }));
+    expect(useDemo.getState().estado.sesion?.usuarioId).toBe('usr-berroa');
+    expect(router.state.location.pathname).toBe('/socio/proveedor/fansa-deroma');
+  });
+  it('se pliega, recuerda la decisión y deja el guion actual a un clic', async () => {
+    sesion('usr-berroa', 'guiado');
+    const u = userEvent.setup();
+    montar('/socio');
+    await u.click(await screen.findByRole('button', { name: 'Plegar el guion' }));
+    expect(useInterfaz.getState().panelPlegado).toBe(true);
+    expect(screen.queryAllByTestId('paso-guion')).toHaveLength(0);
+    expect(screen.getByText('Ahora: Cargar la tarifa')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: 'Desplegar el guion' }));
+    expect(screen.getAllByTestId('paso-guion')).toHaveLength(4);
+  });
+  it('«Explorar sin guion» quita el guion sin cerrar la sesión', async () => {
+    sesion('usr-berroa', 'guiado');
+    const u = userEvent.setup();
+    montar('/socio');
+    await u.click(await screen.findByRole('button', { name: 'Explorar sin guion' }));
+    expect(useDemo.getState().estado.modo).toBe('libre');
+    expect(useDemo.getState().estado.sesion?.usuarioId).toBe('usr-berroa');
+    expect(screen.queryByTestId('panel-guion')).not.toBeInTheDocument();
+  });
+});
+
+describe('BarraDemo plegable', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useInterfaz.setState({ barraPlegada: false, panelPlegado: true });
+  });
+
+  it('se pliega y se despliega, y la preferencia sobrevive a «Reiniciar demo»', async () => {
+    sesion('usr-berroa', 'libre');
+    const u = userEvent.setup();
+    montar('/socio');
+    await u.click(await screen.findByRole('button', { name: 'Plegar la barra de demo' }));
+    expect(screen.getByTestId('barra-demo')).toHaveAttribute('data-plegada', 'true');
+    expect(screen.queryByRole('button', { name: 'Reiniciar demo' })).not.toBeInTheDocument();
+    expect(useInterfaz.getState().barraPlegada).toBe(true);
+    useDemo.getState().reiniciar();
+    expect(useInterfaz.getState().barraPlegada).toBe(true);
+    await u.click(screen.getByRole('button', { name: 'Desplegar la barra de demo' }));
+    expect(screen.getByRole('button', { name: 'Reiniciar demo' })).toBeInTheDocument();
+  });
+  it('el rótulo de origen se puede abrir con el botón de información (para pantallas estrechas)', async () => {
+    sesion('usr-berroa', 'libre');
+    const u = userEvent.setup();
+    montar('/socio');
+    await u.click(await screen.findByRole('button', { name: 'Origen de los datos' }));
+    expect(screen.getByTestId('origen-datos-detalle')).toHaveTextContent(/Datos reales de centrojardineria\.eu.*stock y condiciones simulados/);
+    await u.keyboard('{Escape}');
+    expect(screen.queryByTestId('origen-datos-detalle')).not.toBeInTheDocument();
+  });
+});
+
+describe('error de envío recuperable', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sesion('usr-berroa', 'libre');
+  });
+
+  it('si el precio cambia tras abrir la revisión, el envío falla con «Revisa los precios actualizados» y el segundo intento envía', async () => {
+    const id = 'fansa-deroma:DER-1001';
+    useDemo.getState().anadirAlCarrito(id, 2);
+    const u = userEvent.setup();
+    const router = montar('/socio/pedido/revision');
+    const enviar = await screen.findByRole('button', { name: 'Enviar solicitud a Jardinarium' });
+    const antes = useDemo.getState().estado.solicitudes.length;
+    const precio = useDemo.getState().base!.productos[id]!.precioNeto;
+    useDemo.setState((s) => ({ estado: { ...s.estado, overrides: { ...s.estado.overrides, [id]: { precioNeto: precio * 1.05 } } } }));
+    await u.click(enviar);
+    expect(await screen.findByTestId('error-envio')).toHaveTextContent('Revisa los precios actualizados');
+    expect(useDemo.getState().estado.solicitudes).toHaveLength(antes);
+    expect(useDemo.getState().estado.carritos.berroa).toHaveLength(1);
+    await u.click(screen.getByRole('button', { name: 'Enviar solicitud a Jardinarium' }));
+    expect(useDemo.getState().estado.solicitudes).toHaveLength(antes + 1);
+    expect(router.state.location.search).toBe('?acuse=1');
+  });
+});
+
+describe('estados vacíos del socio', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sesion('usr-berroa', 'libre');
+  });
+
+  it('carrito vacío: mensaje y accesos al catálogo', async () => {
+    montar('/socio/pedido');
+    expect(await screen.findByText('Tu pedido está vacío')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Brico/Deco' }).length).toBeGreaterThan(0);
+  });
+  it('sin solicitudes: «No tienes solicitudes abiertas» con salida al pedido', async () => {
+    useDemo.setState((s) => ({ estado: { ...s.estado, solicitudes: [] } }));
+    montar('/socio/solicitudes');
+    expect(await screen.findByText('No tienes solicitudes abiertas')).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Ir a mi pedido' }).length).toBeGreaterThan(0);
+  });
+  it('proveedor sin catálogo vigente: «Sin catálogo vigente en la demo»', async () => {
+    useDemo.setState((s) => {
+      const base = s.base!;
+      const p = base.proveedores['fansa-deroma']!;
+      return { base: { ...base, proveedores: { ...base.proveedores, 'fansa-deroma': { ...p, conArticulos: false } } } };
+    });
+    montar('/socio/proveedor/fansa-deroma');
+    expect(await screen.findByText('Sin catálogo vigente en la demo')).toBeInTheDocument();
+  });
+  it('pantalla de carga con la marca mientras llega la semilla, y reintento si falla', async () => {
+    const reintentar = vi.fn();
+    const { rerender } = render(<PantallaCarga />);
+    expect(screen.getByText('Preparando el catálogo de proveedores…')).toBeInTheDocument();
+    rerender(<PantallaCarga error reintentar={reintentar} />);
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
+    expect(reintentar).toHaveBeenCalledOnce();
+  });
+});
+
+describe('aviso de tarifa desactualizada en pantalla', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sesion('usr-berroa', 'libre');
+    vi.useFakeTimers({ toFake: ['Date'] });
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it('aparece en el catálogo con más de 30 días desde la versión vigente y no antes', async () => {
+    const { catalogos } = useDemo.getState().estado;
+    const proveedor = Object.values(useDemo.getState().base!.proveedores).find((p) => p.conArticulos && catalogos[p.id]?.versiones.at(-1)?.publicadaEl)!;
+    const ruta = `/socio/proveedor/${proveedor.id}`;
+    const dia = catalogos[proveedor.id]!.versiones.at(-1)!.publicadaEl!.slice(0, 10);
+    const fecha = (dias: number) => new Date(Date.parse(`${dia}T12:00:00Z`) + dias * 86_400_000);
+    vi.setSystemTime(fecha(30));
+    const { unmount } = render(<RouterProvider router={createMemoryRouter(rutas, { initialEntries: [ruta] })} />);
+    await screen.findByText(/Condiciones de demo/i);
+    expect(screen.queryByTestId('aviso-tarifa-antigua')).not.toBeInTheDocument();
+    unmount();
+    vi.setSystemTime(fecha(31));
+    render(<RouterProvider router={createMemoryRouter(rutas, { initialEntries: [ruta] })} />);
+    expect(await screen.findByTestId('aviso-tarifa-antigua')).toHaveTextContent(/Tarifa desactualizada: la versión vigente es del .*hace 31 días/);
   });
 });

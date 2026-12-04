@@ -711,7 +711,7 @@ Calendario orientativo:
   - `TablaRevision` repite la política de acciones;
   - panel Original en móvil como bottom-sheet.
 
-### Fase 7 — Modo guiado, estados, pulido y ensayo  [ ]
+### Fase 7 — Modo guiado, estados, pulido y ensayo  [x]
 - Tareas:
   - Panel del guion con 4 pasos derivados de `pasoGuion` y botón «Ir» a cada uno (cambia el rol y navega).
   - Estados: carga, vacío (carrito, solicitudes, catálogo sin versión), error de envío recuperable (el envío falla si el carrito cambió de precio desde la revisión: se muestra «Revisa los precios actualizados» y se vuelve a revisar) y tarifa desactualizada (fecha de más de 30 días: aviso).
@@ -732,6 +732,46 @@ Calendario orientativo:
   - `du -sh app/dist` ≤ 12 MB y el JS principal ≤ 400 KB gzip (`gzip -c dist/assets/index-*.js | wc -c`).
   - `npm run lint && npm test && npm run build && npm run e2e` pasan enteros.
 - Revisiones: revisor + seguridad (configuración de despliegue y cabeceras) + qa-visual.
+
+- **Cerrada el 05/12.**
+  - Revisor, seguridad y QA visual: PASA.
+  - Aceptación: FALLA por e2e inestables. Se corrigió y el orquestador repitió la puerta: 66/66 e2e, `movil.spec.ts` ×3 27/27, `dist` 8,6 MB y JS principal 179,6 KB gzip.
+- Se hizo en tres tandas (7a, 7b y 7c). Desviaciones:
+  - **Panel del guion:**
+    - va dentro del Shell, en el flujo de la página, y no aparece en `/acceso`;
+    - compacto por defecto, con «Explorar sin guion» para pasar a modo libre;
+    - el paso 3 lleva al catálogo con `?novedades=1` («Nuevos precios primero») cuando hay una versión mayor que 1;
+    - «pedir» cuenta cualquier garden.
+  - **Barra de demo:**
+    - plegable, con altura `--alto-barra`;
+    - a 390 px el rótulo de origen se abre con «Demo ⓘ».
+  - **Errores y avisos:**
+    - error de envío recuperable cuando un precio cambia entre la revisión y el envío (`PreciosCambiadosError`);
+    - aviso de tarifa desactualizada a más de 30 días, con el reloj real.
+  - **Fotos sin conexión:**
+    - 375 fotos locales en `public/img/demo/` (1,9 MB), generadas con `npm run fotos` y una regla genérica;
+    - la descarga endurecida se ha extraído a `scripts/descarga.ts`;
+    - estado neutro con el emblema cuando no hay foto.
+  - **Coherencia:**
+    - no sale «Faltan X para el mínimo» en las tramitadas;
+    - no se puede ajustar a la misma cantidad;
+    - pide confirmación antes de ajustar a 0;
+    - mensaje específico cuando un precio lleva más de 2 decimales;
+    - `accionesFila` pasa al dominio.
+  - **Interfaz:**
+    - hook `useParamsUrl` contra carreras de parámetros;
+    - combobox ARIA en el buscador;
+    - foco atrapado en el cajón móvil, con el fondo `inert`;
+    - «Condiciones por proveedor» plegado en la vista por producto;
+    - *sentence case* en el menú.
+  - **Cabeceras y despliegue:**
+    - CSP completa y `Permissions-Policy` en `vercel.json`, también en `vite preview`, con un e2e `csp.spec.ts`;
+    - `.vercelignore`;
+    - `docs/despliegue.md` actualizado, sin URLs.
+  - **Contraste:** test de contraste AA con 41 parejas de la marca; se subieron los textos translúcidos que no llegaban.
+- No hecho:
+  - panel Original como bottom-sheet en móvil (se queda en línea);
+  - listado de socios en Central (P1).
 
 ## Preguntas abiertas
 

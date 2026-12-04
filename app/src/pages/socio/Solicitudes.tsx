@@ -1,11 +1,12 @@
 import { ChevronRight, ClipboardList, Repeat } from 'lucide-react';
 import { useMemo } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router';
+import { Link, useNavigate } from 'react-router';
 import { formatFecha } from '../../domain/fechas';
 import { esAbierta, solicitudesDeGarden } from '../../domain/selectores';
 import { lineasAjustadas, portesPendientesSolicitud, totalSolicitud } from '../../domain/solicitudes';
 import type { Solicitud } from '../../domain/tipos';
 import { useDemo } from '../../store/demo';
+import { useParamsUrl } from '../../ui/useParamsUrl';
 import { useGarden } from '../../store/hooks';
 import { Badge } from '../../ui/Badge';
 import { BadgeEstado } from '../../ui/BadgeEstado';
@@ -17,7 +18,7 @@ import { Importe } from '../../ui/Importe';
 type Pestana = 'abiertas' | 'historico';
 
 export function Solicitudes() {
-  const [params, setParams] = useSearchParams();
+  const [params, cambiarParams] = useParamsUrl();
   const pestana: Pestana = params.get('pestana') === 'historico' ? 'historico' : 'abiertas';
   const garden = useGarden();
   const solicitudes = useDemo((s) => s.estado.solicitudes);
@@ -53,7 +54,7 @@ export function Solicitudes() {
             role="tab"
             type="button"
             aria-selected={pestana === id}
-            onClick={() => setParams({ pestana: id }, { replace: true })}
+            onClick={() => cambiarParams({ pestana: id })}
             className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors ${
               pestana === id ? 'bg-marca text-white' : 'text-texto-suave hover:bg-fondo'
             }`}

@@ -1,5 +1,5 @@
 import { LogOut, Menu, PanelLeft } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Outlet, useNavigate } from 'react-router';
 import type { Rol } from '../domain/tipos';
 import { useDemo } from '../store/demo';
@@ -9,6 +9,7 @@ import { BuscadorGlobal } from './BuscadorGlobal';
 import { IndicadorPedido } from './IndicadorPedido';
 import { MenuCentral } from './MenuCentral';
 import { MenuSocio } from './MenuSocio';
+import { PanelGuion } from './PanelGuion';
 
 /**
  * Por debajo de `md` el sidebar es un cajón superpuesto (se abre con el botón de la barra superior).
@@ -16,13 +17,23 @@ import { MenuSocio } from './MenuSocio';
  * marca: menú verde-grafito con acento oro (el socio, verde oscuro con acento lima).
  */
 export function Shell({ rol }: { rol: Rol }) {
+  const modo = useDemo((s) => s.estado.modo);
   const [plegado, setPlegado] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const central = rol === 'central';
-  const subtitulo = central ? 'Central de Compras' : 'Área de Socios';
+  const subtitulo = central ? 'Central de compras' : 'Área de socios';
   // En el cajón móvil el menú siempre se ve completo.
   const plegadoEfectivo = plegado && !abierto;
 
+  const asideRef = useRef<HTMLElement>(null);
+  const botonMenuRef = useRef<HTMLButtonElement>(null);
+  // Al abrir el cajón, el foco entra en él; al cerrarlo, vuelve al botón que lo abrió. El fondo queda `inert`.
+  useEffect(() => {
+    if (!abierto) return;
+    const boton = botonMenuRef.current;
+    asideRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+    return () => boton?.focus();
+  }, [abierto]);
   useEffect(() => {
     if (!abierto) return;
     const alPulsar = (e: KeyboardEvent) => e.key === 'Escape' && setAbierto(false);
@@ -37,17 +48,18 @@ export function Shell({ rol }: { rol: Rol }) {
           type="button"
           aria-label="Cerrar menú"
           onClick={() => setAbierto(false)}
-          className="fixed inset-0 z-30 bg-marca-oscuro/40 md:hidden"
+          className="fixed bottom-0 left-[260px] right-0 top-(--alto-barra) z-30 bg-marca-oscuro/40 md:hidden"
         />
       )}
       <aside
+        ref={asideRef}
         data-testid="sidebar"
         data-rol={rol}
-        className={`fixed bottom-0 left-0 top-9 z-40 w-[260px] shrink-0 text-white transition-transform md:static md:z-auto md:translate-x-0 md:transition-[width] ${
+        className={`fixed bottom-0 left-0 top-(--alto-barra) z-40 w-[260px] shrink-0 text-white transition-transform md:static md:z-auto md:translate-x-0 md:transition-[width] ${
           central ? 'bg-central-oscuro' : 'bg-marca-oscuro'
         } ${plegado ? 'md:w-[72px]' : ''} ${abierto ? 'translate-x-0' : '-translate-x-full max-md:invisible'}`}
       >
-        <div className="flex h-full flex-col md:sticky md:top-9 md:h-[calc(100vh-2.25rem)]">
+        <div className="flex h-full flex-col md:sticky md:top-(--alto-barra) md:h-[calc(100vh-var(--alto-barra))]">
           <div className={`flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4 ${plegadoEfectivo ? 'justify-center' : ''}`}>
             <img src="/img/marca/emblema-jardinarium.png" alt="Emblema de Jardinarium" className="h-9 w-9 rounded-full ring-2 ring-white/20" />
             {!plegadoEfectivo && (
@@ -72,13 +84,14 @@ export function Shell({ rol }: { rol: Rol }) {
           </button>
         </div>
       </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col" inert={abierto}>
         <header
-          className={`sticky top-9 z-20 flex h-16 shrink-0 items-center gap-3 border-b bg-superficie/90 px-4 backdrop-blur md:gap-4 md:px-8 ${
+          className={`sticky top-(--alto-barra) z-20 flex h-16 shrink-0 items-center gap-3 border-b bg-superficie/90 px-4 backdrop-blur md:gap-4 md:px-8 ${
             central ? 'border-b-2 border-borde border-b-oro/70' : 'border-borde'
           }`}
         >
           <button
+            ref={botonMenuRef}
             type="button"
             onClick={() => setAbierto(true)}
             aria-label="Abrir menú"
@@ -101,6 +114,7 @@ export function Shell({ rol }: { rol: Rol }) {
             </div>
           )}
         </header>
+        {modo === 'guiado' && <PanelGuion />}
         <main className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 p-4 md:p-8">
           <Outlet />
         </main>

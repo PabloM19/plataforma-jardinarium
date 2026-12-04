@@ -2,6 +2,7 @@ import { ArrowLeft, Building2, Info, Send } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { agruparPorProveedor, resumenCarrito } from '../../domain/carrito';
+import { huellaPrecios, lineasConPrecioCambiado, PreciosCambiadosError } from '../../domain/solicitudes';
 import { useDemo } from '../../store/demo';
 import { useCarrito, useGarden, useProductos, useProveedores, useUsuario } from '../../store/hooks';
 import { Aviso } from '../../ui/Aviso';
@@ -26,6 +27,9 @@ export function Revision() {
   const [nota, setNota] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cambiadas, setCambiadas] = useState<string[]>([]);
+  // Los precios que el socio ha visto en esta revisión: si cambian antes de enviar, el envío falla y se vuelve a revisar.
+  const [revisados, setRevisados] = useState(() => huellaPrecios(carrito, productos));
 
   const bloques = useMemo(() => agruparPorProveedor(carrito, productos, proveedores), [carrito, productos, proveedores]);
   const resumen = useMemo(() => resumenCarrito(bloques), [bloques]);
@@ -48,12 +52,18 @@ export function Revision() {
 
   const confirmar = () => {
     setError(null);
+    setCambiadas([]);
     setEnviando(true);
     try {
-      const s = enviar(nota.trim() || null);
+      const s = enviar(nota.trim() || null, revisados);
       navigate(`/socio/solicitudes/${s.id}?acuse=1`, { replace: true });
     } catch (e) {
       setEnviando(false);
+      if (e instanceof PreciosCambiadosError) {
+        // Error recuperable: se muestran los precios vigentes como nueva revisión y el siguiente envío los da por vistos.
+        setCambiadas(lineasConPrecioCambiado(revisados, carrito, productos));
+        setRevisados(huellaPrecios(carrito, productos));
+      }
       setError(e instanceof Error ? e.message : 'No se ha podido enviar la solicitud.');
     }
   };
@@ -145,9 +155,26 @@ export function Revision() {
           </section>
         </div>
 
-        <aside className="space-y-3 lg:sticky lg:top-24">
+        <aside className="space-y-3 lg:sticky lg:top-[calc(var(--alto-barra)+4.75rem)]">
           <ResumenImportes resumen={resumen} titulo="Total de la solicitud" detalle={`${lineas} ${lineas === 1 ? 'línea' : 'líneas'}`} />
-          {error && <Aviso tono="error">{error}</Aviso>}
+          {error && (
+            <Aviso tono="error">
+              <div data-testid="error-envio" className="font-semibold">{error}</div>
+              {cambiadas.length > 0 && (
+                <>
+                  <p className="mt-1">
+                    {cambiadas.length === 1 ? 'Ha cambiado el precio de una línea' : `Ha cambiado el precio de ${cambiadas.length} líneas`} desde que abriste la revisión.
+                    Ya ves los precios vigentes: comprueba el total y vuelve a enviar.
+                  </p>
+                  <ul className="mt-1 list-disc pl-5">
+                    {cambiadas.map((id) => (
+                      <li key={id}>{productos[id]?.nombre ?? id}</li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </Aviso>
+          )}
           <Boton className="h-12 w-full rounded-xl text-base" disabled={enviando} onClick={confirmar}>
             <Send size={17} aria-hidden="true" /> Enviar solicitud a Jardinarium
           </Boton>

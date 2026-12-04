@@ -10,3 +10,9 @@ export function useAhora(activo: boolean, cadaMs = 250): string {
   }, [activo, cadaMs]);
   return ahora;
 }
+
+/** «Ahora» fijado al montar el componente (para reglas por días, como la tarifa desactualizada). */
+export function useHoy(): string {
+  const [hoy] = useState(() => new Date().toISOString());
+  return hoy;
+}

@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useDemo } from '../store/demo';
 
 /** Pantalla de carga con la marca mientras llega el chunk del catálogo. */
@@ -36,13 +36,25 @@ export function useSemilla() {
   const cargarSemilla = useDemo((s) => s.cargarSemilla);
   const [error, setError] = useState(false);
   const [intento, setIntento] = useState(0);
+  const automaticos = useRef(0);
 
+  // Un fallo puntual (red saturada, chunk que tarda) se reintenta solo hasta 3 veces antes de enseñar el error.
   useEffect(() => {
     if (listo) return;
     let vivo = true;
-    cargarSemilla().catch(() => vivo && setError(true));
+    let espera: number | undefined;
+    cargarSemilla().catch(() => {
+      if (!vivo) return;
+      if (automaticos.current < 3) {
+        automaticos.current += 1;
+        espera = window.setTimeout(() => vivo && setIntento((i) => i + 1), 500 * automaticos.current);
+      } else {
+        setError(true);
+      }
+    });
     return () => {
       vivo = false;
+      window.clearTimeout(espera);
     };
   }, [listo, cargarSemilla, intento]);
 
@@ -50,6 +62,7 @@ export function useSemilla() {
     listo,
     error,
     reintentar: () => {
+      automaticos.current = 0;
       setError(false);
       setIntento((i) => i + 1);
     },

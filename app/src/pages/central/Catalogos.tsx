@@ -1,7 +1,7 @@
 import { ArrowRight, FilePlus2, Library, Radio, Upload } from 'lucide-react';
 import { Link } from 'react-router';
 import { formatFecha, formatFechaHora, formatNumero } from '../../domain/fechas';
-import { etiquetaVersion, recuentoPorProveedor, totalPublicados } from '../../domain/catalogo-vista';
+import { etiquetaVersionCorta, recuentoPorProveedor, tarifaAntigua, totalPublicados } from '../../domain/catalogo-vista';
 import { contadoresCentral } from '../../domain/selectores';
 import { useDemo } from '../../store/demo';
 import { useProductos, useProveedores } from '../../store/hooks';
@@ -90,8 +90,9 @@ export function Catalogos() {
                 <div className="mt-3 text-sm lg:mt-0">
                   {p.conArticulos ? (
                     <>
-                      <div className="font-semibold text-texto">{etiquetaVersion(version).split(' · ')[0]}</div>
+                      <div className="font-semibold text-texto">{etiquetaVersionCorta(version)}</div>
                       <div className="cifras text-xs text-texto-suave">{version?.publicadaEl ? `Desde ${formatFecha(version.publicadaEl)}` : 'Fecha no registrada'}</div>
+                      {tarifaAntigua(version, ahora).desactualizada && <div className="mt-1"><Badge tono="aviso">Tarifa desactualizada</Badge></div>}
                     </>
                   ) : (
                     <span className="text-texto-suave">Sin catálogo vigente en la demo</span>

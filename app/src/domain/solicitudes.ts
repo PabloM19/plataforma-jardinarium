@@ -35,6 +35,13 @@ export function portesPendientesSolicitud(s: Solicitud): number {
 export function faltaParaMinimoBloque(b: BloqueSolicitud): Cent {
   return b.pedidoMinimo === null ? 0 : Math.max(0, b.pedidoMinimo - subtotalBloque(b));
 }
+/**
+ * Pedido mínimo que aplica al bloque según el estado: en una solicitud tramitada ya no hay nada que avisar
+ * (Central decidió), así que no se rotula ni «faltan X» ni «alcanzado».
+ */
+export function pedidoMinimoAplicable(s: Pick<Solicitud, 'estado'>, b: BloqueSolicitud): Cent | null {
+  return s.estado === 'tramitada' ? null : b.pedidoMinimo;
+}
 /** Desglose de la solicitud. `total` coincide siempre con `totalSolicitud`. */
 export function resumenSolicitud(s: Solicitud): ResumenImportes {
   const mercancia = sumar(s.bloques.map(subtotalBloque));
@@ -107,11 +114,53 @@ export function crearSolicitud(p: ParametrosCrear): Solicitud {
   };
 }
 
+/** Precio vigente por producto, en diezmilésimas de euro por unidad (la misma resolución que «Precio actualizado»). */
+export type HuellaPrecios = Record<string, number>;
+
+export const MENSAJE_PRECIOS_CAMBIADOS = 'Revisa los precios actualizados';
+
+/** El carrito cambió de precio desde que el socio lo revisó: el envío falla y hay que volver a revisar. */
+export class PreciosCambiadosError extends Error {
+  constructor(public readonly productoIds: string[]) {
+    super(MENSAJE_PRECIOS_CAMBIADOS);
+    this.name = 'PreciosCambiadosError';
+  }
+}
+
+/** Foto de los precios vigentes de las líneas del carrito (lo que el socio ve al revisar). */
+export function huellaPrecios(carrito: readonly LineaCarrito[], productos: Record<string, Producto>): HuellaPrecios {
+  const h: HuellaPrecios = {};
+  for (const l of carrito) {
+    const p = productos[l.productoId];
+    if (p && p.publicado) h[l.productoId] = Math.round(p.precioNeto * 1e4);
+  }
+  return h;
+}
+
+/** Líneas del carrito cuyo precio vigente ya no es el de la revisión. */
+export function lineasConPrecioCambiado(
+  revisados: HuellaPrecios,
+  carrito: readonly LineaCarrito[],
+  productos: Record<string, Producto>,
+): string[] {
+  const actual = huellaPrecios(carrito, productos);
+  return Object.keys(actual).filter((id) => revisados[id] !== undefined && revisados[id] !== actual[id]);
+}
+
+export interface DatosEnvio extends Omit<ParametrosCrear, 'carrito' | 'contador' | 'versiones'> {
+  /** Precios que el socio vio en la revisión. Si se indican y han cambiado, el envío lanza `PreciosCambiadosError`. */
+  preciosRevisados?: HuellaPrecios;
+}
+
 /** Crea la solicitud desde el carrito del garden y lo vacía. */
 export function enviarCarrito(
   estado: EstadoDemo,
-  datos: Omit<ParametrosCrear, 'carrito' | 'contador' | 'versiones'>,
+  { preciosRevisados, ...datos }: DatosEnvio,
 ): { estado: EstadoDemo; solicitud: Solicitud } {
+  if (preciosRevisados) {
+    const cambiadas = lineasConPrecioCambiado(preciosRevisados, estado.carritos[datos.gardenId] ?? [], datos.productos);
+    if (cambiadas.length > 0) throw new PreciosCambiadosError(cambiadas);
+  }
   const versiones = Object.fromEntries(
     Object.values(estado.catalogos).map((c) => [c.proveedorId, c.versiones[c.versiones.length - 1]?.numero ?? 1]),
   );
@@ -167,6 +216,8 @@ export function ajustarLinea(s: Solicitud, productos: Record<string, Producto>, 
   if (!Number.isInteger(a.formatos) || a.formatos < 0) {
     throw new Error('La cantidad debe ser un número entero de formatos (≥ 0)');
   }
+  const actual = s.bloques.flatMap((b) => b.lineas).find((l) => l.productoId === a.productoId);
+  if (actual && actual.formatosActuales === a.formatos) throw new Error('El ajuste no cambia la cantidad actual');
   let encontrada: LineaSolicitud | null = null;
   const bloques = s.bloques.map((b) => ({
     ...b,

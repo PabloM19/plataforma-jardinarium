@@ -15,14 +15,14 @@ test('/socio renderiza el shell con emblema y menú del socio', async ({ page })
   await entrarComo(page, 'berroa');
   await expect(page.getByAltText('Emblema de Jardinarium')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Menú del socio' })).toBeVisible();
-  await expect(page.getByTestId('sidebar').getByText('Área de Socios')).toBeVisible();
+  await expect(page.getByTestId('sidebar').getByText('Área de socios')).toBeVisible();
 });
 
 test('/central renderiza el shell con emblema y menú de Central', async ({ page }) => {
   await entrarComo(page, 'central');
   await expect(page.getByAltText('Emblema de Jardinarium')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Menú de Central' })).toBeVisible();
-  await expect(page.getByTestId('sidebar').getByText('Central de Compras')).toBeVisible();
+  await expect(page.getByTestId('sidebar').getByText('Central de compras')).toBeVisible();
 });
 
 test('/socio/inexistente muestra «No encontrado»', async ({ page }) => {
@@ -37,6 +37,7 @@ test('la app no hace peticiones a otros orígenes', async ({ page, baseURL }) =>
     if (!r.url().startsWith(baseURL!) && !r.url().startsWith('data:')) externas.push(r.url());
   });
   await entrarComo(page, 'berroa');
+  await expect(page.getByRole('heading', { name: 'Destacados de la tarifa' })).toBeVisible({ timeout: 15_000 });
   await page.waitForLoadState('networkidle');
   expect(externas).toEqual([]);
 });

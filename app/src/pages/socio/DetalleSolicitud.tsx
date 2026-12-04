@@ -6,6 +6,7 @@ import { formatFecha, formatFechaHora } from '../../domain/fechas';
 import { solicitudDeGarden, ultimaNota } from '../../domain/selectores';
 import {
   faltaParaMinimoBloque,
+  pedidoMinimoAplicable,
   lineasAjustadas,
   porteBloque,
   resumenSolicitud,
@@ -73,17 +74,17 @@ export function DetalleSolicitud() {
               </p>
               <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">Número de solicitud</div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Número de solicitud</div>
                   <div data-testid="numero-solicitud" className="cifras text-2xl font-bold tracking-wide text-lima">{s.numero}</div>
-                  <div className="text-[11px] text-white/60">Numeración a validar el 10/12</div>
+                  <div className="text-[11px] text-white/80">Numeración a validar el 10/12</div>
                 </div>
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/60">Resumen</div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Resumen</div>
                   <div className="cifras text-sm">
                     {lineas} {lineas === 1 ? 'línea' : 'líneas'} · {s.bloques.length} {s.bloques.length === 1 ? 'proveedor' : 'proveedores'} ·{' '}
                     <span className="whitespace-nowrap"><strong className="text-base">{formatEuros(resumen.total)}</strong> sin IVA</span>
                   </div>
-                  {resumen.portesPendientes > 0 && <div className="text-[11px] text-white/60">Portes pendientes de confirmar por Central</div>}
+                  {resumen.portesPendientes > 0 && <div className="text-[11px] text-white/80">Portes pendientes de confirmar por Central</div>}
                 </div>
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
@@ -155,7 +156,7 @@ export function DetalleSolicitud() {
                 </>
               }
               subtotal={subtotalBloque(b)}
-              pedidoMinimo={b.pedidoMinimo}
+              pedidoMinimo={pedidoMinimoAplicable(s, b)}
               faltaParaMinimo={faltaParaMinimoBloque(b)}
               porte={b.porte}
               porteAplicado={porteBloque(b)}
@@ -184,7 +185,7 @@ export function DetalleSolicitud() {
           ))}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-24">
+        <aside className="space-y-4 lg:sticky lg:top-[calc(var(--alto-barra)+4.75rem)]">
           <ResumenImportes
             resumen={resumen}
             titulo="Importes de la solicitud"

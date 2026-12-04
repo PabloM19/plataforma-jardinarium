@@ -6,6 +6,7 @@ import { textoDisponible } from '../../domain/cantidades';
 import { formatFecha, formatFechaHora } from '../../domain/fechas';
 import {
   faltaParaMinimoBloque,
+  pedidoMinimoAplicable,
   lineasAjustadas,
   porteBloque,
   resumenSolicitud,
@@ -162,7 +163,7 @@ export function DetalleSolicitudCentral() {
                 </>
               }
               subtotal={subtotalBloque(b)}
-              pedidoMinimo={b.pedidoMinimo}
+              pedidoMinimo={pedidoMinimoAplicable(s, b)}
               faltaParaMinimo={faltaParaMinimoBloque(b)}
               porte={b.porte}
               porteAplicado={porteBloque(b)}
@@ -208,7 +209,7 @@ export function DetalleSolicitudCentral() {
           ))}
         </div>
 
-        <aside className="space-y-4 lg:sticky lg:top-28">
+        <aside className="space-y-4 lg:sticky lg:top-[calc(var(--alto-barra)+4.75rem)]">
           <ResumenImportes
             resumen={resumen}
             titulo="Importes de la solicitud"

@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 
 test('buscar una referencia real, abrir la ficha, fijar 2 cajas y añadir', async ({ page }) => {
   await page.goto('/socio');
-  const buscador = page.getByRole('searchbox', { name: /Buscar producto/ });
+  const buscador = page.getByRole('combobox', { name: /Buscar producto/ });
   await buscador.fill(conCaja.referencia);
   await buscador.press('Enter');
   await expect(page).toHaveURL(/\/socio\/buscar\?q=/);
@@ -77,7 +77,7 @@ test('tabla de pedido rápido: el tope baja la cantidad con aviso y los filtros 
 test('búsqueda sin resultados: estado vacío con el término y «Quitar filtros»', async ({ page }) => {
   await page.goto('/socio/buscar?q=zzzz-sin-resultados&ambito=planta');
   await expect(page.getByRole('heading', { name: /Sin resultados para «zzzz-sin-resultados»/ })).toBeVisible();
-  await expect(page.getByRole('searchbox', { name: /Buscar producto/ })).toHaveValue('zzzz-sin-resultados');
+  await expect(page.getByRole('combobox', { name: /Buscar producto/ })).toHaveValue('zzzz-sin-resultados');
   await page.getByRole('button', { name: 'Quitar filtros' }).first().click();
   await expect(page).not.toHaveURL(/ambito=/);
   await expect(page).toHaveURL(/q=zzzz-sin-resultados/);
