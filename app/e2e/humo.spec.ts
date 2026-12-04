@@ -1,20 +1,32 @@
 import { expect, test } from '@playwright/test';
+import { entrarComo } from './ayudas';
+
+test('sin sesión, /socio y /central llevan a /acceso, que muestra los usuarios de prueba', async ({ page }) => {
+  for (const ruta of ['/socio', '/central', '/']) {
+    await page.goto(ruta);
+    await expect(page).toHaveURL(/\/acceso$/);
+  }
+  await expect(page.getByRole('heading', { name: 'Accede al portal' })).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Usuarios de prueba' }).getByRole('button')).toHaveCount(3);
+  await expect(page.getByText(/Demo: cualquier contraseña/)).toBeVisible();
+});
 
 test('/socio renderiza el shell con emblema y menú del socio', async ({ page }) => {
-  await page.goto('/socio');
+  await entrarComo(page, 'berroa');
   await expect(page.getByAltText('Emblema de Jardinarium')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Menú del socio' })).toBeVisible();
-  await expect(page.getByText('Área de Socios')).toBeVisible();
+  await expect(page.getByTestId('sidebar').getByText('Área de Socios')).toBeVisible();
 });
 
 test('/central renderiza el shell con emblema y menú de Central', async ({ page }) => {
-  await page.goto('/central');
+  await entrarComo(page, 'central');
   await expect(page.getByAltText('Emblema de Jardinarium')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Menú de Central' })).toBeVisible();
-  await expect(page.getByText('Central de Compras')).toBeVisible();
+  await expect(page.getByTestId('sidebar').getByText('Central de Compras')).toBeVisible();
 });
 
 test('/socio/inexistente muestra «No encontrado»', async ({ page }) => {
+  await entrarComo(page, 'berroa');
   await page.goto('/socio/inexistente');
   await expect(page.getByRole('heading', { name: 'No encontrado' })).toBeVisible();
 });
@@ -24,7 +36,7 @@ test('la app no hace peticiones a otros orígenes', async ({ page, baseURL }) =>
   page.on('request', (r) => {
     if (!r.url().startsWith(baseURL!) && !r.url().startsWith('data:')) externas.push(r.url());
   });
-  await page.goto('/socio');
+  await entrarComo(page, 'berroa');
   await page.waitForLoadState('networkidle');
   expect(externas).toEqual([]);
 });

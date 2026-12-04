@@ -24,6 +24,8 @@ interface Props {
   total: Cent;
   /** Insignias o notas bajo el nombre. */
   extra?: ReactNode;
+  /** Botones de la línea (p. ej. «Ajustar» en Central). */
+  acciones?: ReactNode;
   enlace?: boolean;
 }
 
@@ -41,6 +43,7 @@ export function FilaLinea({
   motivoAjuste,
   total,
   extra,
+  acciones,
   enlace = true,
 }: Props) {
   const ajustada = formatosSolicitados !== undefined && formatosSolicitados !== formatos;
@@ -84,6 +87,7 @@ export function FilaLinea({
         </div>
         <Importe cent={total} className="w-24 text-right text-base font-bold text-marca-oscuro" />
       </div>
+      {acciones && <div className="flex w-full justify-end md:w-auto md:self-center">{acciones}</div>}
     </li>
   );
 }

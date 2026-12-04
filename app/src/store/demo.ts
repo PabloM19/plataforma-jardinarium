@@ -231,9 +231,12 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
               let carrito = carritoActual(e, gardenId);
               for (const l of r.lineas) {
                 const p = producto(l.productoId);
+                const previa = carrito.find((x) => x.productoId === l.productoId);
                 const res = anadirAlCarrito(carrito, p, l.formatos);
                 if (res.aviso) avisos.push(`«${p.nombre}»: ${res.aviso}`);
-                carrito = res.carrito.map((x) => (x.productoId === l.productoId ? { ...x, precioAlAnadir: l.precioAlAnadir } : x));
+                // Una línea que ya estaba conserva el precio que se vio al añadirla (no se borra su «Precio actualizado»).
+                const precio = previa?.precioAlAnadir ?? l.precioAlAnadir;
+                carrito = res.carrito.map((x) => (x.productoId === l.productoId ? { ...x, precioAlAnadir: precio } : x));
               }
               return { ...e, carritos: { ...e.carritos, [gardenId]: carrito } };
             });

@@ -628,7 +628,7 @@ Calendario orientativo:
   - con un aviso largo, la línea del pedido se comprime;
   - el bloque «Condiciones por proveedor» se repite en la vista por producto.
 
-### Fase 5 — Central: tramitación, acceso y barra de demo (hilo socio ↔ Central completo)  [ ]
+### Fase 5 — Central: tramitación, acceso y barra de demo (hilo socio ↔ Central completo)  [x]
 - Tareas:
   - `/acceso`: login simulado con tarjetas de usuarios de prueba y formulario (aviso «Demo: cualquier contraseña»). Cierre de sesión. `GuardaRol` real con la sesión del store.
   - Inicio de Central con las dos bandejas: «Solicitudes de compra» (contador de pendientes y de recibidas nuevas) y «Catálogos por revisar» (lotes en procesamiento o en revisión; de momento 0 y «Nueva carga» desactivada hasta la Fase 6).
@@ -643,6 +643,22 @@ Calendario orientativo:
   - e2e: en modo libre no hay selector de rol. Entrar como Central en `/acceso` lleva a `/central`, y `/socio` con sesión de Central muestra «Esta sección es de otro perfil».
   - e2e: «Reiniciar demo» devuelve los contadores al estado inicial del escenario y vacía los carritos.
 - Revisiones: revisor + seguridad (roles, guardas, aislamiento) + qa-visual.
+
+- **Cerrada el 04/12** (revisor, seguridad, qa-visual y aceptación en PASA a la primera; 185 tests y 42 e2e). Desviaciones:
+  - la línea de tiempo registra **5 eventos** (creada, en revisión, ajuste, nota, tramitada): ajuste y nota son eventos distintos;
+  - Central lleva un acento propio dentro de la marca (tokens `--color-oro` y `--color-central-oscuro`) y la etiqueta del menú es «Solicitudes», con contador;
+  - escenario v2: SOL-2026-0002 trae un ajuste de 3 a 2 con motivo y una nota de Central; hay una 5.ª histórica tramitada (SOL-2026-0005); los usuarios llevan cargo y correo `.example`;
+  - sin sesión, `/socio` y `/central` llevan a `/acceso` en los dos modos; el selector de perfil también funciona en `/acceso` (guiado);
+  - Catálogos y «Nueva carga» de Central muestran «Próximamente» hasta la Fase 6;
+  - mejoras de la Fase 4 aplicadas: indicador «mercancía sin portes», `aria-label` «Reducir en una caja», aviso de cantidad no válida, placeholder corto en móvil y «Solicitud no encontrada» una sola vez.
+
+  Pendiente para la Fase 7:
+  - barra de demo plegable y rótulo de origen visible a 390 px;
+  - «Faltan X para el mínimo» en solicitudes ya tramitadas;
+  - `ajustarLinea` debe rechazar en el dominio un ajuste a la misma cantidad;
+  - ajustar a 0 sin confirmación;
+  - «Reiniciar» solo con icono en móvil;
+  - marcar más claro el perfil de Central en móvil.
 
 ### Fase 6 — Central: carga de tarifas simulada, revisión, publicación y versiones  [ ]
 - Tareas:

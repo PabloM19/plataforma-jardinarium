@@ -10,7 +10,7 @@ import {
 import type { SemillaPortal } from '../data/esquema-semilla';
 import { maxFormatos } from './cantidades';
 import { catalogosIniciales, construirBase } from './catalogo';
-import { cambiarEstado, enviarCarrito } from './solicitudes';
+import { ajustarLinea, anadirNota, cambiarEstado, enviarCarrito } from './solicitudes';
 import type { BaseCatalogo, EstadoDemo, LineaCarrito, Producto } from './tipos';
 
 /** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
@@ -85,6 +85,13 @@ export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['mod
     let s = enviado.solicitud;
     const por = central?.nombre ?? 'Central';
     if (t.estadoFinal !== 'recibida') s = cambiarEstado(s, 'en_revision', t.revisionEl ?? t.creadaEl, por);
+    // Ajustes y notas de Central durante la revisión (pasan por las mismas reglas que en la app).
+    for (const a of t.ajustes ?? []) {
+      const plantilla = t.lineas[a.linea];
+      if (!plantilla) throw new Error(`El escenario ajusta una línea inexistente (${a.linea})`);
+      s = ajustarLinea(s, base.productos, { productoId: elegirArticulo(base.productos, plantilla).id, formatos: a.formatos, motivo: a.motivo, el: a.el, por });
+    }
+    for (const n of t.notasCentral ?? []) s = anadirNota(s, n.texto, n.el, por);
     if (t.estadoFinal === 'tramitada') s = cambiarEstado(s, 'tramitada', t.tramitadaEl ?? t.revisionEl ?? t.creadaEl, por);
     estado = { ...enviado.estado, solicitudes: [...enviado.estado.solicitudes.slice(0, -1), s] };
   }

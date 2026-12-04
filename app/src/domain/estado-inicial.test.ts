@@ -1,8 +1,8 @@
 import { gardens, solicitudesHistoricas } from '../data/escenario-demo';
 import { estadoMinimo, baseMinima, semilla } from './fixtures';
 import { estadoInicial } from './estado-inicial';
-import { contadoresCentral, pasoGuion, solicitudDeGarden, solicitudesDeGarden } from './selectores';
-import { subtotalBloque, totalSolicitud } from './solicitudes';
+import { contadoresCentral, pasoGuion, recuentoPorEstado, solicitudDeGarden, solicitudesCentral, solicitudesDeGarden, ultimaNota } from './selectores';
+import { lineasAjustadas, subtotalBloque, totalSolicitud } from './solicitudes';
 import { sumar, totalLinea } from './dinero';
 
 const base = baseMinima();
@@ -13,7 +13,7 @@ describe('estado inicial y selectores', () => {
     expect(estadoInicial(semilla)).toEqual(e);
     expect(e.solicitudes).toHaveLength(solicitudesHistoricas.length);
     expect(e.contadorSolicitudes).toBe(solicitudesHistoricas.length);
-    expect(e.solicitudes.map((s) => s.numero)).toEqual(['SOL-2026-0001', 'SOL-2026-0002', 'SOL-2026-0003', 'SOL-2026-0004']);
+    expect(e.solicitudes.map((s) => s.numero)).toEqual(['SOL-2026-0001', 'SOL-2026-0002', 'SOL-2026-0003', 'SOL-2026-0004', 'SOL-2026-0005']);
     expect(Object.keys(e.carritos).sort()).toEqual(gardens.map((g) => g.id).sort());
     expect(Object.values(e.carritos).every((c) => c.length === 0)).toBe(true);
   });
@@ -34,16 +34,46 @@ describe('estado inicial y selectores', () => {
       expect(Number.isInteger(totalSolicitud(s))).toBe(true);
     }
   });
-  it('el histórico incluye 1 tramitada y 1 en revisión de Berroa y 1 recibida de Cornellà, con eventos coherentes', () => {
+  it('el histórico incluye 2 tramitadas y 1 en revisión de Berroa y 1 recibida de Cornellà, con eventos coherentes', () => {
     const e = estadoMinimo();
     const b = solicitudesDeGarden(e, 'berroa');
-    expect(b.map((s) => s.estado).sort()).toEqual(['en_revision', 'tramitada']);
+    expect(b.map((s) => s.estado).sort()).toEqual(['en_revision', 'tramitada', 'tramitada']);
     expect(solicitudesDeGarden(e, 'cornella').some((s) => s.estado === 'recibida')).toBe(true);
     for (const s of e.solicitudes) {
       const estados = s.eventos.filter((x) => x.tipo === 'estado').map((x) => x.estado);
       expect(estados.at(-1) ?? 'recibida').toBe(s.estado);
       expect(s.eventos[0]?.tipo).toBe('creada');
     }
+  });
+  it('una histórica tramitada lleva un ajuste de Central con motivo y una nota, y su total refleja el ajuste', () => {
+    const e = estadoMinimo();
+    const s = e.solicitudes.find((x) => x.numero === 'SOL-2026-0002')!;
+    const ajustadas = s.bloques.flatMap((b) => b.lineas).filter((l) => l.ajuste);
+    expect(ajustadas).toHaveLength(1);
+    const l = ajustadas[0]!;
+    expect(l.formatosSolicitados).toBeGreaterThan(l.formatosActuales);
+    expect(l.ajuste?.motivo.length).toBeGreaterThan(10);
+    expect(s.eventos.map((x) => x.tipo)).toEqual(['creada', 'estado', 'ajuste', 'nota', 'estado']);
+    expect(ultimaNota(s)?.texto).toBeTruthy();
+    // El total sale de las cantidades ACTUALES, no de las solicitadas.
+    expect(subtotalBloque(s.bloques.find((b) => b.lineas.includes(l))!)).toBe(
+      sumar(s.bloques.find((b) => b.lineas.includes(l))!.lineas.map((x) => totalLinea(x.precioNetoUnidad, x.unidadesPorFormato, x.formatosActuales))),
+    );
+    // Solo esa solicitud trae ajuste: el resto del escenario no cambia.
+    expect(e.solicitudes.filter((x) => lineasAjustadas(x) > 0).map((x) => x.numero)).toEqual(['SOL-2026-0002']);
+  });
+  it('solicitudesCentral filtra por estado y garden y ordena la más reciente primero; el recuento por estado cuadra', () => {
+    const e = estadoMinimo();
+    const todas = solicitudesCentral(e);
+    expect(todas).toHaveLength(e.solicitudes.length);
+    expect(todas.map((s) => s.creadaEl)).toEqual([...todas.map((s) => s.creadaEl)].sort().reverse());
+    expect(solicitudesCentral(e, { estado: 'recibida' }).every((s) => s.estado === 'recibida')).toBe(true);
+    expect(solicitudesCentral(e, { gardenId: 'cornella' }).every((s) => s.gardenId === 'cornella')).toBe(true);
+    expect(solicitudesCentral(e, { estado: 'tramitada', gardenId: 'berroa' }).map((s) => s.numero)).toEqual(['SOL-2026-0005', 'SOL-2026-0002']);
+    expect(solicitudesCentral(e, { estado: 'todas', gardenId: 'todos' })).toHaveLength(todas.length);
+    const r = recuentoPorEstado(e);
+    expect(r.recibida + r.en_revision + r.tramitada).toBe(todas.length);
+    for (const est of ['recibida', 'en_revision', 'tramitada'] as const) expect(solicitudesCentral(e, { estado: est })).toHaveLength(r[est]);
   });
   it('solicitudesDeGarden(estado, "cornella") no contiene ninguna solicitud de berroa (aislamiento)', () => {
     const e = estadoMinimo();

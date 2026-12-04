@@ -26,6 +26,9 @@
   --color-planta-soft: #e6f1ea;
   --color-central: #80683f;
   --color-central-soft: #f5efe3;
+  /* Acento de Central dentro de la marca: oro sobre fondos oscuros y verde-grafito para su menú */
+  --color-oro: #e0bf72;
+  --color-central-oscuro: #14291f;
 
   /* Estados */
   --color-exito: #1e6b43;

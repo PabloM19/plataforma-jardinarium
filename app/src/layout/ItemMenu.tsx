@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 
 interface Props {
@@ -7,9 +8,13 @@ interface Props {
   etiqueta: string;
   end?: boolean;
   plegado: boolean;
+  /** Color del indicador del elemento activo: lima (socio) u oro (Central). */
+  acento?: 'lima' | 'oro';
+  /** Contador o etiqueta a la derecha (se oculta con el menú plegado). */
+  insignia?: ReactNode;
 }
 
-export function ItemMenu({ to, icono: Icono, etiqueta, end, plegado }: Props) {
+export function ItemMenu({ to, icono: Icono, etiqueta, end, plegado, acento = 'lima', insignia }: Props) {
   return (
     <NavLink
       to={to}
@@ -24,9 +29,10 @@ export function ItemMenu({ to, icono: Icono, etiqueta, end, plegado }: Props) {
     >
       {({ isActive }) => (
         <>
-          {isActive && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-lima" />}
+          {isActive && <span aria-hidden="true" className={`absolute inset-y-2 left-0 w-1 rounded-r-full ${acento === 'oro' ? 'bg-oro' : 'bg-lima'}`} />}
           <Icono size={18} aria-hidden="true" />
-          {!plegado && <span>{etiqueta}</span>}
+          {!plegado && <span className="min-w-0 flex-1">{etiqueta}</span>}
+          {!plegado && insignia}
         </>
       )}
     </NavLink>

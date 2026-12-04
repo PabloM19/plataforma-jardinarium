@@ -34,14 +34,43 @@ describe('CampoCantidad', () => {
       await u.clear(campo);
       await u.type(campo, entrada);
     }
-    await u.click(screen.getByRole('button', { name: /Añadir un/ }));
-    await u.click(screen.getByRole('button', { name: /Quitar un/ }));
-    expect(emitidos.length).toBeGreaterThan(5);
+    await u.click(screen.getByRole('button', { name: /Añadir una? / }));
+    await u.click(screen.getByRole('button', { name: /Reducir en una? / }));
+    expect(emitidos.length).toBeGreaterThanOrEqual(3);
     for (const n of emitidos) {
       expect(Number.isInteger(n)).toBe(true);
       expect(n).toBeGreaterThanOrEqual(0);
       expect(n).toBeLessThanOrEqual(3);
     }
+  });
+
+  it('un texto no válido avisa en vez de volver en silencio y no emite nada', async () => {
+    const emitidos: number[] = [];
+    render(<Montar emitidos={emitidos} />);
+    const u = userEvent.setup();
+    await u.type(screen.getByRole('textbox'), 'abc');
+    expect(emitidos).toEqual([]);
+    expect(screen.getByRole('status')).toHaveTextContent(/número entero de cajas/);
+  });
+
+  it('con minimo=1, escribir 0 avisa y deja la cantidad mínima', async () => {
+    const emitidos: number[] = [];
+    function Con() {
+      const [v, setV] = useState(2);
+      return <CampoCantidad producto={producto} valor={v} minimo={1} onChange={(n) => { emitidos.push(n); setV(n); }} />;
+    }
+    render(<Con />);
+    const u = userEvent.setup();
+    await u.clear(screen.getByRole('textbox'));
+    await u.type(screen.getByRole('textbox'), '0');
+    expect(emitidos.at(-1)).toBe(1);
+    expect(screen.getByRole('status')).toHaveTextContent(/mínima es 1/);
+  });
+
+  it('los botones llevan nombre accesible con el formato en singular («Reducir en una caja»)', () => {
+    render(<Montar emitidos={[]} />);
+    expect(screen.getByRole('button', { name: 'Reducir en una caja' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Añadir una caja' })).toBeInTheDocument();
   });
 
   it('al pedir más del disponible queda en el tope y avisa', async () => {
@@ -51,7 +80,7 @@ describe('CampoCantidad', () => {
     expect(screen.getByRole('textbox')).toHaveValue('3');
     expect(screen.getByRole('status')).toHaveTextContent(/Solo caben 3/);
     expect(screen.getByText(/= 72 ud/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Añadir un/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Añadir una? / })).toBeDisabled();
   });
 
   it('con minimo=1 no emite 0 ni al borrar el texto ni al restar', async () => {
@@ -63,10 +92,10 @@ describe('CampoCantidad', () => {
     render(<Con />);
     const u = userEvent.setup();
     await u.clear(screen.getByRole('textbox'));
-    await u.click(screen.getByRole('button', { name: /Quitar un/ }));
+    await u.click(screen.getByRole('button', { name: /Reducir en una? / }));
     expect(emitidos.every((n) => n >= 1)).toBe(true);
-    await u.click(screen.getByRole('button', { name: /Quitar un/ }));
-    expect(screen.getByRole('button', { name: /Quitar un/ })).toBeDisabled();
+    await u.click(screen.getByRole('button', { name: /Reducir en una? / }));
+    expect(screen.getByRole('button', { name: /Reducir en una? / })).toBeDisabled();
   });
 
   it('los avisos de dos campos del mismo artículo tienen ids distintos (tabla y tarjetas comparten DOM)', async () => {

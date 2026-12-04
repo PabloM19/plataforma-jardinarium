@@ -68,11 +68,11 @@ describe('store: persistencia y reinicio', () => {
     s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 2);
     s.getState().enviarSolicitud(null);
     s.getState().anadirAlCarrito('fansa-deroma:DER-1002', 1);
-    expect(s.getState().estado.solicitudes).toHaveLength(5);
+    expect(s.getState().estado.solicitudes).toHaveLength(6);
     s.getState().reiniciar();
     const e = s.getState().estado;
     expect(e.solicitudes).toEqual(estadoInicial(semillaMinima).solicitudes);
-    expect(e.contadorSolicitudes).toBe(4);
+    expect(e.contadorSolicitudes).toBe(5);
     expect(Object.values(e.carritos).every((c) => c.length === 0)).toBe(true);
     expect(e.modo).toBe('libre');
     expect(e.sesion).toBeNull();
@@ -178,7 +178,7 @@ describe('store: recorrido socio ↔ Central', () => {
   it('repetirPedido carga las líneas con el precio vigente y devuelve los avisos', () => {
     const s = preparado();
     s.getState().entrar('usr-berroa');
-    const tramitada = solicitudesDeGarden(s.getState().estado, 'berroa').find((x) => x.estado === 'tramitada')!;
+    const tramitada = solicitudesDeGarden(s.getState().estado, 'berroa').find((x) => x.numero === 'SOL-2026-0002')!;
     const r = s.getState().repetirPedido(tramitada.id);
     const carrito = s.getState().estado.carritos.berroa!;
     const lineas = tramitada.bloques.flatMap((b) => b.lineas);
@@ -200,9 +200,24 @@ describe('store: recorrido socio ↔ Central', () => {
     s.getState().entrar('usr-berroa');
     // COP-3001 está en la tramitada de Berroa (2 formatos); su disponible es 560 ud = 56 cajas de 10.
     s.getState().anadirAlCarrito('coplant:COP-3001', 55);
-    const tramitada = solicitudesDeGarden(s.getState().estado, 'berroa').find((x) => x.estado === 'tramitada')!;
+    const tramitada = solicitudesDeGarden(s.getState().estado, 'berroa').find((x) => x.numero === 'SOL-2026-0002')!;
     const r = s.getState().repetirPedido(tramitada.id);
     expect(s.getState().estado.carritos.berroa!.find((l) => l.productoId === 'coplant:COP-3001')?.formatos).toBe(56);
     expect(r.avisos.some((a) => a.includes('Central confirma al tramitar'))).toBe(true);
+  });
+  it('repetirPedido sobre una línea que ya estaba conserva su precioAlAnadir (no borra «Precio actualizado»)', () => {
+    const s = preparado();
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 1);
+    const sol = s.getState().enviarSolicitud(null);
+    s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 1);
+    // Simula que al añadir la línea el precio era otro (la tarifa ha cambiado después).
+    s.setState((st) => ({
+      estado: { ...st.estado, carritos: { ...st.estado.carritos, berroa: st.estado.carritos.berroa!.map((l) => ({ ...l, precioAlAnadir: 0.5 })) } },
+    }));
+    s.getState().repetirPedido(sol.id);
+    const linea = s.getState().estado.carritos.berroa!.find((l) => l.productoId === 'fansa-deroma:DER-1001')!;
+    expect(linea.formatos).toBe(2);
+    expect(linea.precioAlAnadir).toBe(0.5);
   });
 });
