@@ -1,0 +1,322 @@
+import { create } from 'zustand';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import { cargarSemillaPortal } from '../data/cargar-semilla';
+import { usuarioPorId } from '../data/escenario-demo';
+import type { SemillaPortal } from '../data/esquema-semilla';
+import {
+  anadirAlCarrito,
+  fijarFormatos,
+  quitarDelCarrito,
+  reconocerPrecios,
+} from '../domain/carrito';
+import { productosVigentes, publicarLote as publicarLoteDominio } from '../domain/catalogo';
+import { construirBaseDemo, ESQUEMA_ESTADO, estadoInicialDesdeBase, estadoVacio } from '../domain/estado-inicial';
+import {
+  aceptarSinIncidencia,
+  crearLote,
+  decidirFila,
+  exigirSinLoteEnCurso,
+  iniciarRevision,
+  retirarArchivo,
+  sustituirArchivo,
+  type DatosArchivo,
+} from '../domain/lote-simulado';
+import {
+  ajustarLinea,
+  anadirNota,
+  cambiarEstado,
+  enviarCarrito,
+  repetirPedido,
+} from '../domain/solicitudes';
+import type {
+  BaseCatalogo,
+  DecisionFila,
+  EstadoDemo,
+  EstadoSolicitud,
+  Lote,
+  Producto,
+  Rol,
+  Solicitud,
+} from '../domain/tipos';
+
+export interface StoreDemo {
+  /** Estado mutable y persistido. */
+  estado: EstadoDemo;
+  /** Base derivada de la semilla (NO persistida). null mientras se carga. */
+  base: BaseCatalogo | null;
+  listo: boolean;
+
+  /** Construye la base con la semilla dada y reinicia si el esquema o la semilla no coinciden. */
+  iniciar: (semilla: SemillaPortal) => void;
+  /** Carga la semilla real (chunk aparte) y llama a `iniciar`. */
+  cargarSemilla: () => Promise<void>;
+  reiniciar: () => void;
+
+  entrar: (usuarioId: string) => void;
+  salir: () => void;
+  setModo: (modo: EstadoDemo['modo']) => void;
+  setVistaCarrito: (vista: EstadoDemo['vistaCarrito']) => void;
+
+  // Socio (el garden sale de la sesión)
+  anadirAlCarrito: (productoId: string, formatos: number) => { aviso: string | null };
+  fijarFormatos: (productoId: string, formatos: number) => { aviso: string | null };
+  quitarDelCarrito: (productoId: string) => void;
+  vaciarCarrito: () => void;
+  reconocerPrecios: () => void;
+  enviarSolicitud: (nota: string | null) => Solicitud;
+  repetirPedido: (solicitudId: string) => { avisos: string[] };
+
+  // Central
+  cambiarEstadoSolicitud: (id: string, nuevo: EstadoSolicitud) => void;
+  ajustarLineaSolicitud: (id: string, productoId: string, formatos: number, motivo: string) => void;
+  anadirNotaSolicitud: (id: string, texto: string) => void;
+  crearLote: (p: { proveedorId: string; tipoCarga: Lote['tipoCarga']; fechaDocumento: string | null; archivos: DatosArchivo[] }) => Lote;
+  retirarArchivo: (loteId: string, archivoId: string) => void;
+  sustituirArchivo: (loteId: string, archivoId: string, nuevo: DatosArchivo) => void;
+  iniciarRevision: (loteId: string) => void;
+  decidirFila: (loteId: string, filaId: string, decision: DecisionFila, correccion?: Partial<Producto> | null) => void;
+  aceptarSinIncidencia: (loteId: string) => void;
+  publicarLote: (loteId: string) => void;
+}
+
+export interface OpcionesStore {
+  /** Reloj inyectable (los eventos nuevos usan el real). */
+  reloj?: () => string;
+  esquema?: number;
+  nombre?: string;
+  storage?: Storage;
+}
+
+/**
+ * Fábrica del store (para poder probar el cambio de esquema y el reloj). Las acciones son finas:
+ * leen el estado, llaman a `domain/` y guardan. Solo se persiste `estado`.
+ */
+export function crearStoreDemo(opciones: OpcionesStore = {}) {
+  const reloj = opciones.reloj ?? (() => new Date().toISOString());
+  const esquema = opciones.esquema ?? ESQUEMA_ESTADO;
+
+  return create<StoreDemo>()(
+    persist(
+      (set, get) => {
+        const baseOError = () => {
+          const b = get().base;
+          if (!b) throw new Error('La semilla todavía no está cargada');
+          return b;
+        };
+        const productos = () => productosVigentes(baseOError(), get().estado.overrides);
+        const muta = (f: (e: EstadoDemo) => EstadoDemo) => set((s) => ({ estado: f(s.estado) }));
+        const usuario = () => {
+          const id = get().estado.sesion?.usuarioId;
+          const u = id ? usuarioPorId(id) : undefined;
+          if (!u) throw new Error('No hay sesión iniciada');
+          return u;
+        };
+        const socio = () => {
+          const u = usuario();
+          if (u.rol !== 'socio' || !u.gardenId) throw new Error('Acción solo para socios');
+          return { u, gardenId: u.gardenId };
+        };
+        const central = () => {
+          const u = usuario();
+          if (u.rol !== ('central' satisfies Rol)) throw new Error('Acción solo para Central');
+          return u;
+        };
+        const cambiarSolicitud = (id: string, f: (s: Solicitud) => Solicitud) =>
+          muta((e) => {
+            if (!e.solicitudes.some((s) => s.id === id)) throw new Error('Solicitud no encontrada');
+            return { ...e, solicitudes: e.solicitudes.map((s) => (s.id === id ? f(s) : s)) };
+          });
+        const cambiarLote = (id: string, f: (l: Lote) => Lote) =>
+          muta((e) => {
+            if (!e.lotes.some((l) => l.id === id)) throw new Error('Lote no encontrado');
+            return { ...e, lotes: e.lotes.map((l) => (l.id === id ? f(l) : l)) };
+          });
+        const carritoActual = (e: EstadoDemo, gardenId: string) => e.carritos[gardenId] ?? [];
+        const producto = (id: string) => {
+          const p = productos()[id];
+          if (!p || !p.publicado) throw new Error('Producto no disponible en el catálogo');
+          return p;
+        };
+
+        return {
+          estado: estadoVacio(esquema),
+          base: null,
+          listo: false,
+
+          iniciar: (semilla) => {
+            const base = construirBaseDemo(semilla);
+            const actual = get().estado;
+            const valido = actual.esquemaVersion === esquema && actual.semillaHash === base.semillaHash;
+            set({
+              base,
+              listo: true,
+              estado: valido ? actual : { ...estadoInicialDesdeBase(base, actual.modo), esquemaVersion: esquema },
+            });
+          },
+          cargarSemilla: async () => {
+            get().iniciar(await cargarSemillaPortal());
+          },
+          reiniciar: () => {
+            const { base, estado } = get();
+            if (!base) {
+              set({ estado: estadoVacio(esquema, estado.modo) });
+              return;
+            }
+            // Se reconstruye desde la base ya calculada: conserva el modo y cierra la sesión.
+            set({ estado: { ...estadoInicialDesdeBase(base, estado.modo), esquemaVersion: esquema } });
+          },
+
+          entrar: (usuarioId) => {
+            if (!usuarioPorId(usuarioId)) throw new Error('Usuario desconocido');
+            muta((e) => ({ ...e, sesion: { usuarioId } }));
+          },
+          salir: () => muta((e) => ({ ...e, sesion: null })),
+          setModo: (modo) => muta((e) => ({ ...e, modo })),
+          setVistaCarrito: (vistaCarrito) => muta((e) => ({ ...e, vistaCarrito })),
+
+          anadirAlCarrito: (productoId, formatos) => {
+            const { gardenId } = socio();
+            let aviso: string | null = null;
+            muta((e) => {
+              const r = anadirAlCarrito(carritoActual(e, gardenId), producto(productoId), formatos);
+              aviso = r.aviso;
+              return { ...e, carritos: { ...e.carritos, [gardenId]: r.carrito } };
+            });
+            return { aviso };
+          },
+          fijarFormatos: (productoId, formatos) => {
+            const { gardenId } = socio();
+            let aviso: string | null = null;
+            muta((e) => {
+              const r = fijarFormatos(carritoActual(e, gardenId), producto(productoId), formatos);
+              aviso = r.aviso;
+              return { ...e, carritos: { ...e.carritos, [gardenId]: r.carrito } };
+            });
+            return { aviso };
+          },
+          quitarDelCarrito: (productoId) => {
+            const { gardenId } = socio();
+            muta((e) => ({ ...e, carritos: { ...e.carritos, [gardenId]: quitarDelCarrito(carritoActual(e, gardenId), productoId) } }));
+          },
+          vaciarCarrito: () => {
+            const { gardenId } = socio();
+            muta((e) => ({ ...e, carritos: { ...e.carritos, [gardenId]: [] } }));
+          },
+          reconocerPrecios: () => {
+            const { gardenId } = socio();
+            const ps = productos();
+            muta((e) => ({ ...e, carritos: { ...e.carritos, [gardenId]: reconocerPrecios(carritoActual(e, gardenId), ps) } }));
+          },
+          enviarSolicitud: (nota) => {
+            const { u, gardenId } = socio();
+            const b = baseOError();
+            const r = enviarCarrito(get().estado, {
+              productos: productos(),
+              proveedores: b.proveedores,
+              gardenId,
+              nota,
+              el: reloj(),
+              por: u.nombre,
+            });
+            set({ estado: r.estado });
+            return r.solicitud;
+          },
+          repetirPedido: (solicitudId) => {
+            const { gardenId } = socio();
+            const s = get().estado.solicitudes.find((x) => x.id === solicitudId && x.gardenId === gardenId);
+            if (!s) throw new Error('Solicitud no encontrada');
+            const r = repetirPedido(s, productos());
+            const avisos = [...r.avisos];
+            muta((e) => {
+              let carrito = carritoActual(e, gardenId);
+              for (const l of r.lineas) {
+                const p = producto(l.productoId);
+                const res = anadirAlCarrito(carrito, p, l.formatos);
+                if (res.aviso) avisos.push(`«${p.nombre}»: ${res.aviso}`);
+                carrito = res.carrito.map((x) => (x.productoId === l.productoId ? { ...x, precioAlAnadir: l.precioAlAnadir } : x));
+              }
+              return { ...e, carritos: { ...e.carritos, [gardenId]: carrito } };
+            });
+            return { avisos };
+          },
+
+          cambiarEstadoSolicitud: (id, nuevo) => {
+            const u = central();
+            const el = reloj();
+            cambiarSolicitud(id, (s) => cambiarEstado(s, nuevo, el, u.nombre));
+          },
+          ajustarLineaSolicitud: (id, productoId, formatos, motivo) => {
+            const u = central();
+            const el = reloj();
+            const ps = productos();
+            cambiarSolicitud(id, (s) => ajustarLinea(s, ps, { productoId, formatos, motivo, el, por: u.nombre }));
+          },
+          anadirNotaSolicitud: (id, texto) => {
+            const u = usuario();
+            const el = reloj();
+            cambiarSolicitud(id, (s) => {
+              if (u.rol === 'socio' && s.gardenId !== u.gardenId) throw new Error('Solicitud no encontrada');
+              return anadirNota(s, texto, el, u.nombre);
+            });
+          },
+          crearLote: (p) => {
+            const u = central();
+            const el = reloj();
+            const e = get().estado;
+            if (!e.catalogos[p.proveedorId]) throw new Error('El proveedor no tiene catálogo vigente');
+            exigirSinLoteEnCurso(e.lotes, p.proveedorId);
+            const lote = crearLote({ ...p, id: `lote-${e.lotes.length + 1}`, el, por: u.nombre });
+            muta((x) => ({ ...x, lotes: [...x.lotes, lote] }));
+            return lote;
+          },
+          retirarArchivo: (loteId, archivoId) => {
+            central();
+            cambiarLote(loteId, (l) => retirarArchivo(l, archivoId));
+          },
+          sustituirArchivo: (loteId, archivoId, nuevo) => {
+            central();
+            const el = reloj();
+            cambiarLote(loteId, (l) => sustituirArchivo(l, archivoId, nuevo, el));
+          },
+          iniciarRevision: (loteId) => {
+            central();
+            const b = baseOError();
+            const ps = productos();
+            const el = reloj();
+            cambiarLote(loteId, (l) => iniciarRevision(l, ps, b.proveedores[l.proveedorId]?.vertical ?? 'brico', el));
+          },
+          decidirFila: (loteId, filaId, decision, correccion = null) => {
+            central();
+            const ps = productos();
+            cambiarLote(loteId, (l) => decidirFila(l, filaId, decision, correccion, ps));
+          },
+          aceptarSinIncidencia: (loteId) => {
+            central();
+            cambiarLote(loteId, aceptarSinIncidencia);
+          },
+          publicarLote: (loteId) => {
+            const u = central();
+            const ps = productos();
+            const el = reloj();
+            muta((e) => publicarLoteDominio(e, ps, loteId, u.nombre, el));
+          },
+        };
+      },
+      {
+        name: opciones.nombre ?? 'jardinarium-demo',
+        version: esquema,
+        storage: createJSONStorage(() => opciones.storage ?? localStorage),
+        partialize: (s) => ({ estado: s.estado }),
+        // Cualquier cambio de esquema reinicia: el estado vacío se reconstruye en `iniciar`.
+        migrate: () => ({ estado: estadoVacio(esquema) }),
+      },
+    ),
+  );
+}
+
+export const useDemo = crearStoreDemo();
+
+/** Productos vigentes (semilla + overrides), memoizados. Vacío mientras no hay semilla. */
+export function selectProductos(s: StoreDemo): Record<string, Producto> {
+  return s.base ? productosVigentes(s.base, s.estado.overrides) : {};
+}

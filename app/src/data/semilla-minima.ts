@@ -2,9 +2,9 @@ import type { SemillaPortal } from './esquema-semilla';
 
 /**
  * FIXTURE de pruebas y de arranque sin Fase 1: no es la extracción real del portal.
- * Tipado con `satisfies`, así que cualquier desvío del contrato rompe `tsc`.
+ * Tipado con la anotación `SemillaPortal`, así que cualquier desvío del contrato rompe `tsc`.
  */
-export const semillaMinima = {
+export const semillaMinima: SemillaPortal = {
   "esquema": 1,
   "fuente": "centrojardineria.eu",
   "extraidoEl": "2026-12-04",
@@ -729,4 +729,4 @@ export const semillaMinima = {
       "outlet": false
     }
   ]
-} satisfies SemillaPortal;
+};

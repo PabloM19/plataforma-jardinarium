@@ -518,7 +518,7 @@ Calendario orientativo:
   - unas 105 descripciones de Fiskars tienen la cabecera partida en dos líneas (la cabecera suele repetir el nombre);
   - algunas claves de atributo de Fiskars son frases de marketing.
 
-### Fase 2 — Dominio y store (lógica pura con tests)  [ ]
+### Fase 2 — Dominio y store (lógica pura con tests)  [x]
 - Tareas:
   - Implementar `domain/` completo según «Reglas de dominio»: tipos, dinero, fechas, cantidades, carrito, solicitudes, catálogo/publicación, lote simulado, búsqueda, selectores y estado inicial.
   - `escenario-demo.ts` con los gardens, usuarios, histórico y proveedor del guion.
@@ -542,6 +542,21 @@ Calendario orientativo:
   - `contadoresCentral(estadoInicial())` coincide con un recuento hecho a mano a partir del escenario.
   - Store: persistir, cambiar `ESQUEMA_ESTADO` y rehidratar devuelve el estado inicial. `reiniciar()` restaura las solicitudes del escenario.
 - Revisiones: revisor.
+
+- **Cerrada el 04/12** (revisor opus PASA en la vuelta 2; aceptación PASA; 141 tests). Desviaciones:
+  - `EstadoDemo` no guarda `productos`: guarda `overrides` (precio, alta, badges) y los productos vigentes se derivan de la semilla más los overrides, memoizados;
+  - no hay respaldo a `semilla-minima` en la app: el store carga siempre la real con `cargarSemilla()`; la mínima solo la usan los tests (`domain/fixtures.ts`);
+  - `semillaHash` se comprueba en `iniciar()` e incluye el escenario (`condicionesDemo`, `solicitudesHistoricas`);
+  - el escenario tiene 4 solicitudes históricas (SOL-2026-0001 a 0004) con líneas reales elegidas de forma determinista;
+  - las condiciones de demo (mínimo y porte) viven en `escenario-demo.ts` y la UI debe rotularlas como «condiciones de demo»;
+  - `reiniciar()` cierra la sesión (la Fase 5 lleva a `/acceso` con el selector de rol);
+  - EAN: solo en la semilla mínima; la real no lo trae;
+  - la búsqueda normaliza `y→i` además de las tildes;
+  - firmas ampliadas: `crearSolicitud` con objeto de parámetros, `enviarCarrito`, `generarFilas(…, vertical)`, `decidirFila(…, productos)`, `porteEfectivo` con `gratisDesde`, `Lote.tipoCarga`/`fechaDocumento`;
+  - un solo lote en curso por proveedor; las filas «cambio» solo corrigen precio y pvp;
+  - la sesión sigue en `layout/sesion-temporal.ts` hasta la Fase 5.
+
+  Pendiente para la Fase 6: `descartarLote` (un lote vacío bloquea al proveedor hasta reiniciar), unicidad de referencia/EAN entre filas del mismo lote y `pvp ≥ precioNeto` en las correcciones. Para la Fase 7: aviso con el nombre del formato («35 cajas» en vez de «35 formatos»).
 
 ### Fase 3 — Socio: descubrir y añadir al pedido  [ ]
 - Tareas:
