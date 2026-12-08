@@ -4,6 +4,13 @@ import { baseMinima, estadoMinimo, prod } from './fixtures';
 import {
   ajustarLinea,
   anadirNota,
+  bloqueSinMercancia,
+  dejariaBloqueSinMercancia,
+  estadoPorte,
+  lineaNoServida,
+  pedidoMinimoAplicable,
+  porteBloque,
+  portesPendientesSolicitud,
   cambiarEstado,
   crearSolicitud,
   enviarCarrito,
@@ -17,6 +24,7 @@ import {
   transicionesPosibles,
 } from './solicitudes';
 import type { Solicitud } from './tipos';
+
 
 const base = baseMinima();
 const P = (id: string) => prod(id, base);
@@ -173,5 +181,88 @@ describe('resumen de solicitud', () => {
     expect(faltaParaMinimoBloque(b)).toBe(Math.max(0, (b.pedidoMinimo ?? 0) - subtotalBloque(b)));
     expect(faltaParaMinimoBloque({ ...b, pedidoMinimo: null })).toBe(0);
     expect(faltaParaMinimoBloque({ ...b, pedidoMinimo: 1 })).toBe(0);
+  });
+});
+
+describe('un proveedor sin mercancía servida no aporta porte', () => {
+  const EL2 = '2026-12-06T10:00:00.000Z';
+  const FANSA = 'fansa-deroma:DER-1001'; // porte conocido
+  const FIS = 'fiskars-gerber:FIS-2001'; // porte pendiente
+
+  function mixta(): Solicitud {
+    const carrito = anadirAlCarrito(anadirAlCarrito([], P(FANSA), 1).carrito, P(FIS), 1).carrito;
+    const s = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'Marta', contador: 0 });
+    return cambiarEstado(s, 'en_revision', EL, 'Laia');
+  }
+  const a0 = (s: Solicitud, id: string) => ajustarLinea(s, base.productos, { productoId: id, formatos: 0, motivo: 'Sin existencias', el: EL2, por: 'Laia' });
+
+  it('la línea congela el tipo de formato', () => {
+    expect(mixta().bloques[0]!.lineas[0]!.formatoTipo).toBe(P(FANSA).formato.tipo);
+  });
+
+  it('(1) proveedor de porte conocido a 0: no aplica, no suma porte ni pide mínimo', () => {
+    const antes = mixta();
+    expect(estadoPorte(antes.bloques[0]!)).toBe('importe');
+    const s = a0(antes, FANSA);
+    const b = s.bloques.find((x) => x.proveedorId === 'fansa-deroma')!;
+    expect(bloqueSinMercancia(b)).toBe(true);
+    expect(estadoPorte(b)).toBe('no_aplica');
+    expect(porteBloque(b)).toBe(0);
+    expect(pedidoMinimoAplicable(s, b)).toBeNull();
+    expect(faltaParaMinimoBloque(b)).toBe(0);
+    expect(lineaNoServida(b.lineas[0]!)).toBe(true);
+    // La línea y su motivo siguen ahí.
+    expect(b.lineas[0]!.ajuste?.motivo).toBe('Sin existencias');
+  });
+
+  it('(2) proveedor de porte pendiente a 0: deja de contar como pendiente', () => {
+    const antes = mixta();
+    expect(portesPendientesSolicitud(antes)).toBe(1);
+    const s = a0(antes, FIS);
+    expect(estadoPorte(s.bloques.find((x) => x.proveedorId === 'fiskars-gerber')!)).toBe('no_aplica');
+    expect(portesPendientesSolicitud(s)).toBe(0);
+    expect(resumenSolicitud(s).portesPendientes).toBe(0);
+  });
+
+  it('resumen: con el de porte conocido a 0 y el pendiente servido, portes 0 y 1 pendiente', () => {
+    const s = a0(mixta(), FANSA);
+    const r = resumenSolicitud(s);
+    expect(r.portes).toBe(0);
+    expect(r.portesPendientes).toBe(1);
+    expect(r.total).toBe(r.mercancia);
+    expect(r.total).toBe(totalSolicitud(s));
+  });
+
+  it('(3) bloque de dos líneas con una a 0: el porte se mantiene', () => {
+    const carrito = anadirAlCarrito(anadirAlCarrito([], P(FANSA), 1).carrito, P('fansa-deroma:DER-1002'), 1).carrito;
+    const s0 = cambiarEstado(
+      crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'M', contador: 0 }),
+      'en_revision',
+      EL,
+      'L',
+    );
+    expect(dejariaBloqueSinMercancia(s0, FANSA)).toBe(false);
+    const s = a0(s0, FANSA);
+    const b = s.bloques[0]!;
+    expect(bloqueSinMercancia(b)).toBe(false);
+    expect(estadoPorte(b)).toBe('importe');
+    expect(porteBloque(b)).toBe(4500);
+    expect(dejariaBloqueSinMercancia(s, 'fansa-deroma:DER-1002')).toBe(true);
+  });
+
+  it('gratisDesde: al bajar del umbral el porte reaparece', () => {
+    const s = mixta();
+    const b0 = s.bloques[0]!;
+    const sub = subtotalBloque(b0);
+    const gratis = { ...b0, porte: { tipo: 'conocido' as const, importe: 4500, gratisDesde: sub } };
+    expect(estadoPorte(gratis)).toBe('gratis');
+    expect(porteBloque(gratis)).toBe(0);
+    const menos = { ...gratis, porte: { ...gratis.porte, gratisDesde: sub + 1 } };
+    expect(estadoPorte(menos)).toBe('importe');
+    expect(porteBloque(menos)).toBe(4500);
+  });
+
+  it('dejariaBloqueSinMercancia no avisa de una línea ajena', () => {
+    expect(dejariaBloqueSinMercancia(mixta(), 'otro:x')).toBe(false);
   });
 });

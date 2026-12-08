@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { formatEuros, totalLinea } from '../domain/dinero';
 import { formatNumero } from '../domain/fechas';
 import { nombreFormato, textoDisponible } from '../domain/cantidades';
-import type { LineaSolicitud, Producto } from '../domain/tipos';
+import { dejariaBloqueSinMercancia } from '../domain/solicitudes';
+import type { LineaSolicitud, Producto, Solicitud } from '../domain/tipos';
 import { Aviso } from './Aviso';
 import { Boton } from './Boton';
 import { CampoCantidad } from './CampoCantidad';
@@ -10,6 +11,8 @@ import { Modal } from './Modal';
 
 interface Props {
   linea: LineaSolicitud;
+  /** Solicitud a la que pertenece la línea (para avisar si el ajuste deja al proveedor sin mercancía). */
+  solicitud: Pick<Solicitud, 'bloques'>;
   /** Artículo vigente (para el tope de disponible y los múltiplos). */
   producto: Producto | undefined;
   /** Debe lanzar un Error con el motivo si el dominio rechaza el ajuste. */
@@ -18,13 +21,15 @@ interface Props {
 }
 
 /** Ajuste de una línea por Central: cantidad en formatos enteros (con el tope de disponible) y motivo obligatorio. */
-export function AjusteLineaModal({ linea, producto, onGuardar, onCerrar }: Props) {
+export function AjusteLineaModal({ linea, solicitud, producto, onGuardar, onCerrar }: Props) {
   const [formatos, setFormatos] = useState(linea.formatosActuales);
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [confirmaCero, setConfirmaCero] = useState(false);
   const sinCambio = formatos === linea.formatosActuales;
   const nombre = producto ? nombreFormato(producto) : 'formatos';
+  const bloque = solicitud.bloques.find((b) => b.lineas.some((l) => l.productoId === linea.productoId));
+  const sinMercancia = formatos === 0 && dejariaBloqueSinMercancia(solicitud, linea.productoId);
 
   const guardar = () => {
     if (sinCambio) return setError('Cambia la cantidad para poder guardar el ajuste.');
@@ -107,6 +112,11 @@ export function AjusteLineaModal({ linea, producto, onGuardar, onCerrar }: Props
         {confirmaCero && formatos === 0 && (
           <Aviso tono="aviso">
             <span data-testid="confirmar-cero">Vas a dejar esta línea en 0 {nombre}: Central no la servirá y el socio verá el motivo. Pulsa «Sí, dejar en 0» para confirmarlo.</span>
+            {sinMercancia && bloque && (
+              <span className="mt-1 block" data-testid="confirmar-sin-mercancia">
+                {bloque.proveedorNombre} se queda sin mercancía servida: su porte y su pedido mínimo dejan de contar.
+              </span>
+            )}
           </Aviso>
         )}
         {error && <Aviso tono="error">{error}</Aviso>}

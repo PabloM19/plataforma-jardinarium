@@ -162,7 +162,7 @@ Calendario orientativo:
 - Desviaciones (implementación): `useCantidades` expone también `olvidar`; en cuadrícula y búsqueda la tarjeta no guarda su cantidad inicial (si vuelve a 1 se borra la entrada), para que solo cuente como «seleccionada» en la tabla la que se ha tocado. Tras añadir, la tarjeta y la ficha vuelven a `cantidadInicial(p)` (1), no a 0. Las cifras de `auditoria-cifras.test.ts` de esta fase son las de la Fase 1 y el artículo agotado; las de las Fases 2 y 7 se añaden en su fase. «Añadir al pedido» sigue como rótulo solo cuando `hecho` es «Añadido al pedido».
 - Desviaciones (segunda vuelta, hallazgos de revisión): (1) el tope descuenta lo que ya hay en el pedido: `restoAnadible(p, enPedido)` y `motivoSinCantidad` en `domain/cantidades.ts`; `cantidadInicial`, `puedeAnadir` y `textoAnadir` reciben `enPedido`. Con el resto a 0 el botón dice «Ya tienes el máximo en tu pedido» (y «Sin disponible» si el artículo no tiene disponible). (2) `anadirAlCarrito` devuelve `anadidos` (lo que entró de verdad), el store también; «Añadido al pedido» solo sale si `anadidos > 0` y, si entró menos de lo pedido, el aviso lo dice (`avisoRecorte`). (3) `CampoCantidad` recibe `enPedido`: su tope es el resto y, con resto 0, el campo y los botones quedan deshabilitados con el motivo a la vista; vale igual en ficha, cuadrícula, búsqueda y tabla (la casilla de la fila también). (4) Ficha por debajo de 1.024 px: la columna de compra va antes que la foto (`max-lg:order-first`) y el bloque formato/disponible pasa a dos columnas, así el botón queda en la primera pantalla a 390 px (antes, bajo el pliegue); decisión de diseño revertible con quitar esa clase. (5) Tests de ficha en `ui/anadir.test.tsx`.
 
-### Fase 2 — Un proveedor sin mercancía servida no aporta porte  [ ]
+### Fase 2 — Un proveedor sin mercancía servida no aporta porte  [x]
 - Objetivo: que un bloque con todas sus líneas a 0 deje de sumar porte y condiciones, sin perder la línea anulada ni su motivo.
 - Tareas de dominio:
   - `domain/tipos.ts:55-69`: añadir `LineaSolicitud.formatoTipo`. `domain/solicitudes.ts:83-101` lo congela al crear. `domain/cantidades.ts:80`: `nombreFormato` delega en un `nombreFormatoTipo(tipo, n)` reutilizable. `ESQUEMA_ESTADO` 1 → 2.
@@ -187,6 +187,7 @@ Calendario orientativo:
   - A 390 px, `/central/solicitudes/:id` y `/socio/solicitudes/:id` no desbordan.
 - Interfaz: sí. Entradas externas: no.
 - Revisiones: revisor + qa-visual.
+- Desviaciones (implementación): (1) arrastres de la Fase 1 cerrados antes de empezar: `ajustarCantidadCampo` y `campoBloqueado` en `domain/cantidades.ts` (el recorte con `enPedido` y su texto salen del componente); `CampoCantidad` ya no bloquea nunca la reducción de una cantidad existente (el «–» solo se desactiva en el mínimo, el «+» en el tope, y el campo solo si no hay nada que reducir ni que añadir); `anadidos` con `Math.max(0, …)`; «N líneas añadidas» de `CatalogoProveedor` cuenta solo las líneas en las que entró algo. (2) `AjusteLineaModal` recibe `solicitud` (para `dejariaBloqueSinMercancia` y el nombre del proveedor). (3) `BloqueProveedor`/`CondicionesBloque` reciben `estadoPorte` opcional (las pantallas del carrito no lo pasan: no tienen bloques sin mercancía). (4) `FilaLinea` recibe `formatoTipo`; `textoLineaNoServida` y `nombreFormatoTipo` viven en `cantidades.ts`; `lineaNoServida(l)` en `solicitudes.ts`. (5) `faltaParaMinimoBloque` también da 0 sin mercancía. (6) `ESQUEMA_ESTADO` 1 → 2. (7) El «93,00 € → 48,00 €» de la auditoría no se puede reproducir en un test (el 93 era el resultado de la regla antigua): `auditoria-cifras.test.ts` fija solo el 48,00 € nuevo. (8) `totalEsperado` (`e2e/ayudas.ts` y su duplicado en `socio-pedido.spec.ts`) no suma porte si el proveedor no tiene ninguna línea con formatos > 0.
 
 ### Fase 3 — Porte pendiente: confirmar, tramitar con resumen e importe parcial  [ ]
 - Objetivo: que Central pueda confirmar un porte y que, si tramita sin hacerlo, ambos lados lean «Tramitada · porte de {proveedor} pendiente» e «Importe parcial sin IVA».
@@ -445,6 +446,7 @@ Calendario orientativo:
 (Lo rellena cada fase; lo consume la Fase 12.)
 
 - Fase 1: el botón «Añadir al pedido» (guía, paso 6 y líneas 112 y 114) pasa a rotularse «Añadir 1 caja · <importe>» (formato y cantidad variables); el campo de cantidad arranca en 1, no en 0. Tras añadir, el botón muestra «Añadido al pedido» un instante.
+- Fase 2: el ajuste de una línea (guía, líneas 72 y 93) gana dos efectos: dejar una línea a 0 pide una segunda confirmación y, si el proveedor se queda sin mercancía, lo dice (su porte y su pedido mínimo dejan de contar). La línea se rotula «Línea no servida · 1 → 0 cajas» con la insignia «No servida» y el bloque del proveedor dice «Sin mercancía servida».
 
 ## Preguntas abiertas
 

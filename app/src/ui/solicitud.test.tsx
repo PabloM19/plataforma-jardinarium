@@ -34,12 +34,34 @@ describe('componentes de pedido y solicitud', () => {
   it('FilaLinea tacha la cantidad solicitada y enseña el motivo cuando Central ajusta', () => {
     render(
       <MemoryRouter>
-        <FilaLinea productoId="x" nombre="Maceta" referencia="R1" imagen={null} formatoEtiqueta="Caja 24 ud" unidadesPorFormato={24} precioNetoUnidad={1.5} formatos={2} formatosSolicitados={3} motivoAjuste="Sin stock" total={7200} />
+        <FilaLinea productoId="x" nombre="Maceta" referencia="R1" imagen={null} formatoEtiqueta="Caja 24 ud" formatoTipo="caja" unidadesPorFormato={24} precioNetoUnidad={1.5} formatos={2} formatosSolicitados={3} motivoAjuste="Sin stock" total={7200} />
       </MemoryRouter>,
     );
     expect(screen.getByLabelText('Solicitado: 3').tagName).toBe('S');
     expect(screen.getByText(/Sin stock/)).toBeInTheDocument();
     expect(screen.getByText(formatEuros(7200))).toBeInTheDocument();
+  });
+
+  it('FilaLinea con la línea a 0 dice «Línea no servida · 3 → 0 cajas» y enseña el motivo', () => {
+    render(
+      <MemoryRouter>
+        <FilaLinea productoId="x" nombre="Maceta" referencia="R1" imagen={null} formatoEtiqueta="Caja 24 ud" formatoTipo="caja" unidadesPorFormato={24} precioNetoUnidad={1.5} formatos={0} formatosSolicitados={3} motivoAjuste="Sin stock" total={0} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByTestId('linea-no-servida')).toHaveTextContent('Línea no servida · 3 → 0 cajas');
+    expect(screen.getByText(/Sin stock/)).toBeInTheDocument();
+  });
+
+  it('BloqueProveedor sin mercancía servida explica que no suma porte ni mínimo', () => {
+    render(
+      <MemoryRouter>
+        <BloqueProveedor proveedorId="p" proveedorNombre="Proveedor" subtotal={0} pedidoMinimo={null} faltaParaMinimo={0} porte={{ tipo: 'pendiente' }} porteAplicado={0} estadoPorte="no_aplica">
+          <p>líneas</p>
+        </BloqueProveedor>
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Sin mercancía servida: este proveedor no suma porte ni pedido mínimo a la solicitud.')).toBeInTheDocument();
+    expect(screen.queryByText(/Porte pendiente/)).toBeNull();
   });
 
   it('LineaTiempo pinta un elemento por evento, en orden', () => {

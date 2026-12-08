@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { formatEuros } from '../src/domain/dinero';
-import { accederConCorreo, anadirAlPedido, articuloConDisponible, enviarPedido, entrarComo, totalEsperado } from './ayudas';
+import { accederConCorreo, anadirAlPedido, articuloConDisponible, enviarPedido, entrarComo, proveedores, publicados, totalEsperado } from './ayudas';
 
 const articulo = articuloConDisponible('fansa-deroma', 3);
 
@@ -239,4 +239,55 @@ test.describe('a 390 px', () => {
       await expect(page.getByRole('button', { name: 'Reiniciar demo' })).toBeVisible();
     });
   }
+});
+
+test('Central deja un proveedor a 0: no suma porte, el total cuadra en ambos lados y el motivo queda en la línea de tiempo', async ({ page }) => {
+  const bol = publicados.find((a) => a.id === 'fansa-deroma:013870')!;
+  const acer = publicados.find((a) => a.proveedorId === 'coplant' && a.nombre === 'Acer campestre 10L 150/175')!;
+  await entrarComo(page, 'berroa');
+  await anadirAlPedido(page, bol.id, 1);
+  await anadirAlPedido(page, acer.id, 2);
+  const { numero, id } = await enviarPedido(page);
+
+  await entrarComo(page, 'central');
+  await page.goto('/central/solicitudes');
+  await page.getByTestId('solicitud-central').filter({ hasText: numero }).getByRole('link').click();
+  await page.getByRole('button', { name: 'Pasar a En revisión' }).click();
+  await page.getByRole('button', { name: `Ajustar ${bol.nombre}` }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Ajustar línea' });
+  await dialogo.getByRole('textbox', { name: /Cantidad de/ }).fill('0');
+  await dialogo.getByLabel(/Motivo del ajuste/).fill('Sin existencias en el almacén');
+  await dialogo.getByRole('button', { name: 'Guardar ajuste' }).click();
+  await expect(dialogo.getByTestId('confirmar-sin-mercancia')).toContainText(`${proveedores[bol.proveedorId]!.nombre} se queda sin mercancía servida`);
+  await dialogo.getByRole('button', { name: 'Sí, dejar en 0' }).click();
+  await expect(dialogo).toHaveCount(0);
+
+  const esperado = totalEsperado([{ id: bol.id, formatos: 0 }, { id: acer.id, formatos: 2 }]).total;
+  await expect(page.getByTestId('total-importes')).toHaveText(formatEuros(esperado));
+  const bloqueFansa = page.getByTestId('bloque-proveedor').filter({ hasText: bol.nombre });
+  await expect(bloqueFansa).toContainText('Sin mercancía servida');
+  await expect(bloqueFansa).toContainText('Línea no servida · 1 → 0 cajas');
+  await expect(bloqueFansa).toContainText('Sin existencias en el almacén');
+  await expect(bloqueFansa).toContainText('No servida');
+  await expect(page.getByTestId('evento').filter({ hasText: 'Sin existencias en el almacén' })).toHaveCount(1);
+
+  await entrarComo(page, 'berroa');
+  await page.goto(`/socio/solicitudes/${id}`);
+  await expect(page.getByTestId('total-importes')).toHaveText(formatEuros(esperado));
+  const bloqueSocio = page.getByTestId('bloque-proveedor').filter({ hasText: bol.nombre });
+  await expect(bloqueSocio).toContainText('Línea no servida · 1 → 0 cajas');
+  await expect(bloqueSocio).toContainText('Sin existencias en el almacén');
+  await expect(page.getByTestId('evento').filter({ hasText: 'Sin existencias en el almacén' })).toHaveCount(1);
+
+  // A 390 px el detalle del socio y el de Central no desbordan con la línea no servida.
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const ruta of [`/socio/solicitudes/${id}`]) {
+    await page.goto(ruta);
+    await expect(page.getByTestId('bloque-proveedor').first()).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  }
+  await entrarComo(page, 'central');
+  await page.goto(`/central/solicitudes/${id}`);
+  await expect(page.getByTestId('bloque-proveedor').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

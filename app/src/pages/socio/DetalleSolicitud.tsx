@@ -5,7 +5,9 @@ import { formatEuros } from '../../domain/dinero';
 import { formatFecha, formatFechaHora } from '../../domain/fechas';
 import { solicitudDeGarden, ultimaNota } from '../../domain/selectores';
 import {
+  estadoPorte,
   faltaParaMinimoBloque,
+  lineaNoServida,
   pedidoMinimoAplicable,
   lineasAjustadas,
   porteBloque,
@@ -160,6 +162,7 @@ export function DetalleSolicitud() {
               faltaParaMinimo={faltaParaMinimoBloque(b)}
               porte={b.porte}
               porteAplicado={porteBloque(b)}
+              estadoPorte={estadoPorte(b)}
               enviada
             >
               <ul className="divide-y divide-borde">
@@ -172,12 +175,13 @@ export function DetalleSolicitud() {
                     imagen={l.imagen}
                     formatoEtiqueta={l.formatoEtiqueta}
                     unidadesPorFormato={l.unidadesPorFormato}
+                    formatoTipo={l.formatoTipo}
                     precioNetoUnidad={l.precioNetoUnidad}
                     formatos={l.formatosActuales}
                     formatosSolicitados={l.formatosSolicitados}
                     motivoAjuste={l.ajuste?.motivo}
                     total={totalLineaSolicitud(l)}
-                    extra={l.ajuste ? <Badge tono="aviso">Ajustada</Badge> : undefined}
+                    extra={l.ajuste ? <Badge tono="aviso">{lineaNoServida(l) ? 'No servida' : 'Ajustada'}</Badge> : undefined}
                   />
                 ))}
               </ul>

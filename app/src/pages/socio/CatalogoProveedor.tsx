@@ -86,11 +86,13 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
   const importe = importeSeleccion(cantidades, productos);
   const anadirSeleccion = () => {
     const avisos: string[] = [];
+    let lineas = 0;
     for (const [id, n] of seleccion) {
       const r = anadir(id, n);
+      if (r.anadidos > 0) lineas += 1;
       if (r.aviso) avisos.push(`«${productos[id]?.nombre}»: ${r.aviso}`);
     }
-    setMensaje({ ok: `${seleccion.length} ${seleccion.length === 1 ? 'línea añadida' : 'líneas añadidas'} al pedido`, avisos });
+    setMensaje({ ok: lineas > 0 ? `${lineas} ${lineas === 1 ? 'línea añadida' : 'líneas añadidas'} al pedido` : 'No se ha añadido ninguna línea al pedido', avisos });
     vaciar();
   };
 

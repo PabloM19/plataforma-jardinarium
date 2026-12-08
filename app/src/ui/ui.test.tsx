@@ -74,9 +74,10 @@ describe('AjusteLineaModal: ajustar a 0 pide confirmación', () => {
     const { default: userEvent } = await import('@testing-library/user-event');
     const { AjusteLineaModal } = await import('./AjusteLineaModal');
     const { estadoMinimo, prod } = await import('../domain/fixtures');
-    const linea = estadoMinimo().solicitudes[0]!.bloques[0]!.lineas[0]!;
+    const solicitud = estadoMinimo().solicitudes[0]!;
+    const linea = solicitud.bloques[0]!.lineas[0]!;
     const onGuardar = vi.fn();
-    render(<AjusteLineaModal linea={linea} producto={prod(linea.productoId)} onGuardar={onGuardar} onCerrar={() => {}} />);
+    render(<AjusteLineaModal linea={linea} solicitud={solicitud} producto={prod(linea.productoId)} onGuardar={onGuardar} onCerrar={() => {}} />);
     const u = userEvent.setup();
     await u.clear(screen.getByRole('textbox', { name: /Cantidad de/ }));
     await u.type(screen.getByRole('textbox', { name: /Cantidad de/ }), '0');
@@ -86,5 +87,28 @@ describe('AjusteLineaModal: ajustar a 0 pide confirmación', () => {
     expect(screen.getByTestId('confirmar-cero')).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Sí, dejar en 0' }));
     expect(onGuardar).toHaveBeenCalledWith(0, 'Sin existencias');
+  });
+
+  it.each([
+    { nombre: 'única línea del proveedor', otraServida: false },
+    { nombre: 'hay otra línea servida', otraServida: true },
+  ])('ajuste a 0 con $nombre: la confirmación avisa solo si el proveedor se queda sin mercancía', async ({ otraServida }) => {
+    const { default: userEvent } = await import('@testing-library/user-event');
+    const { AjusteLineaModal } = await import('./AjusteLineaModal');
+    const { estadoMinimo, prod } = await import('../domain/fixtures');
+    const origen = estadoMinimo().solicitudes[0]!;
+    const b = origen.bloques[0]!;
+    const linea = b.lineas[0]!;
+    const lineas = otraServida ? [linea, { ...linea, productoId: 'otro:x', formatosActuales: 2, formatosSolicitados: 2 }] : [linea];
+    const solicitud = { ...origen, bloques: [{ ...b, lineas }] };
+    render(<AjusteLineaModal linea={linea} solicitud={solicitud} producto={prod(linea.productoId)} onGuardar={() => {}} onCerrar={() => {}} />);
+    const u = userEvent.setup();
+    await u.clear(screen.getByRole('textbox', { name: /Cantidad de/ }));
+    await u.type(screen.getByRole('textbox', { name: /Cantidad de/ }), '0');
+    await u.type(screen.getByRole('textbox', { name: /Motivo/ }), 'Sin existencias');
+    await u.click(screen.getByRole('button', { name: 'Guardar ajuste' }));
+    expect(screen.getByTestId('confirmar-cero')).toBeInTheDocument();
+    if (otraServida) expect(screen.queryByTestId('confirmar-sin-mercancia')).toBeNull();
+    else expect(screen.getByTestId('confirmar-sin-mercancia')).toHaveTextContent(`${b.proveedorNombre} se queda sin mercancía servida: su porte y su pedido mínimo dejan de contar.`);
   });
 });

@@ -2,8 +2,9 @@ import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { formatPrecio, textoPrecioFormato } from '../domain/dinero';
+import { textoLineaNoServida } from '../domain/cantidades';
 import { formatNumero } from '../domain/fechas';
-import type { Cent } from '../domain/tipos';
+import type { Cent, Producto } from '../domain/tipos';
 import { ImagenProducto } from './ImagenProducto';
 import { Importe } from './Importe';
 import { rutaProducto } from './TarjetaProducto';
@@ -15,6 +16,8 @@ interface Props {
   imagen: string | null;
   formatoEtiqueta: string;
   unidadesPorFormato: number;
+  /** Tipo de formato (para nombrar «cajas», «packs»…). */
+  formatoTipo: Producto['formato']['tipo'];
   /** € por unidad (el que se vio al enviar, o el vigente en la revisión). */
   precioNetoUnidad: number;
   formatos: number;
@@ -37,6 +40,7 @@ export function FilaLinea({
   imagen,
   formatoEtiqueta,
   unidadesPorFormato,
+  formatoTipo,
   precioNetoUnidad,
   formatos,
   formatosSolicitados,
@@ -47,6 +51,7 @@ export function FilaLinea({
   enlace = true,
 }: Props) {
   const ajustada = formatosSolicitados !== undefined && formatosSolicitados !== formatos;
+  const noServida = ajustada && formatos === 0;
   const titulo = enlace ? (
     <Link to={rutaProducto(productoId)} className="hover:text-marca hover:underline">
       {nombre}
@@ -67,6 +72,11 @@ export function FilaLinea({
           {unidadesPorFormato > 1 && ` · ${formatPrecio(precioNetoUnidad)} por unidad`}
         </div>
         {extra && <div className="mt-1 flex flex-wrap items-center gap-2">{extra}</div>}
+        {noServida && (
+          <div className="mt-1.5 text-xs font-semibold text-aviso-texto" data-testid="linea-no-servida">
+            {textoLineaNoServida(formatosSolicitados, formatoTipo)}
+          </div>
+        )}
         {ajustada && motivoAjuste && (
           <div className="mt-1.5 rounded-md bg-aviso-soft px-2.5 py-1.5 text-xs text-aviso-texto">
             <span className="font-semibold">Ajustado por Central:</span> {motivoAjuste}

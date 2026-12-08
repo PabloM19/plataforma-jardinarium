@@ -14,7 +14,7 @@ import { ajustarLinea, anadirNota, cambiarEstado, enviarCarrito } from './solici
 import type { BaseCatalogo, EstadoDemo, LineaCarrito, Producto } from './tipos';
 
 /** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
-export const ESQUEMA_ESTADO = 1;
+export const ESQUEMA_ESTADO = 2;
 
 export function construirBaseDemo(semilla: SemillaPortal): BaseCatalogo {
   return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}`);

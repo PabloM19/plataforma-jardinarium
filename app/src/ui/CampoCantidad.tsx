@@ -1,6 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
-import { ajustarAPermitido, equivalenciaCompleta, motivoSinCantidad, nombreFormato, normalizarFormatos, restoAnadible } from '../domain/cantidades';
+import { ajustarCantidadCampo, campoBloqueado, equivalenciaCompleta, motivoSinCantidad, nombreFormato, normalizarFormatos, restoAnadible } from '../domain/cantidades';
 import type { Producto } from '../domain/tipos';
 
 interface Props {
@@ -27,16 +27,13 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
   const actual = normalizarFormatos(valor);
 
   const aplicar = (n: number) => {
-    const r = ajustarAPermitido(Math.max(n, minimo), producto);
-    let { formatos, aviso: avisoR } = r;
-    if (formatos > tope) {
-      formatos = tope;
-      avisoR = `Ya tienes ${enPedido} ${nombreFormato(producto, enPedido)} en el pedido: puedes añadir ${tope} más.`;
-    }
+    const { formatos, aviso: avisoR } = ajustarCantidadCampo(n, producto, { enPedido, minimo, actual });
     setAviso(avisoR);
     onChange(formatos);
     return formatos;
   };
+  // Nunca se bloquea reducir una cantidad que ya existe: solo se bloquea el campo si no hay nada que reducir.
+  const bloqueado = campoBloqueado(producto, actual, enPedido, minimo);
   const articulo = producto.formato.tipo === 'pack' ? 'un' : 'una';
   const equiv = sinEquivalencia ? null : equivalenciaCompleta(actual, producto);
   const nombre = nombreFormato(producto, actual === 1 ? 1 : 2);
@@ -50,7 +47,7 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
           <button
             type="button"
             aria-label={`Reducir en ${articulo} ${nombreFormato(producto, 1)}`}
-            disabled={motivo !== null || actual <= minimo}
+            disabled={actual <= minimo}
             onClick={() => {
               setTexto(null);
               aplicar(actual - 1);
@@ -61,7 +58,7 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
           </button>
           <input
             type="text"
-            disabled={motivo !== null}
+            disabled={bloqueado}
             inputMode="numeric"
             aria-label={`Cantidad de ${producto.nombre} (${nombreFormato(producto)})`}
             aria-describedby={aviso ? idAviso : undefined}
@@ -100,7 +97,7 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
           <button
             type="button"
             aria-label={`Añadir ${articulo} ${nombreFormato(producto, 1)}`}
-            disabled={motivo !== null || actual >= tope}
+            disabled={actual >= tope}
             onClick={() => {
               setTexto(null);
               aplicar(actual + 1);

@@ -78,6 +78,27 @@ export function ajustarAPermitido(n: number, p: ConFormato): { formatos: number;
   return { formatos: tope, aviso };
 }
 
+/** Cantidad que sale de teclear o pulsar en el campo: entera, ≥ mínimo y ≤ lo que queda por añadir; con aviso si se recorta. */
+export function ajustarCantidadCampo(
+  n: number,
+  p: ConFormato,
+  { enPedido = 0, minimo = 0, actual = 0 }: { enPedido?: number; minimo?: number; actual?: number } = {},
+): { formatos: number; aviso: string | null } {
+  // Reducir una cantidad que ya existe nunca se recorta ni se bloquea, aunque el disponible haya bajado.
+  const pedido = Math.max(normalizarFormatos(n), minimo);
+  if (pedido <= normalizarFormatos(actual)) return { formatos: pedido, aviso: null };
+  const r = ajustarAPermitido(pedido, p);
+  const tope = restoAnadible(p, enPedido);
+  if (r.formatos <= tope) return r;
+  const ya = normalizarFormatos(enPedido);
+  return { formatos: tope, aviso: `Ya tienes ${formatNumero(ya)} ${nombreFormato(p, ya)} en el pedido: puedes añadir ${formatNumero(tope)} más.` };
+}
+
+/** El campo no admite escribir: no queda nada que añadir y tampoco hay una cantidad por encima del mínimo que reducir. */
+export function campoBloqueado(p: ConFormato, actual: number, enPedido = 0, minimo = 0): boolean {
+  return motivoSinCantidad(p, enPedido) !== null && normalizarFormatos(actual) <= minimo;
+}
+
 const NOMBRE_FORMATO = {
   unidad: ['unidad', 'unidades'],
   pack: ['pack', 'packs'],
@@ -114,10 +135,20 @@ export function equivalencia(formatos: number, p: ConFormato): string | null {
   return partes.length ? partes.join(' · ') : null;
 }
 
+/** «caja» / «cajas» según el tipo de formato y la cantidad (por defecto, plural). */
+export function nombreFormatoTipo(tipo: Producto['formato']['tipo'], n = 2): string {
+  const [sing, pl] = NOMBRE_FORMATO[tipo];
+  return n === 1 ? sing : pl;
+}
+
 /** «caja» / «cajas» según la cantidad (por defecto, plural). */
 export function nombreFormato(p: Pick<Producto, 'formato'>, n = 2): string {
-  const [sing, pl] = NOMBRE_FORMATO[p.formato.tipo];
-  return n === 1 ? sing : pl;
+  return nombreFormatoTipo(p.formato.tipo, n);
+}
+
+/** «Línea no servida · 1 → 0 cajas»: lo que lee quien ve una línea que Central ha dejado a 0. */
+export function textoLineaNoServida(solicitados: number, tipo: Producto['formato']['tipo']): string {
+  return `Línea no servida · ${formatNumero(solicitados)} → 0 ${nombreFormatoTipo(tipo, 0)}`;
 }
 
 /** Referencia logística fija: «1 piso = 6 cajas · 1 carry = 7 pisos». null si no hay equivalencias. */

@@ -5,6 +5,7 @@ import type {
   BloqueSolicitud,
   Cent,
   EstadoDemo,
+  EstadoPorte,
   EstadoSolicitud,
   EventoSolicitud,
   LineaCarrito,
@@ -20,7 +21,25 @@ export function totalLineaSolicitud(l: LineaSolicitud): Cent {
 export function subtotalBloque(b: BloqueSolicitud): Cent {
   return sumar(b.lineas.map(totalLineaSolicitud));
 }
+/** Un bloque sin mercancía servida: todas sus líneas están a 0 formatos. */
+export function bloqueSinMercancia(b: BloqueSolicitud): boolean {
+  return b.lineas.every((l) => l.formatosActuales === 0);
+}
+/** Línea que Central ha dejado a 0 con su motivo. */
+export function lineaNoServida(l: LineaSolicitud): boolean {
+  return l.formatosActuales === 0 && l.ajuste !== null;
+}
+/** Única fuente de verdad del porte de un bloque: sin mercancía no aplica; si no, pendiente, gratis o con importe. */
+export function estadoPorte(b: BloqueSolicitud): EstadoPorte {
+  if (bloqueSinMercancia(b)) return 'no_aplica';
+  if (b.porte.tipo === 'pendiente') return 'pendiente';
+  return porteEfectivo(subtotalBloque(b), b.porte) === 0 ? 'gratis' : 'importe';
+}
+/** Porte que suma el bloque: 0 si no aplica o es gratis, `null` si está pendiente. */
 export function porteBloque(b: BloqueSolicitud): Cent | null {
+  const estado = estadoPorte(b);
+  if (estado === 'no_aplica') return 0;
+  if (estado === 'pendiente') return null;
   return porteEfectivo(subtotalBloque(b), b.porte);
 }
 /** Suma de subtotales de bloque + portes conocidos (los pendientes no suman: se rotulan). */
@@ -28,19 +47,19 @@ export function totalSolicitud(s: Solicitud): Cent {
   return sumar(s.bloques.map(subtotalBloque)) + sumar(s.bloques.map((b) => porteBloque(b) ?? 0));
 }
 export function portesPendientesSolicitud(s: Solicitud): number {
-  return s.bloques.filter((b) => porteBloque(b) === null).length;
+  return s.bloques.filter((b) => estadoPorte(b) === 'pendiente').length;
 }
 
 /** Lo que falta para el pedido mínimo del bloque con las cantidades ACTUALES (0 si se llega o no hay mínimo). */
 export function faltaParaMinimoBloque(b: BloqueSolicitud): Cent {
-  return b.pedidoMinimo === null ? 0 : Math.max(0, b.pedidoMinimo - subtotalBloque(b));
+  return b.pedidoMinimo === null || bloqueSinMercancia(b) ? 0 : Math.max(0, b.pedidoMinimo - subtotalBloque(b));
 }
 /**
  * Pedido mínimo que aplica al bloque según el estado: en una solicitud tramitada ya no hay nada que avisar
- * (Central decidió), así que no se rotula ni «faltan X» ni «alcanzado».
+ * (Central decidió), así que no se rotula ni «faltan X» ni «alcanzado». Sin mercancía servida tampoco aplica.
  */
 export function pedidoMinimoAplicable(s: Pick<Solicitud, 'estado'>, b: BloqueSolicitud): Cent | null {
-  return s.estado === 'tramitada' ? null : b.pedidoMinimo;
+  return s.estado === 'tramitada' || bloqueSinMercancia(b) ? null : b.pedidoMinimo;
 }
 /** Desglose de la solicitud. `total` coincide siempre con `totalSolicitud`. */
 export function resumenSolicitud(s: Solicitud): ResumenImportes {
@@ -91,6 +110,7 @@ export function crearSolicitud(p: ParametrosCrear): Solicitud {
         nombre: producto.nombre,
         imagen: producto.imagenes[0] ?? null,
         formatoEtiqueta: producto.formato.etiqueta,
+        formatoTipo: producto.formato.tipo,
         unidadesPorFormato: producto.formato.unidades,
         precioNetoUnidad: producto.precioNeto,
         pvp: producto.pvp,
@@ -240,6 +260,13 @@ export function ajustarLinea(s: Solicitud, productos: Record<string, Producto>, 
     texto: `${linea.nombre}: ${linea.formatosActuales} → ${a.formatos} (${motivo})`,
   };
   return { ...s, bloques, eventos: [...s.eventos, evento] };
+}
+
+/** ¿Dejar esta línea a 0 dejaría a su proveedor sin mercancía servida? (para avisar antes de guardar el ajuste) */
+export function dejariaBloqueSinMercancia(s: Pick<Solicitud, 'bloques'>, productoId: string): boolean {
+  const b = s.bloques.find((x) => x.lineas.some((l) => l.productoId === productoId));
+  if (!b) return false;
+  return b.lineas.every((l) => l.productoId === productoId || l.formatosActuales === 0);
 }
 
 export function anadirNota(s: Solicitud, texto: string, el: string, por: string): Solicitud {

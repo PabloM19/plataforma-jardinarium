@@ -3,6 +3,7 @@ import { agruparPorProveedor, resumenCarrito, anadirAlCarrito } from './carrito'
 import { productosVigentes, publicarLote } from './catalogo';
 import { precioPorFormato } from './dinero';
 import { construirBaseDemo, estadoInicialDesdeBase } from './estado-inicial';
+import { ajustarLinea, cambiarEstado, crearSolicitud, resumenSolicitud, totalSolicitud } from './solicitudes';
 import { aceptarSinIncidencia, crearLote, iniciarRevision } from './lote-simulado';
 
 /**
@@ -61,5 +62,17 @@ describe('cifras de la auditoría con la semilla real', () => {
     const r = resumenCarrito(agruparPorProveedor(anadirAlCarrito([], acer, 2).carrito, base.productos, base.proveedores));
     expect(r.mercancia).toBe(4800);
     expect(anadirAlCarrito([], acer, 3).carrito[0]?.formatos).toBe(2);
+  });
+
+  it('cesta mixta: con FANSA a 0 el total es 48,00 € y solo queda el porte pendiente de COPLANT', async () => {
+    const { base } = await escenario();
+    const acer = Object.values(base.productos).find((p) => p.proveedorId === 'coplant' && p.nombre === 'Acer campestre 10L 150/175')!;
+    const carrito = anadirAlCarrito(anadirAlCarrito([], base.productos[BOL]!, 1).carrito, acer, 2).carrito;
+    const creada = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: T0, por: 'x', contador: 0 });
+    const s = ajustarLinea(cambiarEstado(creada, 'en_revision', T0, 'Laia'), base.productos, { productoId: BOL, formatos: 0, motivo: 'Sin existencias', el: T1, por: 'Laia' });
+    const r = resumenSolicitud(s);
+    expect(r.portes).toBe(0);
+    expect(r.portesPendientes).toBe(1);
+    expect(totalSolicitud(s)).toBe(4800);
   });
 });
