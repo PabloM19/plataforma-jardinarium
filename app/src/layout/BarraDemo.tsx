@@ -16,13 +16,6 @@ const ETIQUETA_PERFIL: Record<string, string> = {
   'usr-central': 'Central',
 };
 
-/** Etiqueta corta para pantallas estrechas. */
-const ETIQUETA_CORTA: Record<string, string> = {
-  'usr-berroa': 'Berroa',
-  'usr-cornella': 'Cornellà',
-  'usr-central': 'Central',
-};
-
 /**
  * Franja fija de 36 px sobre todo el portal (también en `/acceso`): rótulo de origen de los datos,
  * conmutador Guiado/Libre, selector de perfil (solo en guiado) y «Reiniciar demo» con confirmación.
@@ -155,7 +148,7 @@ export function BarraDemo() {
                 )}
                 {usuarios.map((u) => (
                   <option key={u.id} value={u.id}>
-                    {(movil ? ETIQUETA_CORTA[u.id] : ETIQUETA_PERFIL[u.id]) ?? u.nombre}
+                    {(movil ? u.etiqueta : ETIQUETA_PERFIL[u.id]) ?? u.nombre}
                   </option>
                 ))}
               </select>
@@ -184,10 +177,10 @@ export function BarraDemo() {
           onCerrar={() => setConfirmando(false)}
           pie={
             <>
-              <Boton variante="secundario" onClick={() => setConfirmando(false)}>
+              <Boton variante="secundario" data-autofoco onClick={() => setConfirmando(false)}>
                 Cancelar
               </Boton>
-              <Boton data-autofoco onClick={confirmar}>
+              <Boton onClick={confirmar}>
                 Sí, reiniciar
               </Boton>
             </>

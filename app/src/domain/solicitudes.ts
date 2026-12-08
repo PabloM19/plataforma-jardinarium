@@ -25,6 +25,13 @@ export function subtotalBloque(b: BloqueSolicitud): Cent {
 export function bloqueSinMercancia(b: BloqueSolicitud): boolean {
   return b.lineas.every((l) => l.formatosActuales === 0);
 }
+/**
+ * Regla única de «línea ajustada»: su cantidad actual difiere de la solicitada. Si Central la restaura a lo pedido
+ * deja de contar (el historial de eventos se conserva tal cual).
+ */
+export function lineaAjustada(l: Pick<LineaSolicitud, 'formatosActuales' | 'formatosSolicitados'>): boolean {
+  return l.formatosActuales !== l.formatosSolicitados;
+}
 /** Línea que Central ha dejado a 0 con su motivo. Única definición: la interfaz recibe este booleano. */
 export function lineaNoServida(l: Pick<LineaSolicitud, 'formatosActuales' | 'ajuste'>): boolean {
   return l.formatosActuales === 0 && l.ajuste !== null;
@@ -134,9 +141,9 @@ export function resumenTramitacion(s: Solicitud): ResumenTramitacion {
     importes,
   };
 }
-/** Líneas de la solicitud que Central ha ajustado. */
+/** Líneas de la solicitud cuya cantidad actual difiere de la solicitada (`lineaAjustada`). */
 export function lineasAjustadas(s: Solicitud): number {
-  return s.bloques.reduce((n, b) => n + b.lineas.filter((l) => l.ajuste !== null).length, 0);
+  return s.bloques.reduce((n, b) => n + b.lineas.filter(lineaAjustada).length, 0);
 }
 
 export interface ParametrosCrear {

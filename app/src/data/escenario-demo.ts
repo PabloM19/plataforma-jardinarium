@@ -19,6 +19,8 @@ export interface UsuarioDemo {
   gardenId: string | null;
   /** Correo ficticio (dominio .example) para el formulario de acceso de la demo. */
   email: string;
+  /** Etiqueta corta del perfil (selector de la barra de demo y botones de acceso). */
+  etiqueta: string;
   /** Cargo ficticio, solo para dar contexto en la pantalla de acceso. */
   cargo: string;
 }
@@ -29,9 +31,9 @@ export const gardens: Garden[] = [
 ];
 
 export const usuarios: UsuarioDemo[] = [
-  { id: 'usr-berroa', nombre: 'Marta Ferrer', rol: 'socio', gardenId: 'berroa', email: 'compras@berroagarden.example', cargo: 'Responsable de compras' },
-  { id: 'usr-cornella', nombre: 'Jordi Vidal', rol: 'socio', gardenId: 'cornella', email: 'planta@gardencornella.example', cargo: 'Jefe de sección de planta' },
-  { id: 'usr-central', nombre: 'Laia Soler', rol: 'central', gardenId: null, email: 'central@jardinarium.example', cargo: 'Compras y tramitación' },
+  { id: 'usr-berroa', nombre: 'Marta Ferrer', etiqueta: 'Berroa', rol: 'socio', gardenId: 'berroa', email: 'compras@berroagarden.example', cargo: 'Responsable de compras' },
+  { id: 'usr-cornella', nombre: 'Jordi Vidal', etiqueta: 'Cornellà', rol: 'socio', gardenId: 'cornella', email: 'planta@gardencornella.example', cargo: 'Jefe de sección de planta' },
+  { id: 'usr-central', nombre: 'Laia Soler', etiqueta: 'Central', rol: 'central', gardenId: null, email: 'central@jardinarium.example', cargo: 'Compras y tramitación' },
 ];
 
 /** Proveedor de la tarifa del guion (modo guiado). */

@@ -34,7 +34,7 @@ test.beforeEach(async ({ page }) => {
 
 test('buscar una referencia real, abrir la ficha, fijar 2 cajas y añadir', async ({ page }) => {
   await page.goto('/socio');
-  const buscador = page.getByRole('combobox', { name: /Buscar producto/ });
+  const buscador = page.getByRole('combobox', { name: /Producto, referencia, EAN o proveedor/ });
   await buscador.fill(conCaja.referencia);
   await buscador.press('Enter');
   await expect(page).toHaveURL(/\/socio\/buscar\?q=/);
@@ -171,22 +171,23 @@ test('tabla de pedido rápido: el tope baja la cantidad con aviso y los filtros 
 
 test('búsqueda sin resultados: estado vacío con el término y «Quitar filtros»', async ({ page }) => {
   await page.goto('/socio/buscar?q=zzzz-sin-resultados&ambito=planta');
-  await expect(page.getByRole('heading', { name: /Sin resultados para «zzzz-sin-resultados»/ })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: /Buscar producto/ })).toHaveValue('zzzz-sin-resultados');
+  await expect(page.getByRole('heading', { name: /No hay resultados para “zzzz-sin-resultados” en Planta Viva/ })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: /Producto, referencia, EAN o proveedor/ })).toHaveValue('zzzz-sin-resultados');
   await page.getByRole('button', { name: 'Quitar filtros' }).first().click();
   await expect(page).not.toHaveURL(/ambito=/);
   await expect(page).toHaveURL(/q=zzzz-sin-resultados/);
 });
 
-test('la cifra de artículos del inicio coincide con la búsqueda sin término y con los accesos', async ({ page }) => {
-  await page.goto('/socio');
-  const texto = (await page.getByText(/Busca entre/).textContent()) ?? '';
-  const total = /Busca entre ([\d.]+) artículos/.exec(texto)![1]!;
-  expect(total).toBe(new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(publicados.length));
-  const accesos = (await page.getByText(/proveedores · [\d.]+ artículos/).allTextContents()).map((t) => Number(/· ([\d.]+) artículos/.exec(t)![1]!.replace('.', '')));
-  expect(accesos.reduce((a, b) => a + b, 0)).toBe(publicados.length);
+test('la cifra de artículos de los directorios coincide con la búsqueda sin término', async ({ page }) => {
+  let suma = 0;
+  for (const ruta of ['/socio/brico', '/socio/planta']) {
+    await page.goto(ruta);
+    await expect(page.getByText(/^[\d.]+ artículos/).first()).toBeVisible();
+    for (const t of await page.getByText(/^[\d.]+ artículos/).allTextContents()) suma += Number(/^([\d.]+)/.exec(t)![1]!.replace('.', ''));
+  }
+  expect(suma).toBe(publicados.length);
   await page.goto('/socio/buscar');
-  await expect(page.getByText(`${total} resultados`)).toBeVisible();
+  await expect(page.getByText(`${new Intl.NumberFormat('es-ES', { useGrouping: 'always' }).format(publicados.length)} resultados`)).toBeVisible();
 });
 
 test('directorio con fecha de actualización o «no registrada» y condiciones rotuladas', async ({ page }) => {
@@ -206,4 +207,103 @@ test.describe('a 390 px', () => {
       expect(sw).toBeLessThanOrEqual(cw);
     });
   }
+});
+
+test.describe('el buscador encuentra proveedores', () => {
+  const FANSA = 'FANSA - DEROMA';
+  test('escribir FANSA ofrece el proveedor y un clic lleva a su catálogo', async ({ page }) => {
+    await page.goto('/socio');
+    const buscador = page.getByRole('combobox', { name: /Producto, referencia, EAN o proveedor/ });
+    await buscador.fill('FANSA');
+    const lista = page.getByRole('listbox', { name: 'Sugerencias' });
+    await expect(lista.getByRole('group', { name: 'Proveedores' })).toBeVisible();
+    await lista.getByRole('option', { name: `${FANSA} Ver su catálogo` }).click();
+    await expect(page).toHaveURL(/\/socio\/proveedor\/fansa-deroma$/);
+  });
+
+  test('con teclado: la primera opción es el proveedor e Intro abre su catálogo; Esc cierra', async ({ page }) => {
+    await page.goto('/socio');
+    const buscador = page.getByRole('combobox', { name: /Producto, referencia, EAN o proveedor/ });
+    await buscador.fill('fiskars');
+    await buscador.press('ArrowDown');
+    const activa = await buscador.getAttribute('aria-activedescendant');
+    await expect(page.locator(`[id="${activa}"]`)).toContainText('FISKARS - GERBER');
+    await buscador.press('Escape');
+    await expect(buscador).toHaveAttribute('aria-expanded', 'false');
+    await buscador.press('ArrowDown'); // reabre
+    await expect(buscador).toHaveAttribute('aria-expanded', 'true');
+    await buscador.press('ArrowDown');
+    await buscador.press('Enter');
+    await expect(page).toHaveURL(/\/socio\/proveedor\/fiskars-gerber$/);
+  });
+
+  test('/socio/buscar?q=FANSA - DEROMA muestra el proveedor y resultados', async ({ page }) => {
+    await page.goto('/socio/buscar?q=' + encodeURIComponent(FANSA));
+    await expect(page.getByRole('heading', { name: 'Proveedores' })).toBeVisible();
+    await expect(page.getByRole('link', { name: new RegExp(FANSA) })).toBeVisible();
+    await expect(page.getByRole('article').first()).toBeVisible();
+  });
+
+  test('«zzzz-sin-resultados» muestra el vacío con el término y el ámbito', async ({ page }) => {
+    await page.goto('/socio/buscar?q=zzzz-sin-resultados');
+    await expect(page.getByRole('heading', { name: 'No hay resultados para “zzzz-sin-resultados” en todo el catálogo.' })).toBeVisible();
+  });
+
+  test('a 390 px el desplegable no desborda', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/socio');
+    await page.getByRole('combobox', { name: /Producto, referencia, EAN o proveedor/ }).fill('coplant');
+    await expect(page.getByRole('listbox', { name: 'Sugerencias' })).toBeVisible();
+    await page.waitForTimeout(400);
+    const { sw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth }));
+    expect(sw).toBeLessThanOrEqual(390);
+    const caja = (await page.getByRole('listbox', { name: 'Sugerencias' }).boundingBox())!;
+    expect(caja.x).toBeGreaterThanOrEqual(0);
+    expect(caja.x + caja.width).toBeLessThanOrEqual(390);
+  });
+});
+
+test.describe('inicio del socio con un solo buscador', () => {
+  test('un solo buscador en /socio y en /socio/pedido; el inicio ofrece las áreas', async ({ page }) => {
+    await page.goto('/socio');
+    await expect(page.getByRole('heading', { name: 'Catálogo de compras' })).toBeVisible();
+    await expect(page.getByRole('search')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: /Brico\/Deco.*Ver catálogos/ })).toHaveAttribute('href', '/socio/brico');
+    await expect(page.getByRole('link', { name: /Planta Viva.*Ver disponibles/ })).toHaveAttribute('href', '/socio/planta');
+    await page.goto('/socio/pedido');
+    await expect(page.getByRole('search')).toHaveCount(1);
+  });
+
+  test('«Retomar pedido» solo con líneas, con el resumen del dominio', async ({ page }) => {
+    await page.goto('/socio');
+    await expect(page.getByRole('heading', { name: 'Catálogo de compras' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Retomar pedido' })).toHaveCount(0);
+    await page.goto(idProducto(bol));
+    await page.getByRole('button', { name: `Añadir 1 caja · ${formatEuros(totalLinea(bol.precioNeto, bol.formato.unidades, 1))}` }).click();
+    await page.goto('/socio');
+    await expect(page.getByRole('link', { name: 'Retomar pedido' })).toBeVisible();
+    await expect(page.getByTestId('resumen-pedido-en-curso')).toHaveText(`1 línea · ${formatEuros(totalLinea(bol.precioNeto, bol.formato.unidades, 1))} de mercancía, sin IVA ni portes`);
+  });
+
+  test('Cornellà no ve en su inicio ninguna solicitud de Berroa', async ({ page }) => {
+    await page.goto('/socio');
+    const propias = (await page.getByRole('link', { name: /^SOL-/ }).allTextContents()).map((t) => /SOL-\d+-\d+/.exec(t)![0]);
+    await entrarComo(page, 'cornella');
+    const deCornella = (await page.getByRole('link', { name: /^SOL-/ }).allTextContents()).map((t) => /SOL-\d+-\d+/.exec(t)![0]);
+    for (const n of deCornella) expect(propias).not.toContain(n);
+  });
+
+  test('a 390 px con el guion plegado: campo y áreas quedan en la primera pantalla', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/socio');
+    await expect(page.getByRole('heading', { name: 'Catálogo de compras' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Desplegar el guion' })).toBeVisible(); // el guion llega plegado
+    await page.waitForTimeout(400);
+    for (const el of [page.getByRole('combobox', { name: /Producto, referencia/ }), page.getByRole('link', { name: /Planta Viva.*Ver disponibles/ })]) {
+      const c = (await el.boundingBox())!;
+      expect(c.y + c.height).toBeLessThanOrEqual(844);
+    }
+    const { sw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth }));
+    expect(sw).toBeLessThanOrEqual(390);
+  });
 });

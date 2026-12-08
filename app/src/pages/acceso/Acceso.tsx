@@ -19,7 +19,7 @@ const organizacionDe = (u: UsuarioDemo) => (u.gardenId ? (gardenPorId(u.gardenId
 /** Contraseña que rellena la lista de usuarios de la demo; en realidad vale cualquiera. */
 const CLAVE_DEMO = 'demo';
 
-/** Pantalla de acceso simulada: formulario de correo y contraseña, y lista de usuarios de la demo (cualquier contraseña vale). */
+/** Pantalla de acceso simulada: formulario de correo y contraseña, y accesos directos a los usuarios de la demo (cualquier contraseña vale). */
 export function Acceso() {
   const navigate = useNavigate();
   const { listo, error, reintentar } = useSemilla();
@@ -33,11 +33,6 @@ export function Acceso() {
   const acceder = (u: UsuarioDemo) => {
     entrar(u.id);
     navigate(inicioDe(u));
-  };
-  const rellenar = (u: UsuarioDemo) => {
-    setCorreo(u.email);
-    setClave(CLAVE_DEMO);
-    setFallo(null);
   };
   const enviar = (e: FormEvent) => {
     e.preventDefault();
@@ -170,31 +165,31 @@ export function Acceso() {
             Demo: cualquier contraseña. No hay seguridad real ni se guardan datos fuera de este navegador.
           </p>
 
-          <section aria-labelledby="t-usuarios-demo" className="mt-4 rounded-xl border border-borde bg-superficie">
-            <h3 id="t-usuarios-demo" className="border-b border-borde px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-texto-suave">
-              Usuarios de la demo
+          <section aria-labelledby="t-usuarios-demo" className="mt-4">
+            <h3 id="t-usuarios-demo" className="text-xs font-semibold uppercase tracking-wider text-texto-suave">
+              O entra directamente en la demo
             </h3>
-            <ul aria-label="Usuarios de la demo" className="divide-y divide-borde">
+            <ul aria-label="Usuarios de la demo" className="mt-2 space-y-2">
               {usuarios.map((u) => (
-                <li key={u.id} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-texto">{u.cargo}</div>
-                    <div className="truncate text-xs text-texto-suave">{organizacionDe(u)}</div>
-                    <div className="mt-0.5 truncate font-mono text-xs text-marca-oscuro">{u.email}</div>
-                  </div>
+                <li key={u.id}>
                   <button
                     type="button"
-                    onClick={() => rellenar(u)}
-                    aria-label={`Rellenar con ${u.cargo}, ${organizacionDe(u)}`}
-                    className="shrink-0 rounded-lg border border-borde-fuerte px-3 py-1.5 text-xs font-semibold text-marca transition hover:border-marca hover:bg-planta-soft"
+                    disabled={!listo}
+                    onClick={() => acceder(u)}
+                    className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-borde-fuerte bg-superficie px-4 py-2.5 text-left transition hover:border-marca hover:bg-planta-soft disabled:cursor-wait disabled:opacity-60"
                   >
-                    Rellenar
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-marca-oscuro">Entrar como {u.etiqueta}</span>
+                      <span className="block truncate text-xs text-texto-suave">{u.cargo} · {organizacionDe(u)}</span>
+                      <span className="block truncate font-mono text-xs text-texto-suave">{u.email}</span>
+                    </span>
+                    <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-marca" />
                   </button>
                 </li>
               ))}
             </ul>
-            <p className="border-t border-borde px-4 py-2.5 text-xs text-texto-suave">
-              Contraseña: <span className="font-mono text-marca-oscuro">{CLAVE_DEMO}</span> (o cualquier otra).
+            <p className="mt-2 text-xs text-texto-suave">
+              Con el formulario, la contraseña es <span className="font-mono text-marca-oscuro">{CLAVE_DEMO}</span> (o cualquier otra).
             </p>
           </section>
 
