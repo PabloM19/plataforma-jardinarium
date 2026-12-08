@@ -13,9 +13,11 @@ export interface PantallaPortal {
   /** Ruta en la demo (puede llevar `?consulta`); `null` si no existe. */
   ruta: string | null;
   fuera: boolean;
+  /** Por qué queda fuera de la demo (solo si `fuera`). */
+  motivo?: string;
 }
 
-const p = (id: string, nombre: string, perfil: PerfilPantalla, ruta: string | null, fuera = false): PantallaPortal => ({ id, nombre, perfil, ruta, fuera });
+const p = (id: string, nombre: string, perfil: PerfilPantalla, ruta: string | null, fuera = false, motivo?: string): PantallaPortal => ({ id, nombre, perfil, ruta, fuera, ...(motivo ? { motivo } : {}) });
 
 export const MAPA_PORTAL: readonly PantallaPortal[] = [
   p('bienvenida', 'Bienvenida del socio', 'socio', '/socio'),
@@ -36,14 +38,18 @@ export const MAPA_PORTAL: readonly PantallaPortal[] = [
   p('catalogos-deco', 'Catálogos Deco (importador)', 'central', '/central/catalogos?area=deco'),
   p('disponibles', 'Disponibles de vivero', 'central', '/central/disponibles'),
   p('control-vigencia', 'Control de disponibles', 'central', '/central/vigencia'),
-  p('fotografias', 'Fotografías de vivero', 'central', null),
+  p('fotografias', 'Fotografías de vivero', 'central', '/central/fotografias'),
   p('cuadro-mando', 'Cuadro de mando', 'central', '/central/cuadro-mando'),
-  p('usuarios', 'Usuarios', 'central', null),
-  p('configuracion', 'Configuración de correo', 'central', null),
-  p('rendimiento', 'Rendimiento', 'central', null),
-  p('mi-cuenta', 'Mi cuenta', 'central', null),
-  p('woocommerce', 'WooCommerce, WCFM y escritorio de WordPress', 'central', null, true),
-  p('checkout', 'Checkout con dirección, pago e impuestos', 'socio', null, true),
+  p('usuarios', 'Usuarios', 'central', '/central/usuarios'),
+  p('configuracion', 'Configuración de correo', 'central', '/central/configuracion'),
+  p('rendimiento', 'Rendimiento', 'central', '/central/rendimiento'),
+  p('mi-cuenta', 'Mi cuenta', 'central', '/central/cuenta'),
+  p('importador-completo', 'Importador: sustituir catálogo completo', 'central', null, true, 'La demo simula una carga de tarifa con su revisión y publicación; no distingue entre sustituir el catálogo entero y actualizar solo precios.'),
+  p('importador-precios', 'Importador: actualizar únicamente precios', 'central', null, true, 'Es la misma carga simulada: en la implantación el portal aplicaría solo los cambios de precio y respetaría el resto de la ficha.'),
+  p('edicion-articulo', 'Edición de artículo', 'central', null, true, 'La demo es de lectura: los artículos se corrigen en la revisión de la carga, no uno a uno.'),
+  p('alta-usuarios', 'Alta y baja de usuarios', 'central', null, true, 'La pantalla de usuarios se ve, pero «Añadir usuario» no se ejecuta: no hay cuentas reales.'),
+  p('woocommerce', 'WooCommerce, WCFM y escritorio de WordPress', 'central', null, true, 'Son los sistemas del portal actual: el nuevo portal los sustituiría, no los reproduce.'),
+  p('checkout', 'Checkout con dirección, pago e impuestos', 'socio', null, true, 'La demo no cobra ni calcula impuestos: el socio envía una solicitud y Central la tramita.'),
 ];
 
 /** Ruta sin la consulta (`/central/carritos?area=deco` → `/central/carritos`). */

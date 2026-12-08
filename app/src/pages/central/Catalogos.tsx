@@ -1,4 +1,4 @@
-import { ArrowRight, FilePlus2, Library, Radio, Upload } from 'lucide-react';
+import { ArrowRight, Camera, FilePlus2, Library, Radio, Upload } from 'lucide-react';
 import { Link } from 'react-router';
 import { AREAS, areaDeProveedor, areaPorId, enAmbito } from '../../domain/areas';
 import { formatFecha, formatFechaHora, formatNumero } from '../../domain/fechas';
@@ -40,9 +40,14 @@ export function Catalogos() {
         migas={[{ etiqueta: 'Inicio', to: '/central' }, { etiqueta: 'Catálogos' }]}
         descripcion="El portal actual ya importa Excel de Brico y Deco y disponibles por vivero. Aquí se reúnen los originales, se revisan solo las excepciones y se publica una versión que el socio ve al momento."
         acciones={
+          <>
+          <Link to="/central/fotografias" className={clasesBoton('secundario')}>
+            <Camera size={16} aria-hidden="true" /> Fotografías pendientes
+          </Link>
           <Link to="/central/catalogos/nueva-carga" className={clasesBoton('primario', 'bg-central-oscuro hover:bg-marca-oscuro')}>
             <FilePlus2 size={16} aria-hidden="true" /> Nueva carga
           </Link>
+          </>
         }
       />
 

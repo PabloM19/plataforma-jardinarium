@@ -131,7 +131,7 @@ export function Anillo({ porciones, total, rotulo }: { porciones: readonly Porci
           </div>
         </div>
       </div>
-      <ul className="min-w-0 flex-1 basis-40 space-y-2.5">
+      <ul className="min-w-0 flex-1 basis-60 space-y-2.5">
         {porciones.map((p) => (
           <li key={p.id} data-testid="porcion-actividad" className="flex items-center gap-2 text-sm">
             <span aria-hidden="true" className="h-3 w-3 shrink-0 rounded-[4px]" style={{ background: p.color }} />

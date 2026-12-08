@@ -4,6 +4,7 @@ Para la reunión del 10/12/2026, 14:00. Qué pulsar y qué se ve, paso a paso. L
 
 ## Dudas y supuestos
 
+- Los recorridos opcionales «Campañas de la Central», «Disponibles y control de vigencia», «Cuadro de mando» y «Administración y fotografías» se escribieron leyendo las páginas y calculando los importes con el dominio; no incluyen estados de vigencia que dependan del día. No se han ensayado en pantalla.
 - Rótulos, rutas y cifras comprobados el 08/12/2026 contra el código de la demo (rama `simplificacion-flujos`). Las cifras salen del dominio con la semilla real (`app/src/domain/auditoria-cifras.test.ts`) y de los e2e. El 08/12/2026 se siguió la guía entera en pantalla (escritorio a 1280 px y el recorrido guiado a 390 px) y las cifras coinciden. Si algo no coincide el día de la reunión, manda la pantalla.
 - Las cifras de la parte 1 a la 4 valen para **el camino recomendado**: aceptar solo las filas sin incidencia, sin validar el precio con incidencia (el +24 % de «Cubo Gypse 28 cm. Gris») y pedir 2 cajas de «Bol Arrozal 32 cm.» de FANSA - DEROMA. Si se decide otra cosa durante el recorrido, cambian: abajo se indica cuánto.
 - Los precios, los pedidos mínimos y los portes son condiciones de demo, no las del contrato. Vienen rotulados así en pantalla.
@@ -164,21 +165,76 @@ Con una solicitud nueva de 2 cajas de «Bol Arrozal 32 cm.» «En revisión»:
 3. El total pasa a **226,10 €** (181,10 € de mercancía y 45,00 € de porte) y avisa de lo que falta para el pedido mínimo (118,90 €). La línea queda con la insignia «Ajustada» y el motivo, y el socio la ve igual.
 4. Si se deja la línea en 0, pide una segunda confirmación («Sí, dejar en 0»). La línea queda con la insignia «No servida» y «Línea no servida · 2 → 0 cajas» (compara con las 2 cajas que pidió el socio), y, si era la única del proveedor, el bloque dice «Sin mercancía servida: este proveedor no suma porte ni pedido mínimo a la solicitud.» Una solicitud con todas las líneas a 0 se puede tramitar.
 
+### Campañas de la Central (Berroa → Central)
+
+Qué enseña: el socio prepara un pedido de campaña con el precio que ve, lo envía y Central lo recibe con ese precio congelado. Hazlo tras «Reiniciar demo»: en «Pedidos de campaña» ya hay 2 pedidos de Cornellà.
+
+1. Como Central, abre «Pedidos de campaña» (grupo «Pedidos»). Resumen de partida: 2 pedidos, 1 socio y 3.872,36 € de «Importe con precio», más «+ 3 líneas a confirmar» (las propuestas sin importe no suman).
+2. Cambia a Berroa y pulsa «Campañas» en el menú. Salen dos tarjetas, «Mesas temáticas 2027» y «CC Primavera Verano 2027», y debajo «Tus pedidos de campaña» vacío («Aún no has enviado ningún pedido de campaña»).
+3. Abre «CC Primavera Verano 2027» con «Ver propuestas». Cada tarjeta lleva su código (FEB 01…), proveedor, entrega, formato, precio y «Ver composición». Pulsa «Ver composición» en FEB 01 (Especial cactus Color): tabla por pisos con el total de plantas y la condición del pedido.
+4. Pulsa + en FEB 01 («1 CC», 764,28 €) y en FEB 07 (Rosales David Austin, «1 CC», 953,24 €). «Tu selección» lista las dos líneas y «Total con precio» dice **1.717,52 €**. Si añades una propuesta con «Importe a confirmar» (por ejemplo FEB 04), sale «A confirmar» y no suma.
+5. Pulsa «Enviar pedido a la Central». Vuelves a «Campañas» con el aviso «Pedido CAM-2026-0003 enviado a la Central» y el pedido en «Tus pedidos de campaña».
+6. Cambia a Central → «Pedidos de campaña»: ahora hay 3 pedidos, 2 socios y **5.589,88 €**. Abre la fila del nuevo (Berroa Garden, CC Primavera Verano 2027) y se despliegan sus líneas con el precio que vio el socio.
+
+Qué decir: lo que envía el socio aparece en Central al momento y con su precio; las propuestas «a confirmar» se quedan marcadas hasta que Central fije el importe. El pedido de ejemplo de Cornellà es de demo.
+
+### Disponibles y control de vigencia (Central)
+
+Qué enseña: cada vivero entrega su disponible a su manera y es vigente 7 días; al actualizarlo, cambian su fecha y su estado. No hay cifras de estado fijas aquí porque dependen del día en que se mire: manda la pantalla.
+
+1. Como Central, abre «Disponibles» (grupo «Catálogos y disponibles»). Seis tarjetas (COPLANT, CORMA, POLEPLANTS, ROYAL PLANTS, Sempreflora y Viveros Amoros) con su formato (Web, JSON, XLS o PDF), la última actualización, un rótulo de estado y las fotos pendientes. La fecha de partida de COPLANT es 04/12/2026.
+2. Abre «Control de vigencia»: la misma lista como tabla, con la antigüedad en días, el plazo de 7 días y el estado de cada vivero. Arriba, tres contadores («Al día», «Vencen pronto», «Fuera de plazo»). «Vence pronto» avisa cuando quedan 2 días o menos.
+3. Vuelve a «Disponibles» y, en COPLANT, pulsa «Actualizar disponible». Se abre «Actualizar disponible de COPLANT» con el aviso de datos simulados y el cajetín. Añade un archivo cualquiera.
+4. Pulsa «Procesar y actualizar». Tras una barra de progreso sale «Disponible actualizado» con la fecha y la hora. Pulsa «Cerrar».
+5. La tarjeta de COPLANT muestra la fecha de hoy y el estado «Actualizado». Vuelve a «Control de vigencia»: la fila de COPLANT tiene la misma fecha y 0 días. Los demás no se han movido.
+6. Opcional como Berroa: en «Planta Viva», el directorio muestra «Disponible actualizado el…» con esa fecha.
+
+Qué decir: es la foto fechada del vivero; el portal avisa de lo que se queda atrás. En la demo no se lee el archivo, solo se simula el proceso.
+
+### Cuadro de mando (Central)
+
+Qué enseña: lo mismo que ya ven las pantallas de pedidos, resumido en cinco pestañas y con las cifras cuadradas entre sí. Tras «Reiniciar demo» y con el recorrido de campañas hecho o sin hacer; abajo se indica la diferencia.
+
+1. Como Central, abre «Cuadro de mando» (grupo «Actividad»). Se abre en «Resumen», con los indicadores «Importe a proveedores», «Pedidos cursados» y «Socios compradores», y los de campañas («Importe conocido de campañas», «Pedidos de campaña», «Socios en campañas»).
+2. Fíjate en «Importe a proveedores»: **417,37 €** tras «Reiniciar demo». Es mercancía neta, sin portes. Abre «Pedidos a proveedores»: el «Importe» del resumen es el mismo.
+3. De vuelta en «Resumen», enseña «Evolución mensual» (las barras con trama son histórico de demo; las demás salen de los pedidos) y «Distribución por actividad» (Brico, Deco y Planta Viva).
+4. Recorre las pestañas: «Socios» (compras por garden), «Proveedores» (importe neto por proveedor), «Campañas» (pedidos, socios e importe de cada campaña; las líneas sin precio se cuentan aparte) y «Actividad» (lo último que ha pasado, de más a menos reciente).
+5. «Importe conocido de campañas» coincide con el de «Pedidos de campaña»: 3.872,36 € tras reiniciar, o 5.589,88 € si has hecho antes el recorrido de campañas.
+
+Qué decir: el importe es siempre mercancía neta sin porte, con la misma definición en todas las pantallas. Qué definición quieren ver es una pregunta para el cliente (abajo).
+
+### Administración y fotografías (Central)
+
+Qué enseña: las pantallas de gestión del portal actual, con datos de demo. Son de lectura: las acciones que el portal real tiene («Añadir usuario», «Guardar», «Enviar prueba», «Cambiar contraseña», «Completar fotos que faltan») explican con «En la demo no se ejecuta…» qué harían en la implantación.
+
+1. Como Central, abre «Fotografías» (grupo «Catálogos y disponibles»). En «Catálogos Brico y Deco» hay una tarjeta por proveedor con su barra de artículos con foto y sin foto; pulsa una (por ejemplo COPLANT, que tiene artículos sin foto) y debajo salen los primeros artículos sin foto, con el emblema de la marca en lugar de la imagen. En «Disponibles de vivero», las fotos pendientes de cada vivero (dato del portal a 08/12/2026). Pulsa «Completar fotos que faltan».
+2. Abre «Usuarios». Tres pestañas: «Administradores» (3 personas de demo), «Proveedores» (los 7 de la demo, con su área, nº de artículos y tarifa vigente) y «Socios» (los 2 gardens, con solicitudes, pedidos de campaña y última actividad). Escribe «cornell» en «Buscar por nombre»: queda Cornellà. «Añadir usuario» no se ejecuta.
+3. Abre «Configuración»: «Remitente» y «Servidor de correo» con valores de ejemplo (`.example`, puerto 587, STARTTLS), el recordatorio semanal de disponibles atrasados (con cuántos viveros lo recibirían hoy y un enlace a «Control de vigencia») y «Últimos envíos», una fila por solicitud, pedido a proveedor y pedido de campaña. «Aceptado» significa que el servidor aceptó el envío, no que llegara a la bandeja.
+4. Abre «Rendimiento»: «Esta visita» mide de verdad, con el navegador, el primer byte, el DOM y la carga («Sin medición» si el navegador no da el dato), y «Fotografías optimizadas» cuenta las fotos con copia local. Es una medición local de esta visita, no el rendimiento general del portal.
+5. Abre «Mi cuenta»: ficha del usuario en sesión (Laia Soler, `central@jardinarium.example`) con «Cambiar contraseña» y «Guardar cambios», que no se ejecutan.
+
+Qué decir: cada pantalla del portal actual tiene su sitio en la demo. Lo que queda fuera (el importador «Sustituir catálogo completo» / «Actualizar únicamente precios», la edición de artículo y las altas reales de usuario) está en «Catálogos», en la línea «Fuera de esta demo», y en el desplegable del inicio de Central en modo guiado, con su motivo.
+
 ## Qué puede hacer cada perfil
 
-**Central** (menú lateral agrupado: «Inicio»; grupo «Pedidos» con «Solicitudes», «Carritos guardados» y «Pedidos a proveedores»; grupo «Catálogos y disponibles» con «Catálogos». Solo enlaza a pantallas que existen)
+**Central** (menú lateral agrupado: «Inicio»; grupo «Pedidos» con «Solicitudes», «Carritos guardados», «Pedidos a proveedores» y «Pedidos de campaña»; grupo «Catálogos y disponibles» con «Catálogos», «Disponibles», «Control de vigencia» y «Fotografías»; grupo «Actividad» con «Cuadro de mando»; grupo «Administración» con «Usuarios», «Configuración», «Rendimiento» y «Mi cuenta». Solo enlaza a pantallas que existen)
 - «Inicio de Central»: «Solicitudes por tramitar» y «Tarifas por revisar», con «Abrir la bandeja», «Nueva carga» y «Abrir catálogos». En modo guiado, al final, el desplegable «Dónde está cada pantalla del portal actual» enlaza cada pantalla del portal con la de la demo, o dice que aún no está.
 - «Carritos guardados»: los pedidos que los gardens tienen sin enviar, por socio y proveedor, con filtro de área; sin importes ni cantidades.
 - «Pedidos a proveedores»: los pedidos que nacen al tramitar, con sus filtros y su detalle (estado, reenvío y dirección de envío).
+- «Pedidos de campaña»: lo que los socios envían desde «Campañas», con el precio que vieron y sus líneas desplegables.
+- «Disponibles» y «Control de vigencia»: los seis viveros, su última actualización y el estado según el plazo de 7 días; «Actualizar disponible» simula la carga.
+- «Fotografías», «Usuarios», «Configuración», «Rendimiento» y «Mi cuenta»: pantallas de lectura de la administración (ver el recorrido «Administración y fotografías»).
+- «Cuadro de mando»: cinco pestañas (Resumen, Socios, Proveedores, Campañas, Actividad) con los mismos importes que las pantallas de pedidos.
 - «Solicitudes»: filtros por estado («Todas», «Por tramitar», «Recibidas», «En revisión», «Tramitadas»), por «Garden» y el campo «Buscar por número, garden o proveedor». **Central no tiene buscador en la cabecera.**
 - Detalle de solicitud: «Pasar a En revisión», «Ajustar», «Confirmar porte», «Nota para el socio» con «Enviar nota» y «Marcar como Tramitada».
 - «Catálogos»: tarifa vigente de cada proveedor, filtro por área, «Nueva carga», «Continuar» una carga en curso y el nombre de cada proveedor, que abre su «Catálogo vigente» e «Historial de versiones». En la revisión, cada fila admite «Aceptar», «Corregir» o «Excluir» (y «Validar precio» si varía más de un 20 %). «Descartar carga» tira la carga.
 
-**Socio** (menú «Inicio», «Brico», «Deco», «Planta Viva», «Mis solicitudes»)
+**Socio** (menú «Inicio», «Brico», «Deco», «Planta Viva», «Campañas», «Mis solicitudes»)
 - Buscador «Producto, referencia, EAN o proveedor»: en el inicio es grande, con selector de ámbito y botón «Buscar»; en el resto de pantallas está en la cabecera. Sugiere proveedores y artículos.
 - Catálogo de un proveedor: filtros por nombre y «Familia», «Nuevo precio y novedades», vistas «Cuadrícula» y «Tabla» (en la tabla, «Añadir selección»).
 - Ficha: precio por formato y por unidad, formato de compra, disponible y «Añadir … · importe».
 - «Mi pedido»: una sola vista, por proveedor, con pedido mínimo y porte de cada uno, «Vaciar pedido», «Seguir comprando» y «Revisar solicitud».
+- «Campañas»: las campañas de la Central con sus propuestas, composición, «Tu selección» y «Enviar pedido a la Central»; «Tus pedidos de campaña» al pie.
 - «Mis solicitudes»: pestañas «Abiertas» e «Histórico», seguimiento y «Repetir pedido».
 
 ## Si algo no sale como esperas
@@ -215,4 +271,10 @@ Todo esto está construido como supuesto de demo. Son preguntas para el cliente.
 15. Escáner: ¿basta leer por código o referencia y sumar 1 formato por lectura? ¿Qué debe pasar si un código casa con artículos de dos proveedores (hoy se pide elegir)? ¿Se necesita cámara y EAN en la tarifa? Hoy la tarifa no trae EAN y el escáner es solo para Brico y Deco.
 
 **Qué queda fuera de esta demo**
-16. Ya se enseñan los carritos guardados y los pedidos a proveedores (con estados de demo, no los de WooCommerce). ¿Quieren los mismos estados que usa hoy el portal («Procesando», «Completado»)? ¿Central debe poder cambiar el estado y reenviar un pedido, o solo consultarlo, como dice hoy el texto del listado? En la pantalla de «Catálogos», la línea «Fuera de esta demo» lista lo que sigue solo en el portal actual (campañas, pedidos de campaña, usuarios, control de disponibles…). ¿Cuál de ello tiene que entrar primero en la implantación?
+16. Ya se enseñan los carritos guardados y los pedidos a proveedores (con estados de demo, no los de WooCommerce). ¿Quieren los mismos estados que usa hoy el portal («Procesando», «Completado»)? ¿Central debe poder cambiar el estado y reenviar un pedido, o solo consultarlo, como dice hoy el texto del listado? En la pantalla de «Catálogos», la línea «Fuera de esta demo» lista lo que sigue solo en el portal actual (el importador con «Sustituir catálogo completo» y «Actualizar únicamente precios», la edición de artículo, las altas de usuario…). ¿Cuál de ello tiene que entrar primero en la implantación?
+
+**Campañas, disponibles y cuadro de mando**
+17. Las propuestas de campaña con «Importe a confirmar» no suman al total. ¿Cómo se confirma ese importe: lo fija Central al tramitar el pedido, lo da el proveedor o va por una lista de precios aparte? ¿Se avisa al socio?
+18. El plazo de vigencia de un disponible es de 7 días y «Vence pronto» avisa a 2 días o menos. ¿Es el mismo plazo para todos los viveros? ¿Quién recibe el recordatorio semanal de los atrasados: el vivero, Central o los dos?
+19. En el cuadro de mando, «Importe» es la mercancía neta sin porte, igual que en «Pedidos a proveedores». ¿Qué definición quieren ver: neta, con porte o con IVA? ¿El importe de campañas debe sumarse al de proveedores o mostrarse aparte, como ahora?
+20. Las fotos que faltan: ¿quién las completa, Central o el proveedor, y desde dónde se leen (la web del vivero, el PDF…)? ¿Un artículo sin foto debe poder pedirse?
