@@ -6,11 +6,19 @@ import type { EstadoSolicitud } from '../domain/tipos';
  * criterio determinista y sus precios/totales se calculan al construir el estado.
  * Subir este número al cambiar el escenario fuerza el reinicio de lo persistido.
  */
-export const VERSION_ESCENARIO = 3;
+export const VERSION_ESCENARIO = 4;
 
+/** Dirección de envío FICTICIA de un garden (dato de escenario: la demo no usa direcciones reales). */
+export interface DireccionEnvio {
+  id: string;
+  etiqueta: string;
+  linea: string;
+  predeterminada: boolean;
+}
 export interface Garden {
   id: string;
   nombre: string;
+  direcciones: DireccionEnvio[];
 }
 export interface UsuarioDemo {
   id: string;
@@ -26,8 +34,19 @@ export interface UsuarioDemo {
 }
 
 export const gardens: Garden[] = [
-  { id: 'berroa', nombre: 'Berroa Garden' },
-  { id: 'cornella', nombre: 'Jardinarium Garden Cornellà' },
+  {
+    id: 'berroa',
+    nombre: 'Berroa Garden',
+    direcciones: [
+      { id: 'tienda', etiqueta: 'Tienda', linea: 'Calle de la Demo 12 · 00001 Ciudad de Ejemplo', predeterminada: true },
+      { id: 'almacen', etiqueta: 'Almacén', linea: 'Polígono Ficticio, nave 4 · 00001 Ciudad de Ejemplo', predeterminada: false },
+    ],
+  },
+  {
+    id: 'cornella',
+    nombre: 'Jardinarium Garden Cornellà',
+    direcciones: [{ id: 'tienda', etiqueta: 'Tienda', linea: 'Avenida de Prueba 3 · 00002 Villa de Muestra', predeterminada: true }],
+  },
 ];
 
 export const usuarios: UsuarioDemo[] = [
@@ -71,6 +90,8 @@ export interface PlantillaSolicitud {
   notasCentral?: { texto: string; el: string }[];
   /** Portes que Central confirma en la revisión (importe en `porteConfirmadoDemo`). */
   portesConfirmados?: { proveedorId: string; el: string }[];
+  /** Seguimiento del pedido a proveedor de cada bloque, una vez tramitada (el pedido nace «Enviado al proveedor»). */
+  seguimientoPedidos?: { proveedorId: string; estado: 'confirmado' | 'servido'; el: string }[];
 }
 
 /** Fechas fijas de noviembre/diciembre de 2026, ordenadas en el tiempo: fijan la numeración SOL-2026-000N. */
@@ -87,6 +108,7 @@ export const solicitudesHistoricas: PlantillaSolicitud[] = [
     ],
     nota: 'Reposición de herramienta de primavera.',
     portesConfirmados: [{ proveedorId: 'fiskars-gerber', el: '2026-11-06T09:40:00.000Z' }],
+    seguimientoPedidos: [{ proveedorId: 'fiskars-gerber', estado: 'servido', el: '2026-11-12T09:00:00.000Z' }],
   },
   {
     gardenId: 'berroa',
@@ -112,6 +134,10 @@ export const solicitudesHistoricas: PlantillaSolicitud[] = [
       { texto: 'Te enviamos la tercera caja con el siguiente pedido, sin coste de porte adicional.', el: '2026-11-12T13:10:00.000Z' },
     ],
     portesConfirmados: [{ proveedorId: 'coplant', el: '2026-11-12T15:30:00.000Z' }],
+    seguimientoPedidos: [
+      { proveedorId: 'fansa-deroma', estado: 'servido', el: '2026-11-20T10:00:00.000Z' },
+      { proveedorId: 'coplant', estado: 'confirmado', el: '2026-11-14T09:30:00.000Z' },
+    ],
   },
   {
     gardenId: 'berroa',

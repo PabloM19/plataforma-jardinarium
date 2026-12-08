@@ -5,12 +5,15 @@ import { Raiz, RedirigirInicio } from './layout/Raiz';
 import { Shell } from './layout/Shell';
 import { NoEncontrado } from './pages/NoEncontrado';
 import { Acceso } from './pages/acceso/Acceso';
+import { CarritosGuardados } from './pages/central/CarritosGuardados';
 import { CatalogoProveedorCentral } from './pages/central/CatalogoProveedorCentral';
 import { Catalogos } from './pages/central/Catalogos';
+import { DetallePedidoProveedor } from './pages/central/DetallePedidoProveedor';
 import { DetalleSolicitudCentral } from './pages/central/DetalleSolicitudCentral';
 import { InicioCentral } from './pages/central/Inicio';
 import { PaginaLote } from './pages/central/Lote';
 import { NuevaCarga } from './pages/central/NuevaCarga';
+import { PedidosProveedores } from './pages/central/PedidosProveedores';
 import { SolicitudesCentral } from './pages/central/Solicitudes';
 import { Busqueda } from './pages/socio/Busqueda';
 import { CatalogoProveedor } from './pages/socio/CatalogoProveedor';
@@ -71,6 +74,9 @@ export const rutas: RouteObject[] = [
               { index: true, element: <InicioCentral /> },
               { path: 'solicitudes', element: <SolicitudesCentral /> },
               { path: 'solicitudes/:id', element: <DetalleSolicitudCentral /> },
+              { path: 'carritos', element: <CarritosGuardados /> },
+              { path: 'pedidos-proveedores', element: <PedidosProveedores /> },
+              { path: 'pedidos-proveedores/:numero', element: <DetallePedidoProveedor /> },
               { path: 'catalogos', element: <Catalogos /> },
               { path: 'catalogos/nueva-carga', element: <NuevaCarga /> },
               { path: 'catalogos/:proveedorId', element: <CatalogoProveedorCentral /> },

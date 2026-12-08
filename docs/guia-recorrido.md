@@ -117,6 +117,29 @@ Hazlos después del recorrido guiado (con la tarifa v2 publicada) o tras «Reini
 - En «Planta Viva» abre COPLANT y «Acer campestre 10L 150/175»: formato unidad, disponible 2, 24,00 € la unidad. El botón dice «Añadir 1 unidad · 24,00 €» y el + se para en 2 (48,00 €). Es disponible de vivero: Central lo confirma al tramitar.
 - En Central, «Catálogos» tiene los filtros «Todas», «Brico», «Deco» y «Planta Viva».
 
+### Carritos guardados (Berroa → Central)
+
+Qué enseña: lo que un garden tiene a medias es visible para Central, sin importes ni cantidades, y desaparece al enviarlo. Tras «Reiniciar demo» no hay ningún pedido en curso, así que el primer paso es crear uno.
+
+1. Como Central, abre «Carritos guardados» (grupo «Pedidos» del menú). Con «Todas», «Brico», «Deco» y «Planta Viva» sale «No hay pedidos abiertos registrados», con 0 en «Socios con pedidos abiertos» y en «Pedidos abiertos».
+2. Cambia a Berroa y añade un artículo de FANSA - DEROMA (por ejemplo, «Bol Arrozal 32 cm.», 1 caja) sin enviar el pedido.
+3. Vuelve a Central → «Carritos guardados»: 1 socio y 1 pedido abierto. Berroa Garden aparece en un bloque plegable con FANSA - DEROMA, el área «Deco», «1 línea» y la hora de la última actualización. No hay un solo importe. Con el filtro «Deco» sigue el 1; con «Brico», el vacío.
+4. Cambia a Berroa, «Revisar solicitud» y «Enviar solicitud a Jardinarium». En Central, «Carritos guardados» vuelve a 0 y la solicitud está en la bandeja «Por tramitar».
+
+El borrador del escáner no aparece aquí hasta que se pasa a «Mi pedido».
+
+### Pedidos a proveedores (Central → Berroa)
+
+Qué enseña: al tramitar, cada proveedor con mercancía recibe su pedido, que Central puede seguir. Tras «Reiniciar demo» ya hay 5 pedidos (de SOL-2026-0001, 0002 y 0005) y 417,37 € de mercancía neta.
+
+1. Como Central, abre «Pedidos a proveedores». Resumen: 5 pedidos, 2 socios y 417,37 € (mercancía neta; los portes se ven en el detalle). Los filtros «Desde», «Hasta», «Proveedor», «Socio» y «Área» reducen la lista y el resumen.
+2. Abre SOL-2026-0002 desde «Solicitudes»: en «Pedidos a proveedores» salen PED-2026-0002-1 (FANSA - DEROMA, «Servido») y PED-2026-0002-2 (COPLANT, «Confirmado por el proveedor»). Un solo pedido por proveedor con mercancía.
+3. Entra en PED-2026-0005-1 (COPLANT, «Enviado al proveedor»): líneas congeladas de la solicitud con su precio, mercancía, «Porte: Pendiente de confirmar» y la dirección de envío del garden (ficticia, rotulada así).
+4. En «Estado del pedido» elige «Confirmado por el proveedor», marca «Confirmo el cambio de estado» y pulsa «Guardar estado». Sin la casilla no se guarda. El seguimiento suma el evento. «Reenviar al proveedor» pide confirmación y deja un evento, pero no envía ningún correo.
+5. Cambia a Berroa → «Mis solicitudes» → «Histórico» → SOL-2026-0005: el bloque de COPLANT dice «Pedido PED-2026-0005-1 · Confirmado por el proveedor».
+
+Los estados son de demo: «Enviado al proveedor» y «Confirmado por el proveedor» equivalen a «Procesando» en el portal actual y «Servido», a «Completado».
+
 ### Repetir pedido (Berroa)
 
 «Mis solicitudes» → «Histórico» → SOL-2026-0002 → «Repetir pedido». Llegas a «Mi pedido» con «Pedido repetido desde SOL-2026-0002» y «Se han añadido las cantidades tramitadas con el precio vigente.» En «Vaso Guffy 18 cm.», Central tramitó 2 cajas de las 3 pedidas, y el aviso dice «se añade la cantidad tramitada (2), no la solicitada (3).»
@@ -143,8 +166,10 @@ Con una solicitud nueva de 2 cajas de «Bol Arrozal 32 cm.» «En revisión»:
 
 ## Qué puede hacer cada perfil
 
-**Central** (menú «Inicio», «Solicitudes», «Catálogos»)
-- «Inicio de Central»: «Solicitudes por tramitar» y «Tarifas por revisar», con «Abrir la bandeja», «Nueva carga» y «Abrir catálogos».
+**Central** (menú lateral agrupado: «Inicio»; grupo «Pedidos» con «Solicitudes», «Carritos guardados» y «Pedidos a proveedores»; grupo «Catálogos y disponibles» con «Catálogos». Solo enlaza a pantallas que existen)
+- «Inicio de Central»: «Solicitudes por tramitar» y «Tarifas por revisar», con «Abrir la bandeja», «Nueva carga» y «Abrir catálogos». En modo guiado, al final, el desplegable «Dónde está cada pantalla del portal actual» enlaza cada pantalla del portal con la de la demo, o dice que aún no está.
+- «Carritos guardados»: los pedidos que los gardens tienen sin enviar, por socio y proveedor, con filtro de área; sin importes ni cantidades.
+- «Pedidos a proveedores»: los pedidos que nacen al tramitar, con sus filtros y su detalle (estado, reenvío y dirección de envío).
 - «Solicitudes»: filtros por estado («Todas», «Por tramitar», «Recibidas», «En revisión», «Tramitadas»), por «Garden» y el campo «Buscar por número, garden o proveedor». **Central no tiene buscador en la cabecera.**
 - Detalle de solicitud: «Pasar a En revisión», «Ajustar», «Confirmar porte», «Nota para el socio» con «Enviar nota» y «Marcar como Tramitada».
 - «Catálogos»: tarifa vigente de cada proveedor, filtro por área, «Nueva carga», «Continuar» una carga en curso y el nombre de cada proveedor, que abre su «Catálogo vigente» e «Historial de versiones». En la revisión, cada fila admite «Aceptar», «Corregir» o «Excluir» (y «Validar precio» si varía más de un 20 %). «Descartar carga» tira la carga.
@@ -190,4 +215,4 @@ Todo esto está construido como supuesto de demo. Son preguntas para el cliente.
 15. Escáner: ¿basta leer por código o referencia y sumar 1 formato por lectura? ¿Qué debe pasar si un código casa con artículos de dos proveedores (hoy se pide elegir)? ¿Se necesita cámara y EAN en la tarifa? Hoy la tarifa no trae EAN y el escáner es solo para Brico y Deco.
 
 **Qué queda fuera de esta demo**
-16. Campañas, carritos guardados, pedidos de WooCommerce, usuarios y control de disponibles siguen en el portal actual. ¿Cuál de ellos tiene que entrar primero en la implantación?
+16. Ya se enseñan los carritos guardados y los pedidos a proveedores (con estados de demo, no los de WooCommerce). ¿Quieren los mismos estados que usa hoy el portal («Procesando», «Completado»)? ¿Central debe poder cambiar el estado y reenviar un pedido, o solo consultarlo, como dice hoy el texto del listado? En la pantalla de «Catálogos», la línea «Fuera de esta demo» lista lo que sigue solo en el portal actual (campañas, pedidos de campaña, usuarios, control de disponibles…). ¿Cuál de ello tiene que entrar primero en la implantación?

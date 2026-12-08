@@ -1,11 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { RouterProvider, createMemoryRouter } from 'react-router';
+import { RouterProvider, createMemoryRouter, matchRoutes } from 'react-router';
+import { MAPA_PORTAL } from '../data/mapa-portal';
 import { semilla } from '../domain/fixtures';
 import { rutas } from '../router';
 import { useDemo } from '../store/demo';
 import { useInterfaz } from '../store/interfaz';
 import { GuardaRol } from './GuardaRol';
+import { GRUPOS_MENU_CENTRAL } from './menu-central';
 import { PantallaCarga } from './Preparacion';
 
 function montar(ruta: string) {
@@ -60,6 +62,47 @@ describe('shell y router con sesión real', () => {
     expect(screen.getByTestId('sidebar')).toHaveAttribute('data-rol', 'central');
   });
 
+  it('el menú de Central agrupa Pedidos y Catálogos y disponibles, solo enlaza a rutas que existen y un único enlace dice «Catálogos»', async () => {
+    sesion('usr-central');
+    montar('/central');
+    const menu = await screen.findByRole('navigation', { name: 'Menú de Central' });
+    expect(within(menu).getByRole('group', { name: 'Pedidos' })).toBeInTheDocument();
+    expect(within(menu).getByRole('group', { name: 'Catálogos y disponibles' })).toBeInTheDocument();
+    expect(menu).not.toHaveTextContent('Pronto');
+    expect(within(menu).getAllByRole('link', { name: /Catálogos/ })).toHaveLength(1);
+    const enlaces = within(menu).getAllByRole('link').map((a) => a.getAttribute('href')!);
+    expect(enlaces).toEqual(['/central', '/central/solicitudes', '/central/carritos', '/central/pedidos-proveedores', '/central/catalogos']);
+    for (const href of enlaces) {
+      const ultima = matchRoutes(rutas, href)?.at(-1);
+      expect(ultima?.route.path, href).not.toBe('*');
+      expect(ultima, href).toBeDefined();
+    }
+  });
+  it('un grupo sin entradas no se pinta', () => {
+    const vacios = GRUPOS_MENU_CENTRAL.filter((g) => g.entradas.length === 0);
+    expect(vacios).toEqual([]);
+    for (const g of GRUPOS_MENU_CENTRAL) expect(new Set(g.entradas.map((e) => e.to)).size).toBe(g.entradas.length);
+  });
+  it('con el menú plegado, el rótulo del grupo es un separador con title', async () => {
+    sesion('usr-central');
+    const u = userEvent.setup();
+    montar('/central');
+    await u.click(await screen.findByRole('button', { name: 'Plegar menú lateral' }));
+    const separadores = within(screen.getByRole('navigation', { name: 'Menú de Central' })).getAllByRole('separator');
+    expect(separadores.map((x) => x.getAttribute('title'))).toEqual(['Pedidos', 'Catálogos y disponibles']);
+  });
+  it('en modo guiado el inicio de Central trae «Dónde está cada pantalla del portal actual» y en libre no', async () => {
+    sesion('usr-central', 'guiado');
+    montar('/central');
+    expect(await screen.findByText('Dónde está cada pantalla del portal actual')).toBeInTheDocument();
+    expect(screen.getAllByTestId('pantalla-portal')).toHaveLength(MAPA_PORTAL.length);
+  });
+  it('en modo libre no aparece el mapa del portal', async () => {
+    sesion('usr-central', 'libre');
+    montar('/central');
+    await screen.findByRole('heading', { name: 'Solicitudes por tramitar' });
+    expect(screen.queryByTestId('mapa-portal')).toBeNull();
+  });
   it('Central no tiene campos de búsqueda deshabilitados y su inicio trae las dos listas de trabajo', async () => {
     sesion('usr-central');
     const { container } = render(<RouterProvider router={createMemoryRouter(rutas, { initialEntries: ['/central'] })} />);

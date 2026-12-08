@@ -4,7 +4,7 @@ import { expect, type Page } from '@playwright/test';
 import { aplicarCondicionesDemo, usuarios } from '../src/data/escenario-demo';
 import { hidratarSemilla } from '../src/data/cargar-semilla';
 import type { SemillaPortal, SemillaPortalCompacta } from '../src/data/esquema-semilla';
-import { construirBaseDemo } from '../src/domain/estado-inicial';
+import { construirBaseDemo, estadoInicialDesdeBase } from '../src/domain/estado-inicial';
 import { generarFilas } from '../src/domain/lote-simulado';
 import { porteDeProveedor } from '../src/domain/carrito';
 import { porteEfectivo, sumar, totalLinea } from '../src/domain/dinero';
@@ -102,4 +102,18 @@ export function filasEsperadas(proveedorId: string) {
   baseCache ??= construirBaseDemo(hidratarSemilla(cruda));
   const p = baseCache.proveedores[proveedorId]!;
   return generarFilas(proveedorId, baseCache.productos, [], p.vertical);
+}
+
+/** Estado inicial de la demo (el que deja «Reiniciar demo»), calculado con el dominio y la semilla real. */
+export function estadoDePartida() {
+  baseCache ??= construirBaseDemo(hidratarSemilla(cruda));
+  return { estado: estadoInicialDesdeBase(baseCache), proveedores: baseCache.proveedores };
+}
+
+/** A 390 × 844 la página no desborda en horizontal (las tablas anchas llevan su propio desplazamiento). */
+export async function sinDesbordeA390(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: 'la página no desborda a 390 px' })
+    .toBeLessThanOrEqual(390);
 }

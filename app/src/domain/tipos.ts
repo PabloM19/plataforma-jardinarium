@@ -145,6 +145,15 @@ export interface Lote {
   versionResultante: number | null;
 }
 
+/** Estados de un pedido a proveedor (de demo; el portal real usa los de WooCommerce). */
+export type EstadoPedidoProveedor = 'enviado' | 'confirmado' | 'servido';
+export interface EventoPedido {
+  tipo: 'estado' | 'reenvio';
+  estado?: EstadoPedidoProveedor;
+  el: string;
+  por: string;
+}
+
 /**
  * Estado MUTABLE y persistido. El catálogo base (4.759 artículos) NO está aquí: sale de la semilla
  * (`BaseCatalogo`) y el estado derivado = base + `overrides`.
@@ -162,6 +171,10 @@ export interface EstadoDemo {
   solicitudes: Solicitud[];
   contadorSolicitudes: number;
   lotes: Lote[];
+  /** Seguimiento de cada pedido a proveedor (clave `PED-2026-0002-1`). El pedido en sí se deriva de la solicitud. */
+  seguimientoPedidos: Record<string, EventoPedido[]>;
+  /** Última vez que cada garden tocó su carrito (ISO), por gardenId. */
+  carritosActualizadosEl: Record<string, string>;
 }
 
 /** Catálogo base derivado de la semilla (no persistido). */

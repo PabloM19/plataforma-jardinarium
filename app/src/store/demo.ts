@@ -23,6 +23,7 @@ import {
   sustituirArchivo,
   type DatosArchivo,
 } from '../domain/lote-simulado';
+import { cambiarEstadoPedido as cambiarEstadoPedidoDominio, reenviarPedido as reenviarPedidoDominio } from '../domain/pedidos-proveedor';
 import {
   ajustarLinea,
   anadirNota,
@@ -37,7 +38,9 @@ import type {
   Cent,
   DecisionFila,
   EstadoDemo,
+  EstadoPedidoProveedor,
   EstadoSolicitud,
+  LineaCarrito,
   Lote,
   Producto,
   Rol,
@@ -93,6 +96,10 @@ export interface StoreDemo {
   decidirFila: (loteId: string, filaId: string, decision: DecisionFila, correccion?: Partial<Producto> | null) => void;
   aceptarSinIncidencia: (loteId: string) => void;
   publicarLote: (loteId: string) => void;
+  /** Central cambia el estado de un pedido a proveedor (solo hacia delante). */
+  cambiarEstadoPedido: (numero: string, estado: EstadoPedidoProveedor) => void;
+  /** Central anota un reenvío al proveedor (en la demo no se envía correo). */
+  reenviarPedido: (numero: string) => void;
 }
 
 export interface OpcionesStore {
@@ -148,6 +155,12 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             return { ...e, lotes: e.lotes.map((l) => (l.id === id ? f(l) : l)) };
           });
         const carritoActual = (e: EstadoDemo, gardenId: string) => e.carritos[gardenId] ?? [];
+        /** Único punto que escribe un carrito: guarda también cuándo lo tocó el garden (lo que ve Central). */
+        const guardarCarrito = (e: EstadoDemo, gardenId: string, carrito: LineaCarrito[]): EstadoDemo => ({
+          ...e,
+          carritos: { ...e.carritos, [gardenId]: carrito },
+          carritosActualizadosEl: { ...e.carritosActualizadosEl, [gardenId]: reloj() },
+        });
         const borradorActual = (e: EstadoDemo, gardenId: string) => e.borradoresEscaner[gardenId] ?? [];
         const producto = (id: string) => {
           const p = productos()[id];
@@ -198,7 +211,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
               const r = anadirAlCarrito(carritoActual(e, gardenId), producto(productoId), formatos);
               aviso = r.aviso;
               anadidos = r.anadidos ?? 0;
-              return { ...e, carritos: { ...e.carritos, [gardenId]: r.carrito } };
+              return guardarCarrito(e, gardenId, r.carrito);
             });
             return { aviso, anadidos };
           },
@@ -208,22 +221,22 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             muta((e) => {
               const r = fijarFormatos(carritoActual(e, gardenId), producto(productoId), formatos);
               aviso = r.aviso;
-              return { ...e, carritos: { ...e.carritos, [gardenId]: r.carrito } };
+              return guardarCarrito(e, gardenId, r.carrito);
             });
             return { aviso };
           },
           quitarDelCarrito: (productoId) => {
             const { gardenId } = socio();
-            muta((e) => ({ ...e, carritos: { ...e.carritos, [gardenId]: quitarDelCarrito(carritoActual(e, gardenId), productoId) } }));
+            muta((e) => guardarCarrito(e, gardenId, quitarDelCarrito(carritoActual(e, gardenId), productoId)));
           },
           vaciarCarrito: () => {
             const { gardenId } = socio();
-            muta((e) => ({ ...e, carritos: { ...e.carritos, [gardenId]: [] } }));
+            muta((e) => guardarCarrito(e, gardenId, []));
           },
           reconocerPrecios: () => {
             const { gardenId } = socio();
             const ps = productos();
-            muta((e) => ({ ...e, carritos: { ...e.carritos, [gardenId]: reconocerPrecios(carritoActual(e, gardenId), ps) } }));
+            muta((e) => guardarCarrito(e, gardenId, reconocerPrecios(carritoActual(e, gardenId), ps)));
           },
           enviarSolicitud: (nota, preciosRevisados) => {
             const { u, gardenId } = socio();
@@ -257,7 +270,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
                 const precio = previa?.precioAlAnadir ?? l.precioAlAnadir;
                 carrito = res.carrito.map((x) => (x.productoId === l.productoId ? { ...x, precioAlAnadir: precio } : x));
               }
-              return { ...e, carritos: { ...e.carritos, [gardenId]: carrito } };
+              return guardarCarrito(e, gardenId, carrito);
             });
             return { avisos };
           },
@@ -311,11 +324,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             muta((e) => {
               const r = pasarAPedido(carritoActual(e, gardenId), borradorActual(e, gardenId), ps);
               avisos = r.avisos;
-              return {
-                ...e,
-                carritos: { ...e.carritos, [gardenId]: r.carrito },
-                borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: [] },
-              };
+              return { ...guardarCarrito(e, gardenId, r.carrito), borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: [] } };
             });
             return { avisos };
           },
@@ -382,6 +391,18 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
           aceptarSinIncidencia: (loteId) => {
             central();
             cambiarLote(loteId, aceptarSinIncidencia);
+          },
+          cambiarEstadoPedido: (numero, nuevo) => {
+            const u = central();
+            const el = reloj();
+            const b = baseOError();
+            muta((e) => cambiarEstadoPedidoDominio(e, b.proveedores, numero, nuevo, el, u.nombre));
+          },
+          reenviarPedido: (numero) => {
+            const u = central();
+            const el = reloj();
+            const b = baseOError();
+            muta((e) => reenviarPedidoDominio(e, b.proveedores, numero, el, u.nombre));
           },
           publicarLote: (loteId) => {
             const u = central();

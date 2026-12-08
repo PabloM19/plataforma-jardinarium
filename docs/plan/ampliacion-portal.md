@@ -243,9 +243,10 @@ Quien ejecute una fase lee su fase y esta sección. Las siete primeras vienen de
 
 ## Fases
 
-### Fase 1 — Central por grupos, carritos guardados y pedidos a proveedores  [ ]
+### Fase 1 — Central por grupos, carritos guardados y pedidos a proveedores  [x]
 - Objetivo: que Central vea su trabajo ordenado en grupos y distinga de un vistazo lo que un garden tiene a medias, lo que ha solicitado y lo que ya se ha pedido a cada proveedor.
 - Antes de empezar: anota aquí el recuento real de tests (`npm test` y `npm run e2e`).
+  - Recuento de partida (08/12/2026, commit `08a2673`): **440 tests unitarios** (`npm test`) y **119 e2e** (`npx playwright test --list`, 12 specs).
 - Datos de escenario:
   - `data/mapa-portal.ts`: una fila por pantalla del inventario (nombre en el portal, bloque, `ruta` en la demo o `null`, y `fuera: true` para las de «Fuera de alcance»).
   - `data/escenario-demo.ts`: `Garden.direcciones` (ficticias, una predeterminada); `PlantillaSolicitud.seguimientoPedidos?: { proveedorId; estado; el }[]` con SOL-2026-0001 servido y, en 0002, un bloque servido y otro confirmado (0005 queda en «Enviado»). `VERSION_ESCENARIO` 3 → 4.
@@ -286,6 +287,15 @@ Quien ejecute una fase lee su fase y esta sección. Las siete primeras vienen de
 - Interfaz: sí. Entradas externas: no (selectores y casillas; filtros de la URL saneados contra valores conocidos).
 - Revisiones: revisor + seguridad (permiso por rol y que un garden solo vea los pedidos de sus solicitudes).
 - Guía: en «Qué puede hacer cada perfil», el menú de Central por grupos. Dos recorridos opcionales: «Carritos guardados» (Berroa añade sin enviar, Central lo ve, Berroa envía y pasa a la bandeja) y «Pedidos a proveedores» (de SOL-2026-0002 a sus dos pedidos, cambiar un estado y verlo como Berroa). Se reescribe la pregunta 16.
+- Desviaciones (Fase 1):
+  - `AccionDemo` y `NotaDemo` están creados y probados (`ui/ui.test.tsx`), pero `AccionDemo` no se usa todavía en ninguna pantalla: ninguna acción de esta fase es «de mentira» («Reenviar» y «Guardar estado» sí se ejecutan). Lo estrenan las Fases 2 y siguientes.
+  - `cambiarEstadoPedido` admite saltar estados hacia delante (de «Enviado» directo a «Servido»), no solo al siguiente; lo que no admite es ir hacia atrás ni repetir el actual. Así el escenario fija «Servido» sin pasos intermedios inventados.
+  - Sin la casilla «Confirmo el cambio de estado», «Guardar estado» no cambia nada y muestra un aviso («Marca … para guardarlo»), en lugar de no responder.
+  - `PedidoProveedor` gana `creadoPor` (quien tramitó) para dibujar el primer evento del seguimiento (`historialPedido`). Además se añaden `pedidosDeGarden`, `equivalenciaPortal` y `fechaFiltroValida` (sanea `desde`/`hasta` de la URL) en `domain/pedidos-proveedor.ts`, y `filasDeArea` en `domain/carritos-guardados.ts`.
+  - La columna «Importe» y el resumen de «Pedidos a proveedores» son la **mercancía neta sin portes** (el porte va en el detalle, con «Pendiente de confirmar» cuando no se conoce): es la definición que debe cuadrar con el cuadro de mando de la Fase 4. Total de partida: 5 pedidos, 2 socios.
+  - `data/mapa-portal.ts` ya lista todas las pantallas del inventario, también las de fases posteriores (con `ruta: null` hasta que se creen), más dos de «fuera de alcance». Por eso la frase `fuera-de-demo` se deriva de **todas** las pantallas sin ruta (pendientes y fuera de alcance) y encoge fase a fase; el test de la Fase 1 solo comprueba que toda ruta no nula existe (la comprobación «cada pantalla tiene ruta o es fuera de alcance» corresponde al cierre de la Fase 7).
+  - Seguimiento de partida elegido: SOL-2026-0001 servido; SOL-2026-0002, FANSA - DEROMA servido y COPLANT confirmado; SOL-2026-0005 sin seguimiento (nace «Enviado»).
+  - Direcciones ficticias de los gardens en `data/escenario-demo.ts` (`Garden.direcciones`); el detalle del pedido enseña la predeterminada rotulada «Dirección ficticia de demo».
 
 ### Fase 2 — Disponibles de vivero: seis orígenes, actualización y control de vigencia  [ ]
 - Objetivo: que Central encuentre los seis importadores de vivero con su forma de entrada, actualice un disponible y vea qué orígenes están al día, y que el socio lea la fecha nueva.

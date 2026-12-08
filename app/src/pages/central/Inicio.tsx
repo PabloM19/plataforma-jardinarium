@@ -1,6 +1,7 @@
-import { ArrowRight, FilePlus2, Inbox, Library } from 'lucide-react';
+import { ArrowRight, ChevronDown, FilePlus2, Inbox, Library } from 'lucide-react';
 import { Link } from 'react-router';
 import { gardenPorId } from '../../data/escenario-demo';
+import { MAPA_PORTAL, rutaSinConsulta } from '../../data/mapa-portal';
 import { formatFecha } from '../../domain/fechas';
 import { contadoresCentral, solicitudesCentral, tarifasPorRevisar } from '../../domain/selectores';
 import { useDemo } from '../../store/demo';
@@ -118,6 +119,31 @@ export function InicioCentral() {
           </div>
         </article>
       </section>
+
+      {estado.modo === 'guiado' && (
+        <details data-testid="mapa-portal" className="group rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-marca-oscuro [&::-webkit-details-marker]:hidden">
+            Dónde está cada pantalla del portal actual
+            <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-texto-suave transition-transform group-open:rotate-180" />
+          </summary>
+          <ul className="mt-4 grid gap-x-8 gap-y-2 text-sm md:grid-cols-2">
+            {MAPA_PORTAL.map((x) => (
+              <li key={x.id} data-testid="pantalla-portal" className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="text-texto">{x.nombre}</span>
+                {x.ruta && x.perfil === 'central' ? (
+                  <Link to={x.ruta} className="font-semibold text-marca hover:underline">
+                    Abrir en la demo
+                  </Link>
+                ) : x.ruta ? (
+                  <span className="cifras text-xs text-texto-suave">Perfil de socio · {rutaSinConsulta(x.ruta)}</span>
+                ) : (
+                  <span className="text-xs text-texto-suave">{x.fuera ? 'Fuera de alcance' : 'Aún no está en la demo'}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </div>
   );
 }
