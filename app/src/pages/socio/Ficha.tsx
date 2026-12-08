@@ -2,6 +2,7 @@ import { ArrowLeft, Check, Info, ShoppingCart, Truck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { avisoRecorte, cantidadInicial, equivalenciaCompleta, nombreFormato, puedeAnadir, referenciaLogistica, restoAnadible, textoAnadir, textoDisponible, unidadesDisponibles } from '../../domain/cantidades';
+import { areaDeProveedor } from '../../domain/areas';
 import { etiquetaVersion } from '../../domain/catalogo-vista';
 import { formatEuros, textoPrecioFormato, totalLinea } from '../../domain/dinero';
 import { formatUnidades } from '../../domain/fechas';
@@ -89,7 +90,7 @@ function FichaProducto({ productoId }: { productoId: string }) {
         titulo={p.nombre}
         migas={[
           { etiqueta: 'Inicio', to: '/socio' },
-          { etiqueta: proveedor?.vertical === 'planta' ? 'Planta Viva' : 'Brico/Deco', to: `/socio/${proveedor?.vertical ?? 'brico'}` },
+          ...(proveedor ? [{ etiqueta: areaDeProveedor(proveedor).nombre, to: areaDeProveedor(proveedor).ruta }] : []),
           { etiqueta: proveedor?.nombre ?? '', to: ruta },
           { etiqueta: p.nombre },
         ]}

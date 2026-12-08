@@ -173,6 +173,13 @@ export function textoPortesPendientes(nombres: readonly string[]): string | null
   return d === null ? null : d.charAt(0).toUpperCase() + d.slice(1);
 }
 
+/** Concordancia de las frases sobre portes pendientes con 1 o varios: una sola fuente para resumen, acuse y modal. */
+export function frasesPortePendiente(n: number): { confirma: string; noSumado: string; confirmarlo: string } {
+  return n > 1
+    ? { confirma: 'los confirma Central', noSumado: 'no están sumados', confirmarlo: 'confirmarlos' }
+    : { confirma: 'lo confirma Central', noSumado: 'no está sumado', confirmarlo: 'confirmarlo' };
+}
+
 /** Rótulo del total: con algún porte pendiente el importe es parcial. Regla única de Central y del socio. */
 export function etiquetaTotal(r: Pick<ResumenImportes, 'portesPendientes'>): string {
   return r.portesPendientes > 0 ? 'Importe parcial sin IVA' : 'Total sin IVA';

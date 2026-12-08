@@ -80,7 +80,7 @@ export function Cajetin({ archivos, onAnadir, onRetirar, maximo = 12 }: Props) {
         </div>
         <h2 className="relative mt-5 text-xl text-central-oscuro md:text-2xl">{encima ? 'Suéltalos para añadirlos' : 'Arrastra aquí las tarifas del proveedor'}</h2>
         <p id={idAyuda} className="relative mx-auto mt-1 max-w-md text-sm text-texto-suave">
-          Puedes soltar varios documentos a la vez: hojas de cálculo, PDF o fotos de una tarifa en papel.
+          Reúne en una carga los originales del proveedor: Excel, PDF y fotos.
         </p>
         <div className="relative mt-4 flex flex-wrap items-center justify-center gap-1.5" aria-hidden="true">
           {FORMATOS.map((f) => (

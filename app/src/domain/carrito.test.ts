@@ -1,5 +1,6 @@
 import {
   etiquetaTotal,
+  frasesPortePendiente,
   textoPortesPendientes,
   agruparPorProveedor,
   anadirAlCarrito,
@@ -122,6 +123,10 @@ describe('rótulos de porte pendiente', () => {
     expect(textoPortesPendientes([])).toBeNull();
     expect(textoPortesPendientes(['COPLANT'])).toBe('Porte de COPLANT pendiente');
     expect(textoPortesPendientes(['COPLANT', 'FISKARS - GERBER'])).toBe('2 portes pendientes');
+  });
+  it('frasesPortePendiente concuerda en singular y plural', () => {
+    expect(frasesPortePendiente(1)).toEqual({ confirma: 'lo confirma Central', noSumado: 'no está sumado', confirmarlo: 'confirmarlo' });
+    expect(frasesPortePendiente(2)).toEqual({ confirma: 'los confirma Central', noSumado: 'no están sumados', confirmarlo: 'confirmarlos' });
   });
   it('etiquetaTotal es «Importe parcial sin IVA» solo con algún porte pendiente', () => {
     expect(etiquetaTotal({ portesPendientes: 0 })).toBe('Total sin IVA');

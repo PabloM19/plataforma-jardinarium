@@ -1,10 +1,11 @@
+import { areaDeProveedor, type Area } from './areas';
 import { maxFormatos } from './cantidades';
 import type { SemillaProveedor } from '../data/esquema-semilla';
 import { aCentimos, formatEuros, sumar, totalLinea } from './dinero';
 import { formatFecha } from './fechas';
 import { badgesProducto } from './selectores';
 import type { DesglosePublicacion } from './catalogo';
-import type { Cent, Producto, VersionCatalogo } from './tipos';
+import type { Cent, CatalogoProveedor, Producto, VersionCatalogo } from './tipos';
 
 export interface FamiliaConRecuento {
   familia: string;
@@ -78,6 +79,34 @@ export function etiquetaVersion(v: VersionCatalogo | null): string {
 /** «Tarifa v2» (o «Sin tarifa vigente»), para etiquetas cortas. */
 export function etiquetaVersionCorta(v: VersionCatalogo | null): string {
   return v ? `Tarifa v${v.numero}` : 'Sin tarifa vigente';
+}
+
+export interface TarifaActualizada {
+  proveedor: SemillaProveedor;
+  area: Area;
+  version: VersionCatalogo;
+  /** Fecha de la versión vigente (ISO). */
+  publicadaEl: string;
+  /** La versión vigente trae altas o cambios de precio que enseñar (toda versión posterior a la inicial). */
+  conNovedades: boolean;
+}
+
+/** Últimas tarifas publicadas (versión vigente con fecha), la más reciente primero; solo proveedores con catálogo. */
+export function tarifasActualizadas(
+  proveedores: Record<string, SemillaProveedor>,
+  catalogos: Record<string, CatalogoProveedor>,
+  max: number,
+): TarifaActualizada[] {
+  const lista: TarifaActualizada[] = [];
+  for (const proveedor of Object.values(proveedores)) {
+    if (!proveedor.conArticulos) continue;
+    const versiones = catalogos[proveedor.id]?.versiones;
+    const version = versiones?.[versiones.length - 1];
+    if (!version?.publicadaEl) continue;
+    lista.push({ proveedor, area: areaDeProveedor(proveedor), version, publicadaEl: version.publicadaEl, conNovedades: version.numero > 1 });
+  }
+  lista.sort((a, b) => (a.publicadaEl < b.publicadaEl ? 1 : a.publicadaEl > b.publicadaEl ? -1 : 0) || (a.proveedor.id < b.proveedor.id ? -1 : 1));
+  return lista.slice(0, max);
 }
 
 export interface TextoCondiciones {

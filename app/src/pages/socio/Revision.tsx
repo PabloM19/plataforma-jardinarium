@@ -138,7 +138,7 @@ export function Revision() {
 
           <details className="group rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-marca-oscuro [&::-webkit-details-marker]:hidden">
-              <span>Añadir una nota para Central <span className="text-sm font-normal text-texto-suave">(opcional)</span></span>
+              <span>Añadir una nota para Central <span className="text-sm font-normal text-texto-suave">{nota.trim() ? '· con texto' : '(opcional)'}</span></span>
               <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-texto-suave transition-transform group-open:rotate-180" />
             </summary>
             <label htmlFor="nota-socio" className="sr-only">Nota para Central</label>

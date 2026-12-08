@@ -1,4 +1,4 @@
-import { destacados, totalPublicados, etiquetaVersion, textoCondiciones, familiasDeProveedor, importeSeleccion, recuentoPorProveedor, textoAceptarMasivo, textoPieRevision, textoRecuentoLote, textosPublicacion } from './catalogo-vista';
+import { destacados, totalPublicados, etiquetaVersion, textoCondiciones, familiasDeProveedor, importeSeleccion, recuentoPorProveedor, textoAceptarMasivo, textoPieRevision, textoRecuentoLote, textosPublicacion, tarifasActualizadas } from './catalogo-vista';
 import { aCentimos, formatEuros, totalLinea } from './dinero';
 import { baseMinima } from './fixtures';
 
@@ -97,5 +97,22 @@ describe('textos de publicación y revisión', () => {
     expect(textoAceptarMasivo(0, 1)).toBe('1 fila aceptada');
     expect(textoPieRevision(247, 3, 0)).toBe('247 listas para publicar · 3 pendientes');
     expect(textoPieRevision(1, 1, 2)).toBe('1 lista para publicar · 1 pendiente · 2 excluidas');
+  });
+});
+
+describe('tarifas actualizadas', () => {
+  const v = (numero: number, publicadaEl: string | null) => ({ numero, publicadaEl, publicadaPor: 'x', loteId: null, resumen: { altas: 0, cambios: 0, pendientes: 0, excluidas: 0 } });
+  it('ordena por fecha de la versión vigente, con su área, y respeta el máximo', () => {
+    const cat = {
+      'fansa-deroma': { proveedorId: 'fansa-deroma', versiones: [v(1, '2026-10-01'), v(2, '2026-12-05')] },
+      'fiskars-gerber': { proveedorId: 'fiskars-gerber', versiones: [v(1, '2026-11-20')] },
+      coplant: { proveedorId: 'coplant', versiones: [v(1, null)] },
+    };
+    const r = tarifasActualizadas(base.proveedores, cat, 5);
+    expect(r.map((t) => [t.proveedor.id, t.area.id, t.version.numero, t.conNovedades])).toEqual([
+      ['fansa-deroma', 'deco', 2, true],
+      ['fiskars-gerber', 'brico', 1, false],
+    ]);
+    expect(tarifasActualizadas(base.proveedores, cat, 1)).toHaveLength(1);
   });
 });

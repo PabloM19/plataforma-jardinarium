@@ -179,6 +179,17 @@ describe('solicitudes', () => {
       expect(repetirPedido(s0, base.productos).avisos.join(' ')).not.toMatch(/cantidad tramitada/);
     }
   });
+  it('repetirPedido no contradice el recorte por disponible con el aviso de cantidad tramitada', () => {
+    const c = P('coplant:COP-3003');
+    const carrito = anadirAlCarrito([], c, 6).carrito;
+    const s0 = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'M', contador: 0 });
+    const aj = ajustarLinea(cambiarEstado(s0, 'en_revision', EL, 'Laia'), base.productos, { productoId: c.id, formatos: 4, motivo: 'Sin stock', el: EL, por: 'Laia' });
+    const reducido = { ...base.productos, [c.id]: { ...c, disponible: { ...c.disponible!, cantidad: 2 } } };
+    const r = repetirPedido(aj, reducido);
+    expect(r.lineas[0]).toMatchObject({ productoId: c.id, formatos: 2 });
+    expect(r.avisos.join(' ')).toMatch(/4 → 2 formatos/);
+    expect(r.avisos.join(' ')).not.toMatch(/cantidad tramitada/);
+  });
   it('repetirPedido omite artículos que ya no están en catálogo', () => {
     const s = solicitudBase();
     const sin = { ...base.productos, 'fansa-deroma:DER-1001': { ...P('fansa-deroma:DER-1001'), publicado: false } };

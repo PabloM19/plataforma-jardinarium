@@ -36,6 +36,12 @@ export const usuarios: UsuarioDemo[] = [
   { id: 'usr-central', nombre: 'Laia Soler', etiqueta: 'Central', rol: 'central', gardenId: null, email: 'central@jardinarium.example', cargo: 'Compras y tramitación' },
 ];
 
+/**
+ * Proveedores que el portal real publica en Deco (el resto de los que no son viveros va a Brico). A validar con Jardinarium:
+ * la semilla solo distingue «brico» y «planta», así que la pertenencia a Deco es un dato del escenario.
+ */
+export const proveedoresDeco: readonly string[] = ['fansa-deroma'];
+
 /** Proveedor de la tarifa del guion (modo guiado). */
 export const proveedorGuion = 'fansa-deroma';
 

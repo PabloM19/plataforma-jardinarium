@@ -161,6 +161,12 @@ describe('estado y porte en pantalla', () => {
     render(<ResumenImportes resumen={{ mercancia: 100, portes: 0, portesPendientes: 2, proveedoresPortePendiente: ['A', 'B'], total: 100 }} />);
     expect(screen.getByTestId('porte-pendiente')).toHaveTextContent('2 portes pendientes');
     expect(screen.getByText(/\(A, B\)/)).toBeInTheDocument();
+    expect(screen.getByText(/los confirma Central y no están sumados en el total/)).toBeInTheDocument();
+  });
+
+  it('ResumenImportes con un solo porte pendiente concuerda en singular', () => {
+    render(<ResumenImportes resumen={{ mercancia: 100, portes: 0, portesPendientes: 1, proveedoresPortePendiente: ['A'], total: 100 }} />);
+    expect(screen.getByText(/lo confirma Central y no está sumado en el total/)).toBeInTheDocument();
   });
 
   it('BloqueProveedor rotula el porte confirmado por Central y no el pendiente', () => {

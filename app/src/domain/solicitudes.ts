@@ -443,8 +443,9 @@ export function repetirPedido(s: Solicitud, productos: Record<string, Producto>)
       if (Math.abs(p.precioNeto - l.precioNetoUnidad) > 1e-9) {
         avisos.push(`«${l.nombre}»: el precio pasa de ${formatPrecio(l.precioNetoUnidad)} a ${formatPrecio(p.precioNeto)}.`);
       }
-      if (lineaAjustada(l)) {
-        avisos.push(`${l.nombre}: se añade la cantidad tramitada (${l.formatosActuales}), no la solicitada (${l.formatosSolicitados}).`);
+      // Con recorte por disponible ya hay un aviso con la cantidad real: no se repite con otra cifra.
+      if (!aviso && lineaAjustada(l)) {
+        avisos.push(`${l.nombre}: se añade la cantidad tramitada (${formatos}), no la solicitada (${l.formatosSolicitados}).`);
       }
       lineas.push({ productoId: p.id, formatos, precioAlAnadir: p.precioNeto });
     }

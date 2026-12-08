@@ -1,8 +1,7 @@
 import { Search, Store, X } from 'lucide-react';
-import type { Vertical } from '../data/esquema-semilla';
 import { useDeferredValue, useId, useMemo, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
-import { AREAS } from '../domain/areas';
+import { AREAS, type AreaId } from '../domain/areas';
 import { MAX_CONSULTA, MIN_CONSULTA_PROVEEDOR, buscar, buscarProveedores } from '../domain/busqueda';
 import { formatEuros, totalLinea } from '../domain/dinero';
 import { formatNumero } from '../domain/fechas';
@@ -30,7 +29,7 @@ export function BuscadorCatalogo({ variante }: { variante: VarianteBuscador }) {
   const grande = variante === 'pagina';
   const idCampo = useId();
   // Solo la variante de página tiene selector de ámbito («Todo el catálogo» o un área).
-  const [ambito, setAmbito] = useState<'todas' | Vertical>('todas');
+  const [ambito, setAmbito] = useState<'todas' | AreaId>('todas');
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [params] = useSearchParams();

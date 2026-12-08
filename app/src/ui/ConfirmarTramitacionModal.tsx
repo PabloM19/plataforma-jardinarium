@@ -1,4 +1,4 @@
-import { etiquetaTotal, textoPortesPendientes } from '../domain/carrito';
+import { etiquetaTotal, frasesPortePendiente, textoPortesPendientes } from '../domain/carrito';
 import { resumenTramitacion } from '../domain/solicitudes';
 import type { Solicitud } from '../domain/tipos';
 import { Aviso } from './Aviso';
@@ -45,7 +45,7 @@ export function ConfirmarTramitacionModal({ solicitud, onConfirmar, onCerrar }: 
         {pendiente && (
           <Aviso tono="aviso">
             {pendiente}
-            {r.portesPendientes.length > 1 && <> ({r.portesPendientes.join(', ')})</>}: no está sumado. Podrás confirmarlo después de tramitar.
+            {r.portesPendientes.length > 1 && <> ({r.portesPendientes.join(', ')})</>}: {frasesPortePendiente(r.portesPendientes.length).noSumado}. Podrás {frasesPortePendiente(r.portesPendientes.length).confirmarlo} después de tramitar.
           </Aviso>
         )}
         <div className="flex items-baseline justify-between gap-3 border-t border-borde pt-3">

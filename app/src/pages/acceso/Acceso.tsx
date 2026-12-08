@@ -8,7 +8,7 @@ import { useUsuario } from '../../store/hooks';
 import { Aviso } from '../../ui/Aviso';
 
 const PUNTOS = [
-  { icono: Tag, titulo: 'Tarifa neta de socio', texto: 'Los precios de tus proveedores, por formato de compra y sin IVA.' },
+  { icono: Tag, titulo: 'Una versión de tarifa por proveedor', texto: 'Central reúne los originales, revisa solo las excepciones y publica; tú ves el precio nuevo al momento.' },
   { icono: Link2, titulo: 'Todo conectado', texto: 'Lo que envías llega a Central, y cada cambio de estado lo ves tú.' },
   { icono: ShieldCheck, titulo: 'Precio congelado', texto: 'Una solicitud enviada conserva el precio que viste al pedir.' },
 ];
