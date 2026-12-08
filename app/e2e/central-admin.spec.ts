@@ -57,7 +57,7 @@ test('las pestañas de Usuarios cambian y un perfil desconocido cae en Administr
   await page.goto('/central/usuarios?perfil=inventado');
   await expect(page.getByRole('tab', { name: /Administradores/ })).toHaveAttribute('aria-selected', 'true');
   const tarjetas = page.getByTestId('usuario-tarjeta');
-  await expect(tarjetas.first()).toContainText('Laia Soler');
+  await expect(tarjetas.first()).toContainText('Compras y tramitación');
   for (const nombre of ['Proveedores', 'Socios', 'Administradores']) {
     await page.getByRole('tab', { name: new RegExp(nombre) }).click();
     await expect(page.getByRole('tab', { name: new RegExp(nombre) })).toHaveAttribute('aria-selected', 'true');

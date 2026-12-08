@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { formatEuros, importeDesdeTexto } from '../src/domain/dinero';
-import { accederConCorreo, anadirAlPedido, articuloConDisponible, enviarPedido, entrarComo, proveedores, publicados, totalEsperado, tramitar } from './ayudas';
+import { desplegable, elegirOpcion, accederConCorreo, anadirAlPedido, articuloConDisponible, enviarPedido, entrarComo, proveedores, publicados, totalEsperado, tramitar } from './ayudas';
 
 const articulo = articuloConDisponible('fansa-deroma', 3);
 
@@ -24,7 +24,7 @@ test('Berroa envía una solicitud: en Central el contador sube en 1 y la solicit
   const { numero } = await berroaEnvia(page, 'Entrega por la mañana');
 
   // Cambio de rol con el selector de la barra de demo (modo guiado).
-  await page.getByRole('combobox', { name: 'Perfil de la demo' }).selectOption({ label: 'Central' });
+  await elegirOpcion(page, 'Perfil de la demo', 'Central');
   await expect(page).toHaveURL(/\/central$/);
   await expect(page.getByTestId('contador-solicitudes')).toHaveText(String(inicial + 1));
   await expect(page.getByTestId('menu-pendientes')).toHaveText(String(inicial + 1));
@@ -51,7 +51,7 @@ test('la bandeja filtra por estado y garden', async ({ page }) => {
   await expect(page.getByTestId('solicitud-central')).toHaveCount(1);
   await page.getByRole('button', { name: /^Todas/ }).click();
   await expect(page).not.toHaveURL(/estado=/);
-  await page.getByLabel(/^Garden/).selectOption({ label: 'Berroa Garden' });
+  await elegirOpcion(page, 'Garden', 'Berroa Garden');
   await expect(page.getByTestId('solicitud-central')).toHaveCount(3);
   await page.getByRole('button', { name: /^Tramitadas/ }).click();
   await expect(page.getByTestId('solicitud-central')).toHaveCount(2);
@@ -179,7 +179,7 @@ test('Central: sin campos deshabilitados; el conteo de «Solicitudes por tramita
 
 test('la bandeja encuentra la solicitud por número, garden y proveedor, y volver desde el detalle conserva los filtros', async ({ page }) => {
   await berroaEnvia(page);
-  await page.getByRole('combobox', { name: 'Perfil de la demo' }).selectOption({ label: 'Central' });
+  await elegirOpcion(page, 'Perfil de la demo', 'Central');
   await page.goto('/central/solicitudes');
   const buscador = page.getByRole('searchbox', { name: BUSCADOR });
   const total = await page.getByTestId('solicitud-central').count();
@@ -211,12 +211,12 @@ test('la bandeja encuentra la solicitud por número, garden y proveedor, y volve
 
 test('modo libre: sin selector de rol; entrar como Central lleva a /central y /socio avisa de otro perfil', async ({ page }) => {
   await page.goto('/acceso');
-  await expect(page.getByRole('combobox', { name: 'Perfil de la demo' })).toBeVisible(); // guiado por defecto
+  await expect(desplegable(page, 'Perfil de la demo')).toBeVisible(); // guiado por defecto
   await page.getByRole('button', { name: 'Libre' }).click();
-  await expect(page.getByRole('combobox', { name: 'Perfil de la demo' })).toHaveCount(0);
+  await expect(desplegable(page, 'Perfil de la demo')).toHaveCount(0);
   await accederConCorreo(page, 'central');
   await expect(page).toHaveURL(/\/central$/);
-  await expect(page.getByRole('combobox', { name: 'Perfil de la demo' })).toHaveCount(0);
+  await expect(desplegable(page, 'Perfil de la demo')).toHaveCount(0);
   await page.goto('/socio');
   await expect(page.getByText('Esta sección es de otro perfil')).toBeVisible();
   await page.getByRole('link', { name: 'Ir a mi inicio' }).click();
@@ -246,7 +246,7 @@ test('«Reiniciar demo» devuelve los contadores al estado inicial, vacía los c
   await page.getByRole('button', { name: 'Reiniciar demo' }).click();
   await page.getByRole('button', { name: 'Sí, reiniciar' }).click();
   await expect(page).toHaveURL(/\/acceso$/);
-  await expect(page.getByRole('combobox', { name: 'Perfil de la demo' })).toHaveCount(0); // modo libre conservado
+  await expect(desplegable(page, 'Perfil de la demo')).toHaveCount(0); // modo libre conservado
 
   await accederConCorreo(page, 'central');
   await expect(page.getByTestId('contador-solicitudes')).toHaveText(String(inicial));

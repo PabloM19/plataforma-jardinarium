@@ -13,6 +13,7 @@ import { Boton } from '../../ui/Boton';
 import { Cabecera } from '../../ui/Cabecera';
 import { TarjetaProducto } from '../../ui/TarjetaProducto';
 import { useCantidades } from '../../ui/useCantidades';
+import { Desplegable } from '../../ui/Desplegable';
 
 const PAGINA = 24;
 type Ambito = 'todas' | AreaId;
@@ -87,17 +88,13 @@ export function Busqueda() {
             </button>
           ))}
         </div>
-        <select
-          aria-label="Proveedor"
-          value={proveedorId}
-          onChange={(e) => cambiar({ proveedor: e.target.value || null })}
-          className="h-10 rounded-xl border border-borde bg-white px-3 text-sm outline-none focus:border-marca focus:ring-4 focus:ring-marca/10"
-        >
-          <option value="">Todos los proveedores</option>
-          {listaProveedores.map((p) => (
-            <option key={p.id} value={p.id}>{p.nombre}</option>
-          ))}
-        </select>
+        <Desplegable
+          etiqueta="Proveedor"
+          valor={proveedorId}
+          onCambio={(v) => cambiar({ proveedor: v || null })}
+          opciones={[{ valor: '', etiqueta: 'Todos los proveedores' }, ...listaProveedores.map((p) => ({ valor: p.id, etiqueta: p.nombre }))]}
+          className="w-full sm:w-64"
+        />
         {hayFiltros && (
           <button type="button" onClick={quitarFiltros} className="h-10 rounded-xl px-3 text-sm font-semibold text-marca hover:bg-planta-soft">
             Quitar filtros

@@ -31,7 +31,7 @@ export async function entrarComo(page: Page, perfil: Perfil) {
   await accederConCorreo(page, perfil);
   await expect(page).toHaveURL(perfil === 'central' ? /\/central$/ : /\/socio$/);
   // La transición de ruta puede dejar la pantalla de acceso un instante: se espera a que ya no esté.
-  await expect(page.getByRole('heading', { name: 'Accede al portal' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Acceder al portal' })).toHaveCount(0);
 }
 
 /** Artículo de un proveedor en formato de varias unidades con disponible para al menos `formatos` formatos. */
@@ -95,6 +95,38 @@ export async function tramitar(page: Page) {
 }
 
 export const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** El botón de un desplegable propio de la app, por su etiqueta (el nombre accesible empieza por ella). */
+export function desplegable(page: Page, etiqueta: string | RegExp) {
+  const nombre = typeof etiqueta === 'string' ? new RegExp(`^${escapar(etiqueta)}`) : etiqueta;
+  return page.getByRole('button', { name: nombre }).and(page.locator('[aria-haspopup="listbox"]'));
+}
+
+/** Elige una opción de un desplegable propio de la app: lo abre, pulsa la opción y comprueba que la lista se cierra. */
+export async function elegirOpcion(page: Page, etiqueta: string | RegExp, opcion: string | RegExp) {
+  const boton = desplegable(page, etiqueta);
+  await boton.click();
+  await expect(boton).toHaveAttribute('aria-expanded', 'true');
+  await page.getByRole('listbox').getByRole('option', typeof opcion === 'string' ? { name: opcion, exact: true } : { name: opcion }).click();
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+}
+
+/** Textos de las opciones de un desplegable propio de la app (lo abre y lo cierra). */
+export async function textosDeOpciones(page: Page, etiqueta: string | RegExp) {
+  const boton = desplegable(page, etiqueta);
+  await boton.click();
+  const textos = await page.getByRole('listbox').getByRole('option').allTextContents();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+  return textos;
+}
+
+/** En /acceso, abre el desplegable «Entrar en la demo» (si está cerrado). */
+export async function abrirAccesosDemo(page: Page) {
+  const boton = page.getByRole('button', { name: 'Entrar en la demo' });
+  if ((await boton.getAttribute('aria-expanded')) !== 'true') await boton.click();
+  await expect(boton).toHaveAttribute('aria-expanded', 'true');
+}
 
 let baseCache: ReturnType<typeof construirBaseDemo> | null = null;
 /** Filas que genera el dominio para un proveedor con el catálogo de partida (las mismas que verá Central). */

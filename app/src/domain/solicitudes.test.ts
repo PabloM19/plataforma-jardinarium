@@ -51,7 +51,7 @@ function solicitudBase(): Solicitud {
     gardenId: 'berroa',
     nota: '  llamar antes  ',
     el: EL,
-    por: 'Marta',
+    por: 'Berroa Garden',
     contador: 4,
   });
 }
@@ -81,7 +81,7 @@ describe('solicitudes', () => {
         cornella: anadirAlCarrito([], p, 1).carrito,
       },
     };
-    const r = enviarCarrito(e1, { productos: base.productos, proveedores: base.proveedores, gardenId: 'berroa', nota: null, el: EL, por: 'Marta' });
+    const r = enviarCarrito(e1, { productos: base.productos, proveedores: base.proveedores, gardenId: 'berroa', nota: null, el: EL, por: 'Berroa Garden' });
     expect(r.estado.carritos.berroa).toEqual([]);
     expect(r.estado.carritos.cornella).toHaveLength(1);
     expect(r.estado.contadorSolicitudes).toBe(e0.contadorSolicitudes + 1);
@@ -90,10 +90,10 @@ describe('solicitudes', () => {
   });
   it('transiciones: recibida → en_revision → tramitada son válidas', () => {
     const s = solicitudBase();
-    const r = cambiarEstado(s, 'en_revision', EL, 'Laia');
+    const r = cambiarEstado(s, 'en_revision', EL, 'Central de compras');
     expect(r.estado).toBe('en_revision');
     expect(transicionesPosibles(s)).toEqual(['en_revision']);
-    const t = cambiarEstado(r, 'tramitada', EL, 'Laia');
+    const t = cambiarEstado(r, 'tramitada', EL, 'Central de compras');
     expect(t.estado).toBe('tramitada');
     expect(t.eventos.map((e) => e.tipo)).toEqual(['creada', 'estado', 'estado']);
     expect(transicionesPosibles(t)).toEqual([]);
@@ -114,7 +114,7 @@ describe('solicitudes', () => {
   });
   it('ajustarLinea en en_revision recalcula el total y añade un evento', () => {
     const r = cambiarEstado(solicitudBase(), 'en_revision', EL, 'L');
-    const a = ajustarLinea(r, base.productos, { productoId: 'fansa-deroma:DER-1001', formatos: 2, motivo: 'Sin stock', el: EL, por: 'Laia' });
+    const a = ajustarLinea(r, base.productos, { productoId: 'fansa-deroma:DER-1001', formatos: 2, motivo: 'Sin stock', el: EL, por: 'Central de compras' });
     const l = a.bloques[0]!.lineas[0]!;
     expect(l).toMatchObject({ formatosSolicitados: 3, formatosActuales: 2 });
     expect(l.ajuste?.motivo).toBe('Sin stock');
@@ -170,8 +170,8 @@ describe('solicitudes', () => {
       const p = P(id);
       const carrito = anadirAlCarrito([], p, 3).carrito;
       const s0 = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'M', contador: 0 });
-      const en = cambiarEstado(s0, 'en_revision', EL, 'Laia');
-      const aj = ajustarLinea(en, base.productos, { productoId: p.id, formatos: 2, motivo: 'Sin stock', el: EL, por: 'Laia' });
+      const en = cambiarEstado(s0, 'en_revision', EL, 'Central de compras');
+      const aj = ajustarLinea(en, base.productos, { productoId: p.id, formatos: 2, motivo: 'Sin stock', el: EL, por: 'Central de compras' });
       const r = repetirPedido(aj, base.productos);
       expect(r.lineas[0]).toMatchObject({ productoId: p.id, formatos: 2 });
       expect(r.avisos).toContain(`${p.nombre}: se añade la cantidad tramitada (2), no la solicitada (3).`);
@@ -183,7 +183,7 @@ describe('solicitudes', () => {
     const c = P('coplant:COP-3003');
     const carrito = anadirAlCarrito([], c, 6).carrito;
     const s0 = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'M', contador: 0 });
-    const aj = ajustarLinea(cambiarEstado(s0, 'en_revision', EL, 'Laia'), base.productos, { productoId: c.id, formatos: 4, motivo: 'Sin stock', el: EL, por: 'Laia' });
+    const aj = ajustarLinea(cambiarEstado(s0, 'en_revision', EL, 'Central de compras'), base.productos, { productoId: c.id, formatos: 4, motivo: 'Sin stock', el: EL, por: 'Central de compras' });
     const reducido = { ...base.productos, [c.id]: { ...c, disponible: { ...c.disponible!, cantidad: 2 } } };
     const r = repetirPedido(aj, reducido);
     expect(r.lineas[0]).toMatchObject({ productoId: c.id, formatos: 2 });
@@ -206,8 +206,8 @@ describe('resumen de solicitud', () => {
     expect(r.total).toBe(totalSolicitud(s));
     expect(r.mercancia + r.portes).toBe(r.total);
     expect(r.portesPendientes).toBe(0);
-    const en = cambiarEstado(s, 'en_revision', EL, 'Laia');
-    const aj = ajustarLinea(en, base.productos, { productoId: 'fansa-deroma:DER-1001', formatos: 1, motivo: 'Sin stock', el: EL, por: 'Laia' });
+    const en = cambiarEstado(s, 'en_revision', EL, 'Central de compras');
+    const aj = ajustarLinea(en, base.productos, { productoId: 'fansa-deroma:DER-1001', formatos: 1, motivo: 'Sin stock', el: EL, por: 'Central de compras' });
     expect(resumenSolicitud(aj).mercancia).toBe(totalLinea(4.125, 24, 1));
     expect(resumenSolicitud(aj).total).toBe(totalSolicitud(aj));
     expect(lineasAjustadas(s)).toBe(0);
@@ -229,10 +229,10 @@ describe('un proveedor sin mercancía servida no aporta porte', () => {
 
   function mixta(): Solicitud {
     const carrito = anadirAlCarrito(anadirAlCarrito([], P(FANSA), 1).carrito, P(FIS), 1).carrito;
-    const s = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'Marta', contador: 0 });
-    return cambiarEstado(s, 'en_revision', EL, 'Laia');
+    const s = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'Berroa Garden', contador: 0 });
+    return cambiarEstado(s, 'en_revision', EL, 'Central de compras');
   }
-  const a0 = (s: Solicitud, id: string) => ajustarLinea(s, base.productos, { productoId: id, formatos: 0, motivo: 'Sin existencias', el: EL2, por: 'Laia' });
+  const a0 = (s: Solicitud, id: string) => ajustarLinea(s, base.productos, { productoId: id, formatos: 0, motivo: 'Sin existencias', el: EL2, por: 'Central de compras' });
 
   it('la línea congela el tipo de formato', () => {
     expect(mixta().bloques[0]!.lineas[0]!.formatoTipo).toBe(P(FANSA).formato.tipo);
@@ -314,12 +314,12 @@ describe('porte pendiente: confirmar y tramitar', () => {
 
   function cesta(ids: string[], estado: 'recibida' | 'en_revision' | 'tramitada' = 'en_revision'): Solicitud {
     const carrito = ids.reduce((c, id) => anadirAlCarrito(c, P(id), 1).carrito, [] as ReturnType<typeof anadirAlCarrito>['carrito']);
-    let s = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'Marta', contador: 0 });
-    if (estado !== 'recibida') s = cambiarEstado(s, 'en_revision', EL, 'Laia');
-    if (estado === 'tramitada') s = cambiarEstado(s, 'tramitada', EL, 'Laia');
+    let s = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'Berroa Garden', contador: 0 });
+    if (estado !== 'recibida') s = cambiarEstado(s, 'en_revision', EL, 'Central de compras');
+    if (estado === 'tramitada') s = cambiarEstado(s, 'tramitada', EL, 'Central de compras');
     return s;
   }
-  const conf = (s: Solicitud, proveedorId: string, importe: number) => confirmarPorte(s, { proveedorId, importe, el: EL3, por: 'Laia' });
+  const conf = (s: Solicitud, proveedorId: string, importe: number) => confirmarPorte(s, { proveedorId, importe, el: EL3, por: 'Central de compras' });
 
   it('(1) confirmar en revisión: el porte pasa a confirmado, suma al total y deja un evento', () => {
     const s0 = cesta([FIS]);
@@ -327,7 +327,7 @@ describe('porte pendiente: confirmar y tramitar', () => {
     expect(etiquetaTotal(resumenSolicitud(s0))).toBe('Importe parcial sin IVA');
     const s = conf(s0, 'fiskars-gerber', 3500);
     const b = s.bloques[0]!;
-    expect(b.porteConfirmado).toEqual({ importe: 3500, por: 'Laia', el: EL3 });
+    expect(b.porteConfirmado).toEqual({ importe: 3500, por: 'Central de compras', el: EL3 });
     expect(b.porte).toEqual({ tipo: 'pendiente' }); // la condición congelada no se toca
     expect(estadoPorte(b)).toBe('confirmado');
     expect(porteBloque(b)).toBe(3500);
@@ -335,7 +335,7 @@ describe('porte pendiente: confirmar y tramitar', () => {
     expect(resumenSolicitud(s)).toMatchObject({ portes: 3500, portesPendientes: 0, total: subtotalBloque(b) + 3500 });
     expect(etiquetaTotal(resumenSolicitud(s))).toBe('Total sin IVA');
     expect(s.estado).toBe('en_revision');
-    expect(s.eventos.at(-1)).toMatchObject({ tipo: 'porte', por: 'Laia', texto: `Porte de ${NOM('fiskars-gerber')} confirmado: 35,00 €` });
+    expect(s.eventos.at(-1)).toMatchObject({ tipo: 'porte', por: 'Central de compras', texto: `Porte de ${NOM('fiskars-gerber')} confirmado: 35,00 €` });
   });
 
   it('(2) tramitar con el porte pendiente: «Tramitada · porte de X pendiente»; se confirma después y el rótulo desaparece', () => {
@@ -379,7 +379,7 @@ describe('porte pendiente: confirmar y tramitar', () => {
   });
 
   it('confirmarPorte rechaza un bloque sin mercancía, un porte ya confirmado, uno conocido y un proveedor ajeno', () => {
-    const sinMercancia = ajustarLinea(cesta([FIS]), base.productos, { productoId: FIS, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Laia' });
+    const sinMercancia = ajustarLinea(cesta([FIS]), base.productos, { productoId: FIS, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Central de compras' });
     expect(puedeConfirmarPorte(sinMercancia, 'fiskars-gerber')).toBe(false);
     expect(() => conf(sinMercancia, 'fiskars-gerber', 3500)).toThrow(/sin mercancía|mercancía servida/);
     const hecha = conf(cesta([FIS]), 'fiskars-gerber', 3500);
@@ -390,13 +390,13 @@ describe('porte pendiente: confirmar y tramitar', () => {
   });
 
   it('un porte confirmado no sobrevive a dejar el bloque sin mercancía', () => {
-    const s = ajustarLinea(conf(cesta([FIS, COP]), 'fiskars-gerber', 3500), base.productos, { productoId: FIS, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Laia' });
+    const s = ajustarLinea(conf(cesta([FIS, COP]), 'fiskars-gerber', 3500), base.productos, { productoId: FIS, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Central de compras' });
     expect(estadoPorte(s.bloques[0]!)).toBe('no_aplica');
     expect(resumenSolicitud(s).portes).toBe(0);
   });
 
   it('resumenTramitacion: líneas, ajustadas, no servidas, porte pendiente e importe parcial', () => {
-    const s = ajustarLinea(cesta([FANSA, COP]), base.productos, { productoId: FANSA, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Laia' });
+    const s = ajustarLinea(cesta([FANSA, COP]), base.productos, { productoId: FANSA, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Central de compras' });
     const r = resumenTramitacion(s);
     expect(r).toMatchObject({ lineas: 2, servidas: 1, ajustadas: 1, noServidas: 1, sinMercancia: false, portesPendientes: [NOM('coplant')] });
     expect(r.importes.total).toBe(totalSolicitud(s));
@@ -405,11 +405,11 @@ describe('porte pendiente: confirmar y tramitar', () => {
   });
 
   it('resumenTramitacion con todas las líneas a 0: se puede tramitar y el resumen dice que no hay mercancía', () => {
-    const s = ajustarLinea(cesta([FANSA]), base.productos, { productoId: FANSA, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Laia' });
+    const s = ajustarLinea(cesta([FANSA]), base.productos, { productoId: FANSA, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Central de compras' });
     const r = resumenTramitacion(s);
     expect(r).toMatchObject({ servidas: 0, noServidas: 1, sinMercancia: true, portesPendientes: [] });
     expect(r.importes.total).toBe(0);
-    expect(cambiarEstado(s, 'tramitada', EL3, 'Laia').estado).toBe('tramitada');
+    expect(cambiarEstado(s, 'tramitada', EL3, 'Central de compras').estado).toBe('tramitada');
   });
 });
 
@@ -471,9 +471,9 @@ describe('rótulos de estado, cierre y aviso de disponible', () => {
 
 describe('línea ajustada: su cantidad actual difiere de la solicitada', () => {
   const aj = (s: Solicitud, formatos: number, motivo: string) =>
-    ajustarLinea(s, base.productos, { productoId: 'fansa-deroma:DER-1001', formatos, motivo, el: EL, por: 'Laia' });
+    ajustarLinea(s, base.productos, { productoId: 'fansa-deroma:DER-1001', formatos, motivo, el: EL, por: 'Central de compras' });
   it.each([0, 1, 2])('reducir a %i cuenta como ajustada; restaurar a lo pedido deja de contar y conserva el historial', (reducida) => {
-    const s0 = cambiarEstado(solicitudBase(), 'en_revision', EL, 'Laia');
+    const s0 = cambiarEstado(solicitudBase(), 'en_revision', EL, 'Central de compras');
     const pedida = s0.bloques[0]!.lineas[0]!.formatosSolicitados;
     const reducidaS = aj(s0, reducida, 'Sin stock');
     expect(lineaAjustada(reducidaS.bloques[0]!.lineas[0]!)).toBe(true);

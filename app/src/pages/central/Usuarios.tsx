@@ -48,8 +48,8 @@ export function Usuarios() {
     return {
       administradores: ADMINISTRADORES.map((a) => ({
         id: a.id,
-        nombre: a.nombre,
-        subtitulo: a.cargo,
+        nombre: a.cargo,
+        subtitulo: 'Jardinarium · Central de compras',
         datos: [{ clave: 'Correo', valor: a.email }, { clave: 'Permisos', valor: a.permisos }],
       })),
       proveedores: Object.values(proveedores).map((p) => ({
@@ -65,7 +65,7 @@ export function Usuarios() {
       socios: resumenSocios(estado).map((s) => ({
         id: s.gardenId,
         nombre: s.nombre,
-        subtitulo: s.contacto ? `Contacto: ${s.contacto}` : 'Garden socio',
+        subtitulo: 'Garden socio',
         datos: [
           { clave: 'Solicitudes', valor: formatNumero(s.solicitudes) },
           { clave: 'Pedidos de campaña', valor: formatNumero(s.pedidosCampana) },
@@ -91,7 +91,7 @@ export function Usuarios() {
           </AccionDemo>
         }
       />
-      <NotaDemo>Personas y correos de demo, inventados. Proveedores y socios se derivan del catálogo y de la actividad de esta demo.</NotaDemo>
+      <NotaDemo>Cargos y correos de demo, inventados. Proveedores y socios se derivan del catálogo y de la actividad de esta demo.</NotaDemo>
 
       <div className="flex flex-wrap items-center gap-3">
         <div role="tablist" aria-label="Perfil de usuario" className="inline-flex rounded-xl border border-borde bg-white p-0.5">

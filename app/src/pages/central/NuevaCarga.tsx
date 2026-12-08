@@ -13,6 +13,7 @@ import { Cabecera } from '../../ui/Cabecera';
 import { Cajetin, type ArchivoPendiente } from '../../ui/Cajetin';
 import { PasosCarga } from '../../ui/PasosCarga';
 import type { Lote } from '../../domain/tipos';
+import { Desplegable } from '../../ui/Desplegable';
 
 const MAX_ARCHIVOS = 12;
 const CAMPO = 'mt-1.5 h-11 w-full rounded-xl border border-borde-fuerte bg-superficie px-3 text-sm font-medium text-texto outline-none focus:border-marca focus:ring-4 focus:ring-marca/10 disabled:bg-fondo';
@@ -92,15 +93,15 @@ export function NuevaCarga() {
           </h2>
           <div className="mt-4 space-y-4">
             <div>
-              <label htmlFor="carga-proveedor" className="text-sm font-medium text-texto">Proveedor</label>
-              <select id="carga-proveedor" value={proveedorId} onChange={(e) => setProveedorId(e.target.value)} className={CAMPO}>
-                {proveedores.map((p) => (
-                  <option key={p.id} value={p.id} disabled={ocupado(p.id)}>
-                    {p.nombre}
-                    {ocupado(p.id) ? ' (carga en curso)' : ''}
-                  </option>
-                ))}
-              </select>
+              <Desplegable
+                etiqueta="Proveedor"
+                etiquetaVisible
+                id="carga-proveedor"
+                valor={proveedorId}
+                onCambio={setProveedorId}
+                opciones={proveedores.map((p) => ({ valor: p.id, etiqueta: `${p.nombre}${ocupado(p.id) ? ' (carga en curso)' : ''}`, deshabilitada: ocupado(p.id) }))}
+                claseBoton="h-11"
+              />
             </div>
             <fieldset>
               <legend className="text-sm font-medium text-texto">Tipo de carga</legend>

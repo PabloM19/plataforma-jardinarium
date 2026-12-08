@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { entrarComo, escapar, proveedores, publicados, urlProducto } from './ayudas';
+import { textosDeOpciones, entrarComo, escapar, proveedores, publicados, urlProducto } from './ayudas';
 import { AREAS, areaDeProveedor } from '../src/domain/areas';
 
 // Las tres áreas salen de la semilla y de `proveedoresDeco`, no de nombres escritos aquí.
@@ -46,7 +46,7 @@ test.describe('tres áreas: Brico, Deco y Planta Viva', () => {
     const esperados = publicados.filter((a) => idsDeco.has(a.proveedorId) && a.nombre.toLowerCase().includes('bol'));
     expect(esperados.length).toBeGreaterThan(0);
     // Ningún resultado de otras áreas: el desplegable de proveedor solo ofrece los de Deco.
-    const opciones = await page.getByRole('combobox', { name: 'Proveedor' }).locator('option:not([value=""])').allTextContents();
+    const opciones = (await textosDeOpciones(page, 'Proveedor')).filter((t) => t !== 'Todos los proveedores');
     expect(opciones.sort()).toEqual(deArea('deco').filter((p) => p.conArticulos).map((p) => p.nombre).sort());
     await expect(page.locator('main')).not.toContainText(/FISKARS|COPLANT|POLEPLANTS|HORTALIA|CATRAL|SIDIPAL/);
   });

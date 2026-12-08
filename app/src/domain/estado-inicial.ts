@@ -6,6 +6,7 @@ import {
   pedidosCampanaHistoricos,
   porteConfirmadoDemo,
   solicitudesHistoricas,
+  actorDe,
   usuarios,
   VERSION_ESCENARIO,
   type PlantillaLinea,
@@ -20,7 +21,7 @@ import { ajustarLinea, anadirNota, cambiarEstado, confirmarPorte, enviarCarrito 
 import type { BaseCatalogo, EstadoDemo, LineaBorrador, LineaCarrito, Producto } from './tipos';
 
 /** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
-export const ESQUEMA_ESTADO = 8;
+export const ESQUEMA_ESTADO = 9;
 
 export function construirBaseDemo(semilla: SemillaPortal): BaseCatalogo {
   return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}|${JSON.stringify(pedidosCampanaHistoricos)}`);
@@ -92,10 +93,10 @@ export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['mod
       gardenId: t.gardenId,
       nota: t.nota,
       el: t.creadaEl,
-      por: socio?.nombre ?? t.gardenId,
+      por: socio ? actorDe(socio) : t.gardenId,
     });
     let s = enviado.solicitud;
-    const por = central?.nombre ?? 'Central';
+    const por = central ? actorDe(central) : 'Central';
     if (t.estadoFinal !== 'recibida') s = cambiarEstado(s, 'en_revision', t.revisionEl ?? t.creadaEl, por);
     // Ajustes y notas de Central durante la revisión (pasan por las mismas reglas que en la app).
     for (const a of t.ajustes ?? []) {

@@ -26,6 +26,7 @@ import { Importe } from '../../ui/Importe';
 import { Modal } from '../../ui/Modal';
 import { NotaDemo } from '../../ui/NotaDemo';
 import { Tabla } from '../../ui/Tabla';
+import { Desplegable } from '../../ui/Desplegable';
 
 /** Detalle de un pedido a proveedor: líneas congeladas de la solicitud, dirección de envío, seguimiento y acciones de Central. */
 export function DetallePedidoProveedor() {
@@ -202,19 +203,16 @@ export function DetallePedidoProveedor() {
                 }}
                 className="space-y-3"
               >
-                <label className="flex flex-col gap-1 text-sm text-texto-suave">
-                  Estado del pedido
-                  <select
-                    value={elegido ?? ''}
-                    onChange={(e) => setNuevo((e.target.value || null) as EstadoPedidoProveedor | null)}
-                    className="h-10 rounded-xl border border-borde bg-superficie px-3 text-sm font-medium text-texto outline-none focus:border-marca focus:ring-4 focus:ring-marca/10"
-                  >
-                    <option value="">{etiquetaEstadoPedido(p.estado)} (actual)</option>
-                    {siguientes.map((e) => (
-                      <option key={e} value={e}>{etiquetaEstadoPedido(e)}</option>
-                    ))}
-                  </select>
-                </label>
+                <Desplegable
+                  etiqueta="Estado del pedido"
+                  etiquetaVisible
+                  valor={elegido ?? ''}
+                  onCambio={(v) => setNuevo((v || null) as EstadoPedidoProveedor | null)}
+                  opciones={[
+                    { valor: '', etiqueta: `${etiquetaEstadoPedido(p.estado)} (actual)` },
+                    ...siguientes.map((e) => ({ valor: e, etiqueta: etiquetaEstadoPedido(e) })),
+                  ]}
+                />
                 <label className="flex items-start gap-2 text-sm text-texto">
                   <input type="checkbox" checked={confirmado} onChange={(e) => setConfirmado(e.target.checked)} className="mt-0.5 h-4 w-4" />
                   Confirmo el cambio de estado

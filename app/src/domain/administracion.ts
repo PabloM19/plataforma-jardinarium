@@ -1,11 +1,9 @@
-import { gardens, usuarios } from '../data/escenario-demo';
+import { gardens } from '../data/escenario-demo';
 import type { EstadoDemo } from './tipos';
 
 export interface ResumenSocio {
   gardenId: string;
   nombre: string;
-  /** Persona de contacto de demo (usuario del garden), si la hay. */
-  contacto: string | null;
   solicitudes: number;
   pedidosCampana: number;
   /** ISO del último movimiento del socio (solicitud, cambio de estado o pedido de campaña); `null` si no tiene. */
@@ -21,7 +19,6 @@ export function resumenSocios(estado: Pick<EstadoDemo, 'solicitudes' | 'pedidosC
     return {
       gardenId: g.id,
       nombre: g.nombre,
-      contacto: usuarios.find((u) => u.gardenId === g.id)?.nombre ?? null,
       solicitudes: solicitudes.length,
       pedidosCampana: pedidos.length,
       ultimaActividad: fechas.length ? fechas.reduce((a, b) => (b > a ? b : a)) : null,

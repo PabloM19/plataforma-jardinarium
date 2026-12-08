@@ -31,7 +31,7 @@ function publicarV2(base: Awaited<ReturnType<typeof escenario>>['base'], estado:
       T1,
     ),
   );
-  return publicarLote({ ...estado, lotes: [...estado.lotes, lote] }, ps, 'l-v2', 'Laia', T1);
+  return publicarLote({ ...estado, lotes: [...estado.lotes, lote] }, ps, 'l-v2', 'Central de compras', T1);
 }
 
 describe('cifras de la auditoría con la semilla real', () => {
@@ -70,7 +70,7 @@ describe('cifras de la auditoría con la semilla real', () => {
     const acer = Object.values(base.productos).find((p) => p.proveedorId === 'coplant' && p.nombre === 'Acer campestre 10L 150/175')!;
     const carrito = anadirAlCarrito(anadirAlCarrito([], base.productos[BOL]!, 1).carrito, acer, 2).carrito;
     const creada = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: T0, por: 'x', contador: 0 });
-    const s = ajustarLinea(cambiarEstado(creada, 'en_revision', T0, 'Laia'), base.productos, { productoId: BOL, formatos: 0, motivo: 'Sin existencias', el: T1, por: 'Laia' });
+    const s = ajustarLinea(cambiarEstado(creada, 'en_revision', T0, 'Central de compras'), base.productos, { productoId: BOL, formatos: 0, motivo: 'Sin existencias', el: T1, por: 'Central de compras' });
     const r = resumenSolicitud(s);
     expect(r.portes).toBe(0);
     expect(r.portesPendientes).toBe(1);
@@ -82,13 +82,13 @@ describe('cifras de la auditoría con la semilla real', () => {
     const acer = Object.values(base.productos).find((p) => p.proveedorId === 'coplant' && p.nombre === 'Acer campestre 10L 150/175')!;
     const carrito = anadirAlCarrito(anadirAlCarrito([], base.productos[BOL]!, 1).carrito, acer, 2).carrito;
     const creada = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: T0, por: 'x', contador: 0 });
-    const revision = ajustarLinea(cambiarEstado(creada, 'en_revision', T0, 'Laia'), base.productos, { productoId: BOL, formatos: 0, motivo: 'Sin existencias', el: T1, por: 'Laia' });
+    const revision = ajustarLinea(cambiarEstado(creada, 'en_revision', T0, 'Central de compras'), base.productos, { productoId: BOL, formatos: 0, motivo: 'Sin existencias', el: T1, por: 'Central de compras' });
     const r = resumenTramitacion(revision);
     expect(r).toMatchObject({ noServidas: 1, portesPendientes: ['COPLANT'] });
     expect(r.importes.total).toBe(4800);
-    const tramitada = cambiarEstado(revision, 'tramitada', T1, 'Laia');
+    const tramitada = cambiarEstado(revision, 'tramitada', T1, 'Central de compras');
     expect(textoEstadoSolicitud(tramitada)).toBe('Tramitada · porte de COPLANT pendiente');
-    const confirmada = confirmarPorte(tramitada, { proveedorId: 'coplant', importe: 3500, el: T1, por: 'Laia' });
+    const confirmada = confirmarPorte(tramitada, { proveedorId: 'coplant', importe: 3500, el: T1, por: 'Central de compras' });
     expect(textoEstadoSolicitud(confirmada)).toBe('Tramitada');
     expect(totalSolicitud(confirmada)).toBe(8300);
   });

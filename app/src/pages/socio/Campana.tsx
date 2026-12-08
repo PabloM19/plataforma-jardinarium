@@ -23,9 +23,9 @@ import { Modal } from '../../ui/Modal';
 import { NotaDemo } from '../../ui/NotaDemo';
 import { ROTULO_DATO_PORTAL } from '../../data/disponibles-vivero';
 import { Tabla } from '../../ui/Tabla';
+import { Desplegable } from '../../ui/Desplegable';
 
 const MAX_CANTIDAD = 99;
-const CAMPO = 'h-10 min-w-0 rounded-xl border border-borde bg-superficie px-3 text-sm font-medium text-texto shadow-ambiental outline-none focus:border-marca focus:ring-4 focus:ring-marca/10';
 
 export function Campana() {
   const { id = '' } = useParams();
@@ -84,34 +84,31 @@ function DetalleCampana({ campana }: { campana: DatosCampana }) {
         <div className="min-w-0 space-y-5">
           <form aria-label="Filtros de la campaña" onSubmit={(e) => e.preventDefault()} className="flex flex-wrap items-end gap-3">
             {opciones.meses.length > 1 && (
-              <label className="flex min-w-0 flex-col gap-1 text-sm text-texto-suave">
-                Mes
-                <select value={filtro.mes} onChange={(e) => setFiltro({ ...filtro, mes: e.target.value })} className={CAMPO}>
-                  <option value="">Todos los meses</option>
-                  {opciones.meses.map((m) => (
-                    <option key={m}>{m}</option>
-                  ))}
-                </select>
-              </label>
+              <Desplegable
+                etiqueta="Mes"
+                etiquetaVisible
+                valor={filtro.mes}
+                onCambio={(v) => setFiltro({ ...filtro, mes: v })}
+                opciones={[{ valor: '', etiqueta: 'Todos los meses' }, ...opciones.meses.map((m) => ({ valor: m, etiqueta: m }))]}
+                className="w-full sm:w-48"
+              />
             )}
-            <label className="flex min-w-0 flex-col gap-1 text-sm text-texto-suave">
-              Proveedor
-              <select value={filtro.proveedor} onChange={(e) => setFiltro({ ...filtro, proveedor: e.target.value })} className={CAMPO}>
-                <option value="">Todos los proveedores</option>
-                {opciones.proveedores.map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-              </select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1 text-sm text-texto-suave">
-              Formato
-              <select value={filtro.formato} onChange={(e) => setFiltro({ ...filtro, formato: e.target.value })} className={CAMPO}>
-                <option value="">Todos los formatos</option>
-                {opciones.formatos.map((f) => (
-                  <option key={f}>{f}</option>
-                ))}
-              </select>
-            </label>
+            <Desplegable
+              etiqueta="Proveedor"
+              etiquetaVisible
+              valor={filtro.proveedor}
+              onCambio={(v) => setFiltro({ ...filtro, proveedor: v })}
+              opciones={[{ valor: '', etiqueta: 'Todos los proveedores' }, ...opciones.proveedores.map((p) => ({ valor: p, etiqueta: p }))]}
+              className="w-full sm:w-56"
+            />
+            <Desplegable
+              etiqueta="Formato"
+              etiquetaVisible
+              valor={filtro.formato}
+              onCambio={(v) => setFiltro({ ...filtro, formato: v })}
+              opciones={[{ valor: '', etiqueta: 'Todos los formatos' }, ...opciones.formatos.map((f) => ({ valor: f, etiqueta: f }))]}
+              className="w-full sm:w-48"
+            />
             <p data-testid="recuento-propuestas" className="cifras pb-2 text-sm font-semibold text-marca-oscuro">
               {visibles.length} de {campana.propuestas.length} propuestas
             </p>

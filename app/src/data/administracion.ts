@@ -1,24 +1,23 @@
 import { usuarios } from './escenario-demo';
 
 /**
- * Datos de demo de la administración de Central. Todo es ficticio: personas inventadas y correos `.example`.
+ * Datos de demo de la administración de Central. Todo es ficticio: cargos por función y correos `.example`.
  * Lo que se puede derivar (proveedores, socios, últimos envíos) NO está aquí.
  */
 export interface AdministradorDemo {
   id: string;
-  nombre: string;
   cargo: string;
   email: string;
   permisos: string;
 }
 
-/** Los administradores de Central: el usuario de Central de la demo y dos compañeros ficticios. */
+/** Los administradores de Central: el usuario de Central de la demo y dos cargos más, identificados por función. */
 export const ADMINISTRADORES: readonly AdministradorDemo[] = [
   ...usuarios
     .filter((u) => u.rol === 'central')
-    .map((u) => ({ id: u.id, nombre: u.nombre, cargo: u.cargo, email: u.email, permisos: 'Tarifas, disponibles, pedidos y usuarios' })),
-  { id: 'adm-direccion', nombre: 'Nuria Casas', cargo: 'Dirección de compras', email: 'direccion@jardinarium.example', permisos: 'Cuadro de mando y campañas' },
-  { id: 'adm-sistemas', nombre: 'Pau Rovira', cargo: 'Administración del portal', email: 'sistemas@jardinarium.example', permisos: 'Usuarios, correo y rendimiento' },
+    .map((u) => ({ id: u.id, cargo: u.cargo, email: u.email, permisos: 'Tarifas, disponibles, pedidos y usuarios' })),
+  { id: 'adm-direccion', cargo: 'Dirección de compras', email: 'direccion@jardinarium.example', permisos: 'Cuadro de mando y campañas' },
+  { id: 'adm-sistemas', cargo: 'Administración del portal', email: 'sistemas@jardinarium.example', permisos: 'Usuarios, correo y rendimiento' },
 ];
 
 /** Configuración de correo de demo (valores de ejemplo, mostrados en solo lectura). */

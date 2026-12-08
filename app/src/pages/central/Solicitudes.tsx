@@ -14,6 +14,7 @@ import { EstadoYPorte } from '../../ui/EstadoYPorte';
 import { Cabecera } from '../../ui/Cabecera';
 import { EstadoVacio } from '../../ui/EstadoVacio';
 import { ImporteSolicitud } from '../../ui/ImporteSolicitud';
+import { Desplegable } from '../../ui/Desplegable';
 
 type FiltroEstado = NonNullable<FiltroCentral['estado']>;
 const ESTADOS: { id: FiltroEstado; etiqueta: string }[] = [
@@ -84,21 +85,14 @@ export function SolicitudesCentral() {
             );
           })}
         </div>
-        <label className="inline-flex items-center gap-2 text-sm text-texto-suave">
-          Garden
-          <select
-            value={filtroGarden}
-            onChange={(e) => cambiar('garden', e.target.value)}
-            className="h-10 rounded-xl border border-borde bg-superficie px-3 text-sm font-medium text-texto shadow-ambiental outline-none focus:border-marca focus:ring-4 focus:ring-marca/10"
-          >
-            <option value="todos">Todos los gardens</option>
-            {gardens.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.nombre}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Desplegable
+          etiqueta="Garden"
+          etiquetaVisible
+          valor={filtroGarden}
+          onCambio={(v) => cambiar('garden', v)}
+          opciones={[{ valor: 'todos', etiqueta: 'Todos los gardens' }, ...gardens.map((g) => ({ valor: g.id, etiqueta: g.nombre }))]}
+          className="w-full sm:w-64"
+        />
       </div>
 
       {lista.length === 0 ? (

@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { formatFecha } from '../src/domain/fechas';
 import { formatEuros, formatPrecio } from '../src/domain/dinero';
-import { anadirAlPedido, enviarPedido, entrarComo, filasEsperadas, porId, totalEsperado, urlProducto } from './ayudas';
+import { desplegable, elegirOpcion, anadirAlPedido, enviarPedido, entrarComo, filasEsperadas, porId, totalEsperado, urlProducto } from './ayudas';
 
 const FIXTURES = resolve('e2e/fixtures');
 const XLSX = `${FIXTURES}/tarifa-prueba.xlsx`;
@@ -109,7 +109,9 @@ test('el contador «Tarifas por revisar» cuenta los lotes en procesamiento o re
   await page.getByRole('link', { name: /Nueva carga/ }).first().click();
   await expect(page).toHaveURL(/nueva-carga/);
   // El proveedor con carga en curso no admite otra.
-  await expect(page.getByRole('option', { name: /Fansa|FANSA/ })).toBeDisabled();
+  await desplegable(page, 'Proveedor').click();
+  await expect(page.getByRole('option', { name: /Fansa|FANSA/ })).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Escape');
 });
 
 test('un lote vacío se descarta y libera al proveedor', async ({ page }) => {
@@ -262,7 +264,7 @@ test('«Ver como socio» abre la ficha como Berroa y «Volver a la publicación�
   const lote = new URL(page.url()).pathname;
   await page.getByRole('button', { name: 'Ver como socio (Berroa Garden)', exact: true }).click();
   await expect(page).toHaveURL(/\/socio\/producto\//);
-  await expect(page.getByTestId('usuario-sesion')).toContainText('Marta Ferrer');
+  await expect(page.getByTestId('usuario-sesion')).toContainText('Berroa Garden');
   await expect(page.locator('main')).toContainText('Tarifa v2');
   await expect(page.getByTestId('vista-previa')).toContainText('Vista del socio · Berroa Garden');
 
@@ -273,12 +275,12 @@ test('«Ver como socio» abre la ficha como Berroa y «Volver a la publicación�
   await expect(page).toHaveURL(new RegExp(`${lote}$`));
   await expect(page.getByText('Esta sección es de otro perfil')).toHaveCount(0);
   await expect(page.getByTestId('version-publicada')).toHaveText('Tarifa v2 publicada');
-  await expect(page.getByTestId('usuario-sesion')).toContainText('Laia Soler');
+  await expect(page.getByTestId('usuario-sesion')).toContainText('Jardinarium · Central de compras');
 
   // Cambiar de perfil con el selector de la barra desde la ficha en vista previa también devuelve a la publicación.
   await page.getByRole('button', { name: 'Ver como socio (Berroa Garden)', exact: true }).click();
   await expect(page.getByTestId('vista-previa')).toBeVisible();
-  await page.getByRole('combobox', { name: 'Perfil de la demo' }).selectOption({ label: 'Central' });
+  await elegirOpcion(page, 'Perfil de la demo', 'Central');
   await expect(page).toHaveURL(new RegExp(`${lote}$`));
   await expect(page.getByTestId('version-publicada')).toBeVisible();
 });

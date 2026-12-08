@@ -97,7 +97,7 @@ describe('unicidad de identificadores entre filas del mismo lote', () => {
   it('publicarLote lo vuelve a comprobar y no publica un lote con identificadores repetidos', () => {
     const filas = l.filas.map((f) => (f.tipo === 'alta' ? { ...f, decision: 'corregida' as const, correccion: { referencia: 'REPE-1', ...arreglo } } : f));
     const estado: EstadoDemo = { ...estadoMinimo(), lotes: [{ ...l, filas }] };
-    expect(() => publicarLote(estado, base.productos, 'l', 'Laia', T1)).toThrow(/repetida/);
+    expect(() => publicarLote(estado, base.productos, 'l', 'Central de compras', T1)).toThrow(/repetida/);
   });
   it('un lote limpio (solo filas sin incidencia aceptadas) no tiene conflictos', () => {
     const limpio = aceptarSinIncidencia(l);
