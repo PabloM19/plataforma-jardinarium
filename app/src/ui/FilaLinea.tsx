@@ -24,6 +24,8 @@ interface Props {
   /** Cantidad que pidió el socio, si Central la ha cambiado. */
   formatosSolicitados?: number;
   motivoAjuste?: string | null;
+  /** La línea queda a 0 por un ajuste de Central. Lo decide `lineaNoServida` (dominio): la página lo pasa. */
+  noServida?: boolean;
   total: Cent;
   /** Insignias o notas bajo el nombre. */
   extra?: ReactNode;
@@ -45,13 +47,13 @@ export function FilaLinea({
   formatos,
   formatosSolicitados,
   motivoAjuste,
+  noServida = false,
   total,
   extra,
   acciones,
   enlace = true,
 }: Props) {
   const ajustada = formatosSolicitados !== undefined && formatosSolicitados !== formatos;
-  const noServida = ajustada && formatos === 0;
   const titulo = enlace ? (
     <Link to={rutaProducto(productoId)} className="hover:text-marca hover:underline">
       {nombre}
@@ -72,7 +74,7 @@ export function FilaLinea({
           {unidadesPorFormato > 1 && ` · ${formatPrecio(precioNetoUnidad)} por unidad`}
         </div>
         {extra && <div className="mt-1 flex flex-wrap items-center gap-2">{extra}</div>}
-        {noServida && (
+        {noServida && formatosSolicitados !== undefined && (
           <div className="mt-1.5 text-xs font-semibold text-aviso-texto" data-testid="linea-no-servida">
             {textoLineaNoServida(formatosSolicitados, formatoTipo)}
           </div>

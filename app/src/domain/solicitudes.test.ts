@@ -1,5 +1,6 @@
 import { anadirAlCarrito } from './carrito';
-import { totalLinea } from './dinero';
+import { IMPORTE_MAXIMO_CENT, totalLinea } from './dinero';
+import { etiquetaTotal } from './carrito';
 import { baseMinima, estadoMinimo, prod } from './fixtures';
 import {
   ajustarLinea,
@@ -10,8 +11,17 @@ import {
   lineaNoServida,
   pedidoMinimoAplicable,
   porteBloque,
+  proveedoresConPortePendiente,
+  puedeConfirmarPorte,
+  resumenTramitacion,
+  textoEstadoSolicitud,
   portesPendientesSolicitud,
   cambiarEstado,
+  cantidadAjusteDesdeTexto,
+  chapaCierreSolicitud,
+  confirmarPorte,
+  mostrarAvisoDisponible,
+  partesEstadoSolicitud,
   crearSolicitud,
   enviarCarrito,
   faltaParaMinimoBloque,
@@ -120,7 +130,9 @@ describe('solicitudes', () => {
     const aj = (formatos: number) => ajustarLinea(s, base.productos, { productoId: id, formatos, motivo: 'm', el: EL, por: 'L' });
     expect(() => aj(-1)).toThrow(/entero/);
     expect(() => aj(1.5)).toThrow(/entero/);
-    expect(() => aj(37)).toThrow(/disponible/);
+    expect(() => aj(3)).toThrow(/No puede superar lo solicitado por el socio: 2 cajas/);
+    expect(() => aj(37)).toThrow(/superar/);
+    expect(() => aj(99999999999)).toThrow(/superar/);
     expect(aj(0).bloques[0]!.lineas[0]!.formatosActuales).toBe(0);
     expect(() => ajustarLinea(s, base.productos, { productoId: 'otro', formatos: 1, motivo: 'm', el: EL, por: 'L' })).toThrow(/no existe/);
   });
@@ -264,5 +276,169 @@ describe('un proveedor sin mercancía servida no aporta porte', () => {
 
   it('dejariaBloqueSinMercancia no avisa de una línea ajena', () => {
     expect(dejariaBloqueSinMercancia(mixta(), 'otro:x')).toBe(false);
+  });
+});
+
+describe('porte pendiente: confirmar y tramitar', () => {
+  const FANSA = 'fansa-deroma:DER-1001'; // porte conocido
+  const FIS = 'fiskars-gerber:FIS-2001'; // porte pendiente
+  const COP = 'coplant:COP-3001'; // porte pendiente
+  const EL3 = '2026-12-07T10:00:00.000Z';
+  const NOM = (id: string) => base.proveedores[id]!.nombre;
+
+  function cesta(ids: string[], estado: 'recibida' | 'en_revision' | 'tramitada' = 'en_revision'): Solicitud {
+    const carrito = ids.reduce((c, id) => anadirAlCarrito(c, P(id), 1).carrito, [] as ReturnType<typeof anadirAlCarrito>['carrito']);
+    let s = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'Marta', contador: 0 });
+    if (estado !== 'recibida') s = cambiarEstado(s, 'en_revision', EL, 'Laia');
+    if (estado === 'tramitada') s = cambiarEstado(s, 'tramitada', EL, 'Laia');
+    return s;
+  }
+  const conf = (s: Solicitud, proveedorId: string, importe: number) => confirmarPorte(s, { proveedorId, importe, el: EL3, por: 'Laia' });
+
+  it('(1) confirmar en revisión: el porte pasa a confirmado, suma al total y deja un evento', () => {
+    const s0 = cesta([FIS]);
+    expect(estadoPorte(s0.bloques[0]!)).toBe('pendiente');
+    expect(etiquetaTotal(resumenSolicitud(s0))).toBe('Importe parcial sin IVA');
+    const s = conf(s0, 'fiskars-gerber', 3500);
+    const b = s.bloques[0]!;
+    expect(b.porteConfirmado).toEqual({ importe: 3500, por: 'Laia', el: EL3 });
+    expect(b.porte).toEqual({ tipo: 'pendiente' }); // la condición congelada no se toca
+    expect(estadoPorte(b)).toBe('confirmado');
+    expect(porteBloque(b)).toBe(3500);
+    expect(proveedoresConPortePendiente(s)).toEqual([]);
+    expect(resumenSolicitud(s)).toMatchObject({ portes: 3500, portesPendientes: 0, total: subtotalBloque(b) + 3500 });
+    expect(etiquetaTotal(resumenSolicitud(s))).toBe('Total sin IVA');
+    expect(s.estado).toBe('en_revision');
+    expect(s.eventos.at(-1)).toMatchObject({ tipo: 'porte', por: 'Laia', texto: `Porte de ${NOM('fiskars-gerber')} confirmado: 35,00 €` });
+  });
+
+  it('(2) tramitar con el porte pendiente: «Tramitada · porte de X pendiente»; se confirma después y el rótulo desaparece', () => {
+    const s0 = cesta([FIS], 'tramitada');
+    expect(textoEstadoSolicitud(s0)).toBe(`Tramitada · porte de ${NOM('fiskars-gerber')} pendiente`);
+    expect(puedeConfirmarPorte(s0, 'fiskars-gerber')).toBe(true);
+    const s = conf(s0, 'fiskars-gerber', 2500);
+    expect(s.estado).toBe('tramitada');
+    expect(textoEstadoSolicitud(s)).toBe('Tramitada');
+    expect(totalSolicitud(s)).toBe(subtotalBloque(s.bloques[0]!) + 2500);
+  });
+
+  it('el rótulo de pendiente acompaña a cualquier estado, también «En revisión» y «Recibida»', () => {
+    expect(textoEstadoSolicitud(cesta([FIS], 'en_revision'))).toBe(`En revisión · porte de ${NOM('fiskars-gerber')} pendiente`);
+    expect(textoEstadoSolicitud(cesta([FIS], 'recibida'))).toBe(`Recibida · porte de ${NOM('fiskars-gerber')} pendiente`);
+    expect(textoEstadoSolicitud(cesta([FANSA]))).toBe('En revisión');
+  });
+
+  it('(3) dos portes pendientes y uno confirmado: sigue parcial con 1', () => {
+    const s0 = cesta([FANSA, FIS, COP]);
+    expect(textoEstadoSolicitud(s0)).toBe('En revisión · 2 portes pendientes');
+    expect(resumenSolicitud(s0).portesPendientes).toBe(2);
+    const s = conf(s0, 'coplant', 3500);
+    expect(proveedoresConPortePendiente(s)).toEqual([NOM('fiskars-gerber')]);
+    expect(textoEstadoSolicitud(s)).toBe(`En revisión · porte de ${NOM('fiskars-gerber')} pendiente`);
+    const r = resumenSolicitud(s);
+    expect(r.portesPendientes).toBe(1);
+    expect(etiquetaTotal(r)).toBe('Importe parcial sin IVA');
+    expect(r.total).toBe(r.mercancia + r.portes);
+    expect(r.portes).toBe(porteBloque(s.bloques.find((b) => b.proveedorId === 'fansa-deroma')!)! + 3500);
+  });
+
+  it('confirmarPorte rechaza una solicitud recibida, un importe negativo, con decimales, fuera de rango o no numérico', () => {
+    expect(() => conf(cesta([FIS], 'recibida'), 'fiskars-gerber', 3500)).toThrow(/revisión o tramitada/);
+    const s = cesta([FIS]);
+    for (const mal of [-1, 35.5, 0.001, NaN, Infinity, IMPORTE_MAXIMO_CENT + 1, Number.MAX_SAFE_INTEGER + 1]) {
+      expect(() => conf(s, 'fiskars-gerber', mal)).toThrow();
+    }
+    expect(conf(s, 'fiskars-gerber', 0).bloques[0]!.porteConfirmado?.importe).toBe(0);
+    expect(conf(s, 'fiskars-gerber', IMPORTE_MAXIMO_CENT).bloques[0]!.porteConfirmado?.importe).toBe(IMPORTE_MAXIMO_CENT);
+  });
+
+  it('confirmarPorte rechaza un bloque sin mercancía, un porte ya confirmado, uno conocido y un proveedor ajeno', () => {
+    const sinMercancia = ajustarLinea(cesta([FIS]), base.productos, { productoId: FIS, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Laia' });
+    expect(puedeConfirmarPorte(sinMercancia, 'fiskars-gerber')).toBe(false);
+    expect(() => conf(sinMercancia, 'fiskars-gerber', 3500)).toThrow(/sin mercancía|mercancía servida/);
+    const hecha = conf(cesta([FIS]), 'fiskars-gerber', 3500);
+    expect(() => conf(hecha, 'fiskars-gerber', 4000)).toThrow(/ya está confirmado/);
+    expect(hecha.bloques[0]!.porteConfirmado?.importe).toBe(3500);
+    expect(() => conf(cesta([FANSA, FIS]), 'fansa-deroma', 3500)).toThrow(/no está pendiente/);
+    expect(() => conf(cesta([FIS]), 'otro', 3500)).toThrow(/no está en la solicitud/);
+  });
+
+  it('un porte confirmado no sobrevive a dejar el bloque sin mercancía', () => {
+    const s = ajustarLinea(conf(cesta([FIS, COP]), 'fiskars-gerber', 3500), base.productos, { productoId: FIS, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Laia' });
+    expect(estadoPorte(s.bloques[0]!)).toBe('no_aplica');
+    expect(resumenSolicitud(s).portes).toBe(0);
+  });
+
+  it('resumenTramitacion: líneas, ajustadas, no servidas, porte pendiente e importe parcial', () => {
+    const s = ajustarLinea(cesta([FANSA, COP]), base.productos, { productoId: FANSA, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Laia' });
+    const r = resumenTramitacion(s);
+    expect(r).toMatchObject({ lineas: 2, servidas: 1, ajustadas: 1, noServidas: 1, sinMercancia: false, portesPendientes: [NOM('coplant')] });
+    expect(r.importes.total).toBe(totalSolicitud(s));
+    expect(r.importes.total).toBe(subtotalBloque(s.bloques.find((b) => b.proveedorId === 'coplant')!));
+    expect(etiquetaTotal(r.importes)).toBe('Importe parcial sin IVA');
+  });
+
+  it('resumenTramitacion con todas las líneas a 0: se puede tramitar y el resumen dice que no hay mercancía', () => {
+    const s = ajustarLinea(cesta([FANSA]), base.productos, { productoId: FANSA, formatos: 0, motivo: 'Sin existencias', el: EL3, por: 'Laia' });
+    const r = resumenTramitacion(s);
+    expect(r).toMatchObject({ servidas: 0, noServidas: 1, sinMercancia: true, portesPendientes: [] });
+    expect(r.importes.total).toBe(0);
+    expect(cambiarEstado(s, 'tramitada', EL3, 'Laia').estado).toBe('tramitada');
+  });
+});
+
+describe('ajuste de Central: cantidad entera entre 0 y lo solicitado', () => {
+  const linea = { formatosSolicitados: 3, formatoTipo: 'caja' as const };
+  it('cantidadAjusteDesdeTexto acepta enteros de 0 a lo solicitado', () => {
+    expect(cantidadAjusteDesdeTexto('0', linea)).toBe(0);
+    expect(cantidadAjusteDesdeTexto(' 2 ', linea)).toBe(2);
+    expect(cantidadAjusteDesdeTexto('3', linea)).toBe(3);
+  });
+  it('rechaza vacío, texto, signos, decimales y mezclas (el vacío no es 0)', () => {
+    for (const mal of ['', '  ', 'abc', '-1', '+1', '1,5', '1.5', '2a', '1e1', '２', '0x2', '1 2']) {
+      expect(() => cantidadAjusteDesdeTexto(mal, linea), mal).toThrow();
+    }
+  });
+  it('rechaza por encima de lo solicitado con el plural del formato, y números enormes', () => {
+    expect(() => cantidadAjusteDesdeTexto('4', linea)).toThrow('No puede superar lo solicitado por el socio: 3 cajas');
+    expect(() => cantidadAjusteDesdeTexto('2', { formatosSolicitados: 1, formatoTipo: 'caja' })).toThrow('lo solicitado por el socio: 1 caja');
+    expect(() => cantidadAjusteDesdeTexto('99999999999', linea)).toThrow();
+  });
+  it('ajustarLinea lanza si se sube por encima de lo solicitado', () => {
+    const s = cambiarEstado(solicitudBase(), 'en_revision', EL, 'L');
+    const id = 'fansa-deroma:DER-1001';
+    expect(() => ajustarLinea(s, base.productos, { productoId: id, formatos: 4, motivo: 'm', el: EL, por: 'L' })).toThrow(/No puede superar lo solicitado/);
+    expect(() => ajustarLinea(s, base.productos, { productoId: id, formatos: 99999999999, motivo: 'm', el: EL, por: 'L' })).toThrow(/superar/);
+  });
+});
+
+describe('rótulos de estado, cierre y aviso de disponible', () => {
+  const FIS = 'fiskars-gerber:FIS-2001';
+  const FANSA = 'fansa-deroma:DER-1001';
+  const hacer = (ids: string[], tramitar: boolean) => {
+    const carrito = ids.reduce((c, id) => anadirAlCarrito(c, P(id), 1).carrito, [] as ReturnType<typeof anadirAlCarrito>['carrito']);
+    const s = cambiarEstado(crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'M', contador: 0 }), 'en_revision', EL, 'L');
+    return tramitar ? cambiarEstado(s, 'tramitada', EL, 'L') : s;
+  };
+  it('chapaCierreSolicitud: «Solicitud cerrada» solo tramitada y sin portes pendientes', () => {
+    expect(chapaCierreSolicitud(hacer([FANSA], false))).toBeNull();
+    expect(chapaCierreSolicitud(hacer([FANSA], true))).toEqual({ texto: 'Solicitud cerrada', cerrada: true });
+    const pend = hacer([FIS], true);
+    expect(chapaCierreSolicitud(pend)).toEqual({ texto: 'Tramitada · falta confirmar el porte', cerrada: false });
+    const conf = confirmarPorte(pend, { proveedorId: 'fiskars-gerber', importe: 100, el: EL, por: 'L' });
+    expect(chapaCierreSolicitud(conf)?.cerrada).toBe(true);
+    expect(chapaCierreSolicitud(hacer([FIS, 'coplant:COP-3001'], true))?.texto).toMatch(/faltan por confirmar los portes/);
+  });
+  it('textoEstadoSolicitud sale de las partes y no las duplica', () => {
+    const s = hacer([FIS], true);
+    const p = partesEstadoSolicitud(s);
+    expect(textoEstadoSolicitud(s)).toBe(`${p.estado} · ${p.porte}`);
+    expect(p.porte).toBe(`porte de ${base.proveedores['fiskars-gerber']!.nombre} pendiente`);
+  });
+  it('mostrarAvisoDisponible: solo sin tramitar y con la línea servida', () => {
+    expect(mostrarAvisoDisponible({ estado: 'en_revision' }, { formatosActuales: 1 })).toBe(true);
+    expect(mostrarAvisoDisponible({ estado: 'recibida' }, { formatosActuales: 2 })).toBe(true);
+    expect(mostrarAvisoDisponible({ estado: 'tramitada' }, { formatosActuales: 1 })).toBe(false);
+    expect(mostrarAvisoDisponible({ estado: 'en_revision' }, { formatosActuales: 0 })).toBe(false);
   });
 });

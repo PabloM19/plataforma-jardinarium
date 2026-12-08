@@ -3,7 +3,7 @@ import { agruparPorProveedor, resumenCarrito, anadirAlCarrito } from './carrito'
 import { productosVigentes, publicarLote } from './catalogo';
 import { precioPorFormato } from './dinero';
 import { construirBaseDemo, estadoInicialDesdeBase } from './estado-inicial';
-import { ajustarLinea, cambiarEstado, crearSolicitud, resumenSolicitud, totalSolicitud } from './solicitudes';
+import { ajustarLinea, cambiarEstado, confirmarPorte, crearSolicitud, resumenSolicitud, resumenTramitacion, textoEstadoSolicitud, totalSolicitud } from './solicitudes';
 import { aceptarSinIncidencia, crearLote, iniciarRevision } from './lote-simulado';
 
 /**
@@ -74,5 +74,21 @@ describe('cifras de la auditoría con la semilla real', () => {
     expect(r.portes).toBe(0);
     expect(r.portesPendientes).toBe(1);
     expect(totalSolicitud(s)).toBe(4800);
+  });
+
+  it('porte pendiente: la cesta mixta se tramita con 48,00 € parciales y, al confirmar 35,00 €, vale 83,00 €', async () => {
+    const { base } = await escenario();
+    const acer = Object.values(base.productos).find((p) => p.proveedorId === 'coplant' && p.nombre === 'Acer campestre 10L 150/175')!;
+    const carrito = anadirAlCarrito(anadirAlCarrito([], base.productos[BOL]!, 1).carrito, acer, 2).carrito;
+    const creada = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: T0, por: 'x', contador: 0 });
+    const revision = ajustarLinea(cambiarEstado(creada, 'en_revision', T0, 'Laia'), base.productos, { productoId: BOL, formatos: 0, motivo: 'Sin existencias', el: T1, por: 'Laia' });
+    const r = resumenTramitacion(revision);
+    expect(r).toMatchObject({ noServidas: 1, portesPendientes: ['COPLANT'] });
+    expect(r.importes.total).toBe(4800);
+    const tramitada = cambiarEstado(revision, 'tramitada', T1, 'Laia');
+    expect(textoEstadoSolicitud(tramitada)).toBe('Tramitada · porte de COPLANT pendiente');
+    const confirmada = confirmarPorte(tramitada, { proveedorId: 'coplant', importe: 3500, el: T1, por: 'Laia' });
+    expect(textoEstadoSolicitud(confirmada)).toBe('Tramitada');
+    expect(totalSolicitud(confirmada)).toBe(8300);
   });
 });

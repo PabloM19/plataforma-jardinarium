@@ -1,4 +1,4 @@
-import { CheckCircle2, ClipboardCheck, MessageSquare, PackageCheck, Pencil, Send, type LucideIcon } from 'lucide-react';
+import { CheckCircle2, ClipboardCheck, MessageSquare, PackageCheck, Pencil, Send, Truck, type LucideIcon } from 'lucide-react';
 import { formatFechaHora } from '../domain/fechas';
 import type { EstadoSolicitud, EventoSolicitud } from '../domain/tipos';
 
@@ -18,6 +18,8 @@ function describir(e: EventoSolicitud): { titulo: string; icono: LucideIcon; tex
       return { titulo: 'Ajuste de una línea', icono: Pencil, texto: e.texto };
     case 'nota':
       return { titulo: 'Nota', icono: MessageSquare, texto: e.texto };
+    case 'porte':
+      return { titulo: 'Porte confirmado', icono: Truck, texto: e.texto };
   }
 }
 

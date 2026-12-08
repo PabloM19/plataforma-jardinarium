@@ -2,6 +2,7 @@ import {
   aplicarCondicionesDemo,
   condicionesDemo,
   gardens,
+  porteConfirmadoDemo,
   solicitudesHistoricas,
   usuarios,
   VERSION_ESCENARIO,
@@ -10,11 +11,12 @@ import {
 import type { SemillaPortal } from '../data/esquema-semilla';
 import { maxFormatos } from './cantidades';
 import { catalogosIniciales, construirBase } from './catalogo';
-import { ajustarLinea, anadirNota, cambiarEstado, enviarCarrito } from './solicitudes';
+import { aCentimos } from './dinero';
+import { ajustarLinea, anadirNota, cambiarEstado, confirmarPorte, enviarCarrito } from './solicitudes';
 import type { BaseCatalogo, EstadoDemo, LineaCarrito, Producto } from './tipos';
 
 /** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
-export const ESQUEMA_ESTADO = 2;
+export const ESQUEMA_ESTADO = 3;
 
 export function construirBaseDemo(semilla: SemillaPortal): BaseCatalogo {
   return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}`);
@@ -92,6 +94,11 @@ export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['mod
       s = ajustarLinea(s, base.productos, { productoId: elegirArticulo(base.productos, plantilla).id, formatos: a.formatos, motivo: a.motivo, el: a.el, por });
     }
     for (const n of t.notasCentral ?? []) s = anadirNota(s, n.texto, n.el, por);
+    for (const c of t.portesConfirmados ?? []) {
+      const euros = porteConfirmadoDemo[c.proveedorId];
+      if (euros === undefined) throw new Error(`El escenario confirma el porte de ${c.proveedorId} sin importe de demo`);
+      s = confirmarPorte(s, { proveedorId: c.proveedorId, importe: aCentimos(euros), el: c.el, por });
+    }
     if (t.estadoFinal === 'tramitada') s = cambiarEstado(s, 'tramitada', t.tramitadaEl ?? t.revisionEl ?? t.creadaEl, por);
     estado = { ...enviado.estado, solicitudes: [...enviado.estado.solicitudes.slice(0, -1), s] };
   }

@@ -1,4 +1,6 @@
 import {
+  etiquetaTotal,
+  textoPortesPendientes,
   agruparPorProveedor,
   anadirAlCarrito,
   fijarFormatos,
@@ -110,6 +112,26 @@ describe('resumenCarrito', () => {
     expect(r.total).toBe(totalCarrito(bloques));
     expect(r.mercancia + r.portes).toBe(r.total);
     expect(r.portesPendientes).toBe(portesPendientes(bloques));
-    expect(resumenCarrito([])).toEqual({ mercancia: 0, portes: 0, portesPendientes: 0, total: 0 });
+    expect(resumenCarrito([])).toEqual({ mercancia: 0, portes: 0, portesPendientes: 0, proveedoresPortePendiente: [], total: 0 });
+    expect(r.proveedoresPortePendiente).toEqual([]);
+  });
+});
+
+describe('rótulos de porte pendiente', () => {
+  it('textoPortesPendientes nombra al proveedor o cuenta los portes', () => {
+    expect(textoPortesPendientes([])).toBeNull();
+    expect(textoPortesPendientes(['COPLANT'])).toBe('Porte de COPLANT pendiente');
+    expect(textoPortesPendientes(['COPLANT', 'FISKARS - GERBER'])).toBe('2 portes pendientes');
+  });
+  it('etiquetaTotal es «Importe parcial sin IVA» solo con algún porte pendiente', () => {
+    expect(etiquetaTotal({ portesPendientes: 0 })).toBe('Total sin IVA');
+    expect(etiquetaTotal({ portesPendientes: 1 })).toBe('Importe parcial sin IVA');
+    expect(etiquetaTotal({ portesPendientes: 3 })).toBe('Importe parcial sin IVA');
+  });
+  it('el carrito con un proveedor de porte pendiente lo nombra', () => {
+    const carrito = anadirAlCarrito(anadirAlCarrito([], P('fansa-deroma:DER-1001'), 1).carrito, P('fiskars-gerber:FIS-2001'), 1).carrito;
+    const r = resumenCarrito(agruparPorProveedor(carrito, base.productos, base.proveedores));
+    expect(r.proveedoresPortePendiente).toEqual([base.proveedores['fiskars-gerber']!.nombre]);
+    expect(r.portesPendientes).toBe(1);
   });
 });

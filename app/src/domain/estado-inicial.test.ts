@@ -1,9 +1,9 @@
-import { gardens, solicitudesHistoricas } from '../data/escenario-demo';
+import { gardens, porteConfirmadoDemo, solicitudesHistoricas } from '../data/escenario-demo';
 import { estadoMinimo, baseMinima, semilla } from './fixtures';
 import { estadoInicial } from './estado-inicial';
 import { contadoresCentral, pasoGuion, recuentoPorEstado, solicitudDeGarden, solicitudesCentral, solicitudesDeGarden, ultimaNota } from './selectores';
-import { lineasAjustadas, subtotalBloque, totalSolicitud } from './solicitudes';
-import { sumar, totalLinea } from './dinero';
+import { lineasAjustadas, porteBloque, proveedoresConPortePendiente, subtotalBloque, textoEstadoSolicitud, totalSolicitud } from './solicitudes';
+import { aCentimos, sumar, totalLinea } from './dinero';
 
 const base = baseMinima();
 
@@ -54,7 +54,7 @@ describe('estado inicial y selectores', () => {
     const l = ajustadas[0]!;
     expect(l.formatosSolicitados).toBeGreaterThan(l.formatosActuales);
     expect(l.ajuste?.motivo.length).toBeGreaterThan(10);
-    expect(s.eventos.map((x) => x.tipo)).toEqual(['creada', 'estado', 'ajuste', 'nota', 'estado']);
+    expect(s.eventos.map((x) => x.tipo)).toEqual(['creada', 'estado', 'ajuste', 'nota', 'porte', 'estado']);
     expect(ultimaNota(s)?.texto).toBeTruthy();
     // El total sale de las cantidades ACTUALES, no de las solicitadas.
     expect(subtotalBloque(s.bloques.find((b) => b.lineas.includes(l))!)).toBe(
@@ -62,6 +62,25 @@ describe('estado inicial y selectores', () => {
     );
     // Solo esa solicitud trae ajuste: el resto del escenario no cambia.
     expect(e.solicitudes.filter((x) => lineasAjustadas(x) > 0).map((x) => x.numero)).toEqual(['SOL-2026-0002']);
+  });
+  it('el histórico confirma el porte de las tramitadas 0001 y 0002 y deja la 0005 con el porte de COPLANT pendiente', () => {
+    const e = estadoMinimo();
+    const por = (n: string) => e.solicitudes.find((x) => x.numero === n)!;
+    for (const n of ['SOL-2026-0001', 'SOL-2026-0002']) {
+      const s = por(n);
+      expect(s.estado).toBe('tramitada');
+      expect(proveedoresConPortePendiente(s)).toEqual([]);
+      expect(textoEstadoSolicitud(s)).toBe('Tramitada');
+      const confirmados = s.bloques.filter((b) => b.porteConfirmado);
+      expect(confirmados).toHaveLength(1);
+      expect(porteBloque(confirmados[0]!)).toBe(aCentimos(porteConfirmadoDemo[confirmados[0]!.proveedorId]!));
+      expect(s.eventos.some((x) => x.tipo === 'porte')).toBe(true);
+    }
+    const s5 = por('SOL-2026-0005');
+    expect(proveedoresConPortePendiente(s5)).toEqual(['COPLANT']);
+    expect(textoEstadoSolicitud(s5)).toBe('Tramitada · porte de COPLANT pendiente');
+    // El resto del escenario no ha cambiado de estado ni de porte: solo 0001 y 0002 traen un porte confirmado.
+    expect(e.solicitudes.filter((x) => x.bloques.some((b) => b.porteConfirmado)).map((x) => x.numero)).toEqual(['SOL-2026-0001', 'SOL-2026-0002']);
   });
   it('solicitudesCentral filtra por estado y garden y ordena la más reciente primero; el recuento por estado cuadra', () => {
     const e = estadoMinimo();

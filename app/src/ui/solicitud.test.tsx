@@ -11,10 +11,10 @@ import { ResumenImportes } from './ResumenImportes';
 describe('componentes de pedido y solicitud', () => {
   it('ResumenImportes muestra el desglose del dominio, «sin IVA» y los portes pendientes', () => {
     const resumen = resumenCarrito([]);
-    render(<ResumenImportes resumen={{ mercancia: 100000, portes: 4500, portesPendientes: 1, total: 104500 }} />);
+    render(<ResumenImportes resumen={{ mercancia: 100000, portes: 4500, portesPendientes: 1, proveedoresPortePendiente: ['COPLANT'], total: 104500 }} />);
     expect(screen.getByTestId('total-importes')).toHaveTextContent(formatEuros(104500));
-    expect(screen.getByText('sin IVA')).toBeInTheDocument();
-    expect(screen.getByText(/1 porte pendiente/)).toBeInTheDocument();
+    expect(screen.getByTestId('etiqueta-total')).toHaveTextContent('Importe parcial sin IVA');
+    expect(screen.getByTestId('porte-pendiente')).toHaveTextContent('Porte de COPLANT pendiente');
     expect(resumen.total).toBe(0);
   });
 
@@ -45,7 +45,7 @@ describe('componentes de pedido y solicitud', () => {
   it('FilaLinea con la línea a 0 dice «Línea no servida · 3 → 0 cajas» y enseña el motivo', () => {
     render(
       <MemoryRouter>
-        <FilaLinea productoId="x" nombre="Maceta" referencia="R1" imagen={null} formatoEtiqueta="Caja 24 ud" formatoTipo="caja" unidadesPorFormato={24} precioNetoUnidad={1.5} formatos={0} formatosSolicitados={3} motivoAjuste="Sin stock" total={0} />
+        <FilaLinea productoId="x" nombre="Maceta" referencia="R1" imagen={null} formatoEtiqueta="Caja 24 ud" formatoTipo="caja" unidadesPorFormato={24} precioNetoUnidad={1.5} formatos={0} formatosSolicitados={3} motivoAjuste="Sin stock" noServida total={0} />
       </MemoryRouter>,
     );
     expect(screen.getByTestId('linea-no-servida')).toHaveTextContent('Línea no servida · 3 → 0 cajas');

@@ -70,7 +70,7 @@ export interface LineaSolicitud {
   ajuste: { motivo: string; por: string; el: string } | null;
 }
 /** Qué pasa con el porte de un bloque: sin mercancía servida no aplica; si no, pendiente, gratis o con importe. */
-export type EstadoPorte = 'no_aplica' | 'pendiente' | 'gratis' | 'importe';
+export type EstadoPorte = 'no_aplica' | 'pendiente' | 'confirmado' | 'gratis' | 'importe';
 export type PorteBloque =
   | { tipo: 'conocido'; importe: Cent; gratisDesde: Cent | null }
   | { tipo: 'pendiente' };
@@ -80,9 +80,11 @@ export interface BloqueSolicitud {
   lineas: LineaSolicitud[];
   pedidoMinimo: Cent | null;
   porte: PorteBloque;
+  /** Importe que Central ha confirmado para un porte pendiente (no sobrescribe la condición que vio el socio). */
+  porteConfirmado: { importe: Cent; por: string; el: string } | null;
 }
 export interface EventoSolicitud {
-  tipo: 'creada' | 'estado' | 'ajuste' | 'nota';
+  tipo: 'creada' | 'estado' | 'ajuste' | 'nota' | 'porte';
   el: string;
   por: string;
   estado?: EstadoSolicitud;
