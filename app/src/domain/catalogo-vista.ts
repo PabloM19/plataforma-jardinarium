@@ -3,6 +3,7 @@ import type { SemillaProveedor } from '../data/esquema-semilla';
 import { aCentimos, formatEuros, sumar, totalLinea } from './dinero';
 import { formatFecha } from './fechas';
 import { badgesProducto } from './selectores';
+import type { DesglosePublicacion } from './catalogo';
 import type { Cent, Producto, VersionCatalogo } from './tipos';
 
 export interface FamiliaConRecuento {
@@ -155,4 +156,61 @@ export function avisoTarifaAntigua(v: VersionCatalogo | null, ahora: string): st
 /** Artículos con «Nuevo precio» o «Novedad» en la versión vigente (mantiene el orden recibido). */
 export function filtrarNovedades(productos: readonly Producto[], version: VersionCatalogo | null): Producto[] {
   return productos.filter((p) => badgesProducto(p, version).length > 0);
+}
+
+/** «3 altas y 247 cambios de precio»: omite la parte que vale cero. */
+export function textoAltasYCambios(altas: number, cambios: number): string {
+  const partes = [altas > 0 ? plural(altas, 'alta', 'altas') : null, cambios > 0 ? plural(cambios, 'cambio de precio', 'cambios de precio') : null];
+  return partes.filter((p) => p !== null).join(' y ') || 'ningún cambio';
+}
+
+/** «250 filas · 3 altas y 247 cambios de precio»: la frase única de los recuentos de una carga. */
+export function textoRecuentoLote(filas: number, altas: number, cambios: number): string {
+  return `${plural(filas, 'fila', 'filas')} · ${textoAltasYCambios(altas, cambios)}`;
+}
+
+export interface TextosPublicacion {
+  titulo: string;
+  boton: string;
+  incluye: string;
+  /** Solo si quedan filas pendientes. */
+  pendientes: string | null;
+  desglose: string[];
+}
+
+/** Frases del resumen previo a publicar y de la pantalla de resultado, todas derivadas del desglose. */
+export function textosPublicacion(d: DesglosePublicacion, version: number): TextosPublicacion {
+  const queda = d.pendientes === 1 ? 'Queda 1 fila pendiente.' : `Quedan ${d.pendientes} filas pendientes.`;
+  const efecto = [
+    d.mantienenPrecio > 0 ? 'Las referencias existentes mantienen su precio vigente' : null,
+    d.altasSinPublicar > 0 ? 'las nuevas siguen fuera del catálogo' : null,
+  ].filter((t) => t !== null);
+  const efectoTexto = efecto.length > 0 ? ` ${efecto.join(' y ').replace(/^./, (c) => c.toUpperCase())}.` : '';
+  return {
+    titulo: `Publicar tarifa v${version}`,
+    boton: `Publicar v${version}`,
+    incluye: `La tarifa v${version} incluye ${textoAltasYCambios(d.altas, d.cambios)}.`,
+    pendientes: d.pendientes > 0 ? `${queda}${efectoTexto}` : null,
+    desglose: [
+      d.mantienenPrecio > 0 ? plural(d.mantienenPrecio, 'referencia mantiene su precio', 'referencias mantienen su precio') : null,
+      d.altasSinPublicar > 0 ? plural(d.altasSinPublicar, 'alta queda sin publicar', 'altas quedan sin publicar') : null,
+    ].filter((t) => t !== null),
+  };
+}
+
+/** Rótulo del botón de aceptación masiva: la acción mientras haya filas por aceptar y, después, el estado. */
+export function textoAceptarMasivo(porAceptar: number, aceptadas: number): string {
+  if (porAceptar > 0) return `Aceptar ${plural(porAceptar, 'fila', 'filas')} sin incidencias`;
+  return aceptadas > 0 ? plural(aceptadas, 'fila aceptada', 'filas aceptadas') : 'Sin filas por aceptar';
+}
+
+/** Pie de la revisión: «247 listas para publicar · 3 pendientes» (y las excluidas, si las hay). */
+export function textoPieRevision(listas: number, pendientes: number, excluidas: number): string {
+  return [
+    plural(listas, 'lista para publicar', 'listas para publicar'),
+    plural(pendientes, 'pendiente', 'pendientes'),
+    excluidas > 0 ? plural(excluidas, 'excluida', 'excluidas') : null,
+  ]
+    .filter((t) => t !== null)
+    .join(' · ');
 }

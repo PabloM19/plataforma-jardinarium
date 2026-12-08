@@ -1,10 +1,11 @@
 import { cargarSemillaPortal } from '../data/cargar-semilla';
 import { agruparPorProveedor, resumenCarrito, anadirAlCarrito } from './carrito';
-import { productosVigentes, publicarLote } from './catalogo';
+import { desglosePublicacion, productosVigentes, publicarLote } from './catalogo';
+import { textosPublicacion } from './catalogo-vista';
 import { precioPorFormato } from './dinero';
 import { construirBaseDemo, estadoInicialDesdeBase } from './estado-inicial';
 import { ajustarLinea, cambiarEstado, confirmarPorte, crearSolicitud, resumenSolicitud, resumenTramitacion, textoEstadoSolicitud, totalSolicitud } from './solicitudes';
-import { aceptarSinIncidencia, crearLote, iniciarRevision } from './lote-simulado';
+import { aceptarSinIncidencia, crearLote, decidirFila, iniciarRevision, pestanaInicial, recuentosLote } from './lote-simulado';
 
 /**
  * Las cifras literales de la auditoría viven SOLO aquí, calculadas por el dominio con la semilla real.
@@ -90,5 +91,35 @@ describe('cifras de la auditoría con la semilla real', () => {
     const confirmada = confirmarPorte(tramitada, { proveedorId: 'coplant', importe: 3500, el: T1, por: 'Laia' });
     expect(textoEstadoSolicitud(confirmada)).toBe('Tramitada');
     expect(totalSolicitud(confirmada)).toBe(8300);
+  });
+
+  it('FANSA: 250 filas = 3 altas + 247 cambios; tras aceptar las limpias, 1 + 246 aplicadas y 1 cambio + 2 altas sin aplicar', async () => {
+    const { base, estado } = await escenario();
+    const ps = productosVigentes(base, estado.overrides);
+    const crudo = iniciarRevision(
+      crearLote({ id: 'l-v2', proveedorId: 'fansa-deroma', tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 't.xlsx', tamano: 1 }], el: T0, por: 'x' }),
+      ps,
+      'brico',
+      T1,
+    );
+    expect(crudo.filas).toHaveLength(250);
+    expect(recuentosLote(crudo.filas)).toMatchObject({ altas: 3, cambios: 247, incidencias: 3, incidenciasPendientes: 3 });
+    expect(pestanaInicial(crudo.filas)).toBe('incidencias');
+
+    const aceptado = aceptarSinIncidencia(crudo);
+    const d = desglosePublicacion(aceptado.filas);
+    expect(d).toMatchObject({ altas: 1, cambios: 246, mantienenPrecio: 1, altasSinPublicar: 2, pendientes: 3, excluidas: 0 });
+    expect(textosPublicacion(d, 2)).toEqual({
+      titulo: 'Publicar tarifa v2',
+      boton: 'Publicar v2',
+      incluye: 'La tarifa v2 incluye 1 alta y 246 cambios de precio.',
+      pendientes: 'Quedan 3 filas pendientes. Las referencias existentes mantienen su precio vigente y las nuevas siguen fuera del catálogo.',
+      desglose: ['1 referencia mantiene su precio', '2 altas quedan sin publicar'],
+    });
+
+    // Con las incidencias excluidas, el lote ya no abre en «Incidencias» y el desglose sigue derivándose de las filas.
+    const excluido = aceptado.filas.filter((f) => f.incidencia !== null).reduce((l, f) => decidirFila(l, f.id, 'excluida', null, ps), aceptado);
+    expect(pestanaInicial(excluido.filas)).toBe('todas');
+    expect(desglosePublicacion(excluido.filas)).toMatchObject({ altas: 1, cambios: 246, mantienenPrecio: 1, altasSinPublicar: 2, pendientes: 0, excluidas: 3 });
   });
 });

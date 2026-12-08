@@ -194,7 +194,14 @@ export function recuentosLote(filas: readonly FilaLote[]) {
     altas: filas.filter((f) => f.tipo === 'alta').length,
     cambios: filas.filter((f) => f.tipo === 'cambio').length,
     incidencias: filas.filter((f) => f.incidencia !== null).length,
+    /** Incidencias que nadie ha decidido todavía. */
+    incidenciasPendientes: filas.filter((f) => f.incidencia !== null && f.decision === 'pendiente').length,
   };
+}
+
+/** Pestaña con la que abre la revisión: «incidencias» si queda alguna sin decidir; si no, «todas». */
+export function pestanaInicial(filas: readonly FilaLote[]): 'incidencias' | 'todas' {
+  return recuentosLote(filas).incidenciasPendientes > 0 ? 'incidencias' : 'todas';
 }
 
 function reemplazarFila(lote: Lote, filaId: string, cambio: (f: FilaLote) => FilaLote): Lote {

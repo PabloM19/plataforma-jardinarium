@@ -74,7 +74,7 @@ export function NuevaCarga() {
           <p className="text-sm font-medium text-oro">Del documento al catálogo, sin teclear</p>
           <h2 className="mt-1 text-2xl text-white md:text-3xl">Sube la tarifa y revisa solo lo que importa</h2>
           <p className="mt-2 text-sm text-white/75">
-            El sistema lee los documentos, detecta altas y cambios de precio y te avisa de lo dudoso. Tú decides qué se publica.
+            La demo simula la lectura del documento con datos de ejemplo: muestra altas y cambios de precio y señala lo dudoso. Tú decides qué se publica.
           </p>
         </div>
         <PasosCarga actual={0} className="relative mt-6" />

@@ -1,9 +1,10 @@
 import { CheckCheck, ChevronLeft, ChevronRight, Rocket, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { textoAceptarMasivo, textoPieRevision, textoRecuentoLote } from '../../domain/catalogo-vista';
 import { formatNumero } from '../../domain/fechas';
 import { versionVigente, resumenPublicacion } from '../../domain/catalogo';
-import { explicacionIncidencia, recuentosLote } from '../../domain/lote-simulado';
+import { explicacionIncidencia, pestanaInicial, recuentosLote } from '../../domain/lote-simulado';
 import type { DecisionFila, FilaLote, Lote, Producto } from '../../domain/tipos';
 import { useDemo } from '../../store/demo';
 import { useProductos } from '../../store/hooks';
@@ -18,21 +19,22 @@ import { TablaRevision } from '../../ui/TablaRevision';
 import { useEscritorio } from '../../ui/useEscritorio';
 import { CabeceraLote } from './CabeceraLote';
 
-type Pestana = 'todas' | 'altas' | 'cambios' | 'incidencias';
+type Pestana = 'incidencias' | 'todas' | 'altas' | 'cambios';
 const POR_PAGINA = 20;
 
 const filtros: Record<Pestana, (f: FilaLote) => boolean> = {
+  incidencias: (f) => f.incidencia !== null,
   todas: () => true,
   altas: (f) => f.tipo === 'alta',
   cambios: (f) => f.tipo === 'cambio',
-  incidencias: (f) => f.incidencia !== null,
 };
+const TESTID_RECUENTO: Partial<Record<Pestana, string>> = { incidencias: 'recuento-incidencias', altas: 'recuento-altas', cambios: 'recuento-cambios' };
 
 function mensaje(e: unknown, defecto: string) {
   return e instanceof Error ? e.message : defecto;
 }
 
-/** Revisión: recuentos, pestañas, decisión por fila con el panel «Original» y publicación. */
+/** Revisión: recuentos, pestañas, decisión por fila con el panel de origen simulado y publicación. */
 export function LoteRevision({ lote, proveedorNombre }: { lote: Lote; proveedorNombre: string }) {
   const productos = useProductos();
   const decidirFila = useDemo((s) => s.decidirFila);
@@ -43,9 +45,10 @@ export function LoteRevision({ lote, proveedorNombre }: { lote: Lote; proveedorN
   const escritorio = useEscritorio();
   const navigate = useNavigate();
 
-  const [pestana, setPestana] = useState<Pestana>('todas');
+  // Abre en «Incidencias» si queda alguna por decidir y en «Todas» si el lote viene limpio.
+  const [pestana, setPestana] = useState<Pestana>(() => pestanaInicial(lote.filas));
   const [pagina, setPagina] = useState(0);
-  const [seleccionada, setSeleccionada] = useState<string | null>(() => (lote.filas.find((f) => f.incidencia) ?? lote.filas[0])?.id ?? null);
+  const [seleccionada, setSeleccionada] = useState<string | null>(() => (lote.filas.find((f) => f.incidencia && f.decision === 'pendiente') ?? lote.filas[0])?.id ?? null);
   const [corrigiendo, setCorrigiendo] = useState<FilaLote | null>(null);
   const [publicando, setPublicando] = useState(false);
   const [descartando, setDescartando] = useState(false);
@@ -59,7 +62,7 @@ export function LoteRevision({ lote, proveedorNombre }: { lote: Lote; proveedorN
   const paginas = Math.max(1, Math.ceil(visibles.length / POR_PAGINA));
   const paginaActual = Math.min(pagina, paginas - 1);
   const pagVisibles = visibles.slice(paginaActual * POR_PAGINA, (paginaActual + 1) * POR_PAGINA);
-  const decididas = lote.filas.length - resumen.pendientes;
+  const listas = resumen.altas + resumen.cambios;
   const seleccion = lote.filas.find((f) => f.id === seleccionada) ?? null;
 
   const cuentas: Record<Pestana, number> = {
@@ -115,12 +118,14 @@ export function LoteRevision({ lote, proveedorNombre }: { lote: Lote; proveedorN
     );
   };
 
-  const tarjetas = [
-    ['Altas', recuentos.altas, 'recuento-altas', 'bg-lima text-marca-oscuro'],
-    ['Cambios', recuentos.cambios, 'recuento-cambios', 'bg-info-soft text-info-texto'],
-    ['Incidencias', recuentos.incidencias, 'recuento-incidencias', 'bg-aviso-soft text-aviso-texto'],
-  ] as const;
-  const etiquetaPestana: Record<Pestana, string> = { todas: 'Todas', altas: 'Altas', cambios: 'Cambios', incidencias: 'Incidencias' };
+  const etiquetaPestana: Record<Pestana, string> = { incidencias: 'Incidencias', todas: 'Todas', altas: 'Altas', cambios: 'Cambios' };
+  const cambiarPestana = (p: Pestana) => {
+    setPestana(p);
+    setPagina(0);
+    // Si la fila seleccionada no está en la pestaña nueva, se pasa a la primera visible (en móvil, solo si había una abierta).
+    const filasPestana = lote.filas.filter(filtros[p]);
+    if (!filasPestana.some((f) => f.id === seleccionada) && (escritorio || seleccionada !== null)) setSeleccionada(filasPestana[0]?.id ?? null);
+  };
 
   return (
     <div className="space-y-6 pb-16">
@@ -136,22 +141,9 @@ export function LoteRevision({ lote, proveedorNombre }: { lote: Lote; proveedorN
       />
       <AvisoSimulado />
 
-      <section aria-label="Resumen de la revisión" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {tarjetas.map(([t, n, id, tono]) => (
-          <div key={t} className={`rounded-2xl px-5 py-3 ${tono}`}>
-            <div className="text-xs font-bold uppercase tracking-wide">{t}</div>
-            <div data-testid={id} className="cifras text-3xl font-bold leading-tight">{n}</div>
-          </div>
-        ))}
-        <div className="rounded-2xl border border-borde bg-superficie px-5 py-3 shadow-ambiental">
-          <div className="text-xs font-bold uppercase tracking-wide text-texto-suave">Decididas</div>
-          <div className="cifras text-3xl font-bold leading-tight text-marca-oscuro" data-testid="recuento-decididas">
-            {formatNumero(decididas)}<span className="text-lg font-semibold text-texto-suave"> / {formatNumero(lote.filas.length)}</span>
-          </div>
-          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-fondo">
-            <div style={{ width: `${lote.filas.length ? Math.round((decididas / lote.filas.length) * 100) : 0}%` }} className="h-full rounded-full bg-marca transition-[width]" />
-          </div>
-        </div>
+      <section aria-label="Resumen de la revisión">
+        <p data-testid="frase-lote" className="cifras text-lg font-semibold text-marca-oscuro">{textoRecuentoLote(lote.filas.length, recuentos.altas, recuentos.cambios)}</p>
+        <p className="text-sm text-texto-suave">Datos de ejemplo · Lectura de archivos simulada</p>
       </section>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -164,21 +156,17 @@ export function LoteRevision({ lote, proveedorNombre }: { lote: Lote; proveedorN
                 type="button"
                 role="tab"
                 aria-selected={activa}
-                onClick={() => {
-                  setPestana(p);
-                  setPagina(0);
-                }}
+                onClick={() => cambiarPestana(p)}
                 className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors ${activa ? 'bg-central-oscuro text-white' : 'text-texto-suave hover:bg-fondo'}`}
               >
                 {etiquetaPestana[p]}
-                <span className={`cifras rounded-full px-2 text-xs ${activa ? 'bg-white/20' : 'bg-fondo'}`}>{cuentas[p]}</span>
+                <span data-testid={TESTID_RECUENTO[p]} className={`cifras rounded-full px-2 text-xs ${activa ? 'bg-white/20' : 'bg-fondo'}`}>{cuentas[p]}</span>
               </button>
             );
           })}
         </div>
         <Boton variante="secundario" onClick={aceptarTodas} disabled={sinIncidenciaPendientes === 0}>
-          <CheckCheck size={16} aria-hidden="true" /> Aceptar todas las filas sin incidencia
-          <span className="cifras rounded-full bg-fondo px-2 text-xs">{sinIncidenciaPendientes}</span>
+          <CheckCheck size={16} aria-hidden="true" /> {textoAceptarMasivo(sinIncidenciaPendientes, listas)}
         </Boton>
       </div>
 
@@ -225,14 +213,10 @@ export function LoteRevision({ lote, proveedorNombre }: { lote: Lote; proveedorN
       {/* En móvil la barra es de una sola línea (cifras cortas y botón compacto) para no tapar los filtros ni las filas. */}
       <div className="sticky bottom-2 z-10 flex items-center justify-between gap-2 rounded-2xl border border-borde bg-superficie/95 px-3 py-2 shadow-[0_8px_30px_rgba(20,41,31,0.18)] backdrop-blur sm:bottom-3 sm:gap-3 sm:px-5 sm:py-3">
         <p data-testid="barra-decision" className="cifras min-w-0 text-xs text-texto-suave sm:text-sm">
-          <strong className="text-texto">{resumen.altas + resumen.cambios}</strong> aceptadas<span className="hidden sm:inline"> · </span>
-          <span className="sm:hidden"> · </span>
-          <strong className="text-texto">{resumen.pendientes}</strong> pendientes<span className="hidden sm:inline"> · </span>
-          <span className="sm:hidden"> · </span>
-          <strong className="text-texto">{resumen.excluidas}</strong><span className="hidden sm:inline"> excluidas</span><span className="sm:hidden"> excl.</span>
+          {textoPieRevision(listas, resumen.pendientes, resumen.excluidas)}
         </p>
-        <Boton onClick={() => { setErrorPublicar(null); setPublicando(true); }} disabled={resumen.altas + resumen.cambios === 0} className="shrink-0 bg-central-oscuro px-4 py-2 hover:bg-marca-oscuro sm:px-5 sm:py-2.5">
-          <Rocket size={16} aria-hidden="true" /> Publicar
+        <Boton onClick={() => { setErrorPublicar(null); setPublicando(true); }} disabled={listas === 0} className="shrink-0 bg-central-oscuro px-4 py-2 hover:bg-marca-oscuro sm:px-5 sm:py-2.5">
+          <Rocket size={16} aria-hidden="true" /> Revisar publicación
         </Boton>
       </div>
 

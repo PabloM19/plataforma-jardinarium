@@ -1,8 +1,7 @@
 import { ArrowRight, FilePlus2, Library, Radio, Upload } from 'lucide-react';
 import { Link } from 'react-router';
 import { formatFecha, formatFechaHora, formatNumero } from '../../domain/fechas';
-import { etiquetaVersionCorta, recuentoPorProveedor, tarifaAntigua, totalPublicados } from '../../domain/catalogo-vista';
-import { contadoresCentral } from '../../domain/selectores';
+import { etiquetaVersionCorta, recuentoPorProveedor, tarifaAntigua } from '../../domain/catalogo-vista';
 import { useDemo } from '../../store/demo';
 import { useProductos, useProveedores } from '../../store/hooks';
 import { Badge } from '../../ui/Badge';
@@ -22,10 +21,8 @@ export function Catalogos() {
   const proveedores = Object.values(useProveedores());
   const productos = useProductos();
   const publicados = recuentoPorProveedor(productos);
-  const c = contadoresCentral(estado);
   const enCurso = (id: string) => loteEnCurso(estado.lotes, id);
   const ahora = useAhora(estado.lotes.some((l) => l.estado === 'procesando'));
-  const conCatalogo = proveedores.filter((p) => p.conArticulos);
   const historial = estado.lotes.filter((l) => l.estado === 'publicado' || l.estado === 'descartado').slice().reverse();
   const nombre = (id: string) => proveedores.find((p) => p.id === id)?.nombre ?? id;
 
@@ -41,24 +38,6 @@ export function Catalogos() {
           </Link>
         }
       />
-
-      <section aria-label="Resumen de catálogos" className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-central-oscuro via-central-oscuro to-marca-oscuro p-6 text-white shadow-ambiental md:p-8">
-        <div aria-hidden="true" className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-oro/20 blur-3xl" />
-        <dl className="relative grid gap-6 sm:grid-cols-3">
-          <div>
-            <dt className="text-xs font-semibold uppercase tracking-wider text-oro">Proveedores con tarifa vigente</dt>
-            <dd className="cifras mt-1 text-4xl font-bold">{conCatalogo.length}<span className="text-lg font-semibold text-white/55"> / {proveedores.length}</span></dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase tracking-wider text-oro">Catálogos por revisar</dt>
-            <dd data-testid="catalogos-en-curso" className="cifras mt-1 text-4xl font-bold">{c.lotesPorRevisar}</dd>
-          </div>
-          <div>
-            <dt className="text-xs font-semibold uppercase tracking-wider text-oro">Artículos publicados</dt>
-            <dd className="cifras mt-1 text-4xl font-bold">{formatNumero(totalPublicados(productos))}</dd>
-          </div>
-        </dl>
-      </section>
 
       <div className="overflow-hidden rounded-2xl border border-borde bg-superficie shadow-ambiental">
         <div aria-hidden="true" className={`hidden border-b border-borde bg-fondo px-5 py-3 text-xs font-semibold uppercase tracking-wide text-texto-suave ${COLUMNAS}`}>

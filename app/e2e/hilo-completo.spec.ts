@@ -57,10 +57,10 @@ async function centralCargaYPublica(page: Page, guiado: boolean) {
   const revisar = page.getByRole('button', { name: 'Revisar', exact: true });
   await expect(revisar).toBeEnabled(PLAZO);
   await revisar.click();
-  await page.getByRole('button', { name: /Aceptar todas las filas sin incidencia/ }).click();
-  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
-  await page.getByRole('dialog', { name: /Publicar la versión v2/ }).getByRole('button', { name: 'Confirmar publicación' }).click();
-  await expect(page.getByTestId('version-publicada')).toHaveText('Versión v2 publicada');
+  await page.getByRole('button', { name: /^Aceptar \d+ filas sin incidencias$/ }).click();
+  await page.getByRole('button', { name: 'Revisar publicación' }).click();
+  await page.getByRole('dialog', { name: 'Publicar tarifa v2' }).getByRole('button', { name: 'Publicar v2' }).click();
+  await expect(page.getByTestId('version-publicada')).toHaveText('Tarifa v2 publicada');
   if (guiado) await esperarPasos(page, ['hecho', 'hecho', 'actual', 'pendiente']);
 }
 

@@ -1,11 +1,11 @@
 import { LogOut, Menu, PanelLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, matchPath, useLocation, useNavigate } from 'react-router';
 import type { Rol } from '../domain/tipos';
 import { useDemo } from '../store/demo';
 import { useGarden, useUsuario } from '../store/hooks';
 import { Avatar } from '../ui/Avatar';
-import { BuscadorGlobal } from './BuscadorGlobal';
+import { BuscadorCatalogo } from './BuscadorCatalogo';
 import { IndicadorPedido } from './IndicadorPedido';
 import { MenuCentral } from './MenuCentral';
 import { MenuSocio } from './MenuSocio';
@@ -18,9 +18,9 @@ import { PanelGuion } from './PanelGuion';
  */
 export function Shell({ rol }: { rol: Rol }) {
   const modo = useDemo((s) => s.estado.modo);
-  // El inicio del socio lleva su propio buscador: la cabecera no repite el campo.
+  // El inicio del socio lleva su propio buscador (con o sin barra final) y Central no tiene buscador de catálogo.
   const { pathname } = useLocation();
-  const buscadorEnCabecera = pathname !== '/socio';
+  const buscadorEnCabecera = rol !== 'central' && !matchPath({ path: '/socio', end: true }, pathname);
   const [plegado, setPlegado] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const central = rol === 'central';
@@ -104,7 +104,7 @@ export function Shell({ rol }: { rol: Rol }) {
             <Menu size={20} aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1">
-            {buscadorEnCabecera && <BuscadorGlobal rol={rol} />}
+            {buscadorEnCabecera && <BuscadorCatalogo variante="cabecera" />}
           </div>
           {central ? (
             <span className="hidden shrink-0 items-center gap-2 rounded-full bg-central-soft px-3 py-1.5 text-xs font-semibold text-central sm:inline-flex">
