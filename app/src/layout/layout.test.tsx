@@ -109,17 +109,20 @@ describe('/acceso', () => {
     sesion(null);
   });
 
-  it('una tarjeta de usuario entra con su perfil y lleva a su inicio', async () => {
+  it('«Rellenar» de un usuario de la demo completa el formulario y «Entrar» lleva a su inicio', async () => {
     const u = userEvent.setup();
     const router = montar('/acceso');
-    await u.click(await screen.findByRole('button', { name: /Entrar como Jordi Vidal/ }));
+    await u.click(await screen.findByRole('button', { name: /Rellenar con Jefe de sección de planta/ }));
+    expect(screen.getByLabelText('Correo electrónico')).toHaveValue('planta@gardencornella.example');
+    expect(screen.getByLabelText('Contraseña')).toHaveValue('demo');
+    await u.click(within(screen.getByRole('form', { name: 'Acceso con correo' })).getByRole('button', { name: /^Entrar/ }));
     expect(useDemo.getState().estado.sesion?.usuarioId).toBe('usr-cornella');
     expect(router.state.location.pathname).toBe('/socio');
   });
   it('el formulario acepta cualquier contraseña (también vacía) y entra como Central', async () => {
     const u = userEvent.setup();
     const router = montar('/acceso');
-    await u.type(await screen.findByLabelText('Correo electrónico'), 'Laia.Soler@jardinarium.example');
+    await u.type(await screen.findByLabelText('Correo electrónico'), 'Central@jardinarium.example');
     await u.click(within(screen.getByRole('form', { name: 'Acceso con correo' })).getByRole('button', { name: /^Entrar/ }));
     expect(useDemo.getState().estado.sesion?.usuarioId).toBe('usr-central');
     expect(router.state.location.pathname).toBe('/central');
@@ -134,10 +137,15 @@ describe('/acceso', () => {
     expect(useDemo.getState().estado.sesion).toBeNull();
     expect(router.state.location.pathname).toBe('/acceso');
   });
-  it('muestra el aviso «Demo: cualquier contraseña» y los 3 usuarios de prueba', async () => {
+  it('muestra el aviso «Demo: cualquier contraseña» y los 3 usuarios de la demo por cargo, sin nombres de persona', async () => {
     montar('/acceso');
     expect(await screen.findByText(/Demo: cualquier contraseña/)).toBeInTheDocument();
-    expect(within(screen.getByRole('list', { name: 'Usuarios de prueba' })).getAllByRole('button')).toHaveLength(3);
+    const lista = screen.getByRole('list', { name: 'Usuarios de la demo' });
+    expect(within(lista).getAllByRole('button')).toHaveLength(3);
+    for (const texto of ['Responsable de compras', 'Jefe de sección de planta', 'Compras y tramitación', 'central@jardinarium.example']) {
+      expect(within(lista).getByText(texto)).toBeInTheDocument();
+    }
+    expect(screen.queryByText(/Marta Ferrer|Jordi Vidal|Laia Soler/)).toBeNull();
   });
   it('«Cerrar sesión» del shell cierra la sesión y lleva a /acceso', async () => {
     sesion('usr-berroa');

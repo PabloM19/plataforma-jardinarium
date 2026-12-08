@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, type Page } from '@playwright/test';
-import { aplicarCondicionesDemo } from '../src/data/escenario-demo';
+import { aplicarCondicionesDemo, usuarios } from '../src/data/escenario-demo';
 import { hidratarSemilla } from '../src/data/cargar-semilla';
 import type { SemillaPortal, SemillaPortalCompacta } from '../src/data/esquema-semilla';
 import { construirBaseDemo } from '../src/domain/estado-inicial';
@@ -15,13 +15,20 @@ export const proveedores = Object.fromEntries(aplicarCondicionesDemo(semilla.pro
 export const publicados = semilla.articulos.filter((a) => !a.reservadoParaAlta);
 export const porId = Object.fromEntries(semilla.articulos.map((a) => [a.id, a]));
 
-const NOMBRE = { berroa: 'Marta Ferrer', cornella: 'Jordi Vidal', central: 'Laia Soler' } as const;
-export type Perfil = keyof typeof NOMBRE;
+export type Perfil = 'berroa' | 'cornella' | 'central';
+const correoDe = (perfil: Perfil) => usuarios.find((u) => u.id === `usr-${perfil}`)!.email;
 
-/** Abre sesión desde la pantalla de acceso con la tarjeta del usuario de prueba (cambia de perfil si ya había una). */
+/** Rellena el formulario de acceso con el correo del perfil y pulsa «Entrar» (la página ya está en /acceso). */
+export async function accederConCorreo(page: Page, perfil: Perfil) {
+  await page.getByLabel('Correo electrónico').fill(correoDe(perfil));
+  await page.getByLabel('Contraseña').fill('demo');
+  await page.getByRole('form', { name: 'Acceso con correo' }).getByRole('button', { name: /^Entrar/ }).click();
+}
+
+/** Abre sesión desde la pantalla de acceso con el correo del usuario de la demo (cambia de perfil si ya había una). */
 export async function entrarComo(page: Page, perfil: Perfil) {
   await page.goto('/acceso');
-  await page.getByRole('button', { name: new RegExp(`Entrar como ${NOMBRE[perfil]}`) }).click();
+  await accederConCorreo(page, perfil);
   await expect(page).toHaveURL(perfil === 'central' ? /\/central$/ : /\/socio$/);
   // La transición de ruta puede dejar la pantalla de acceso un instante: se espera a que ya no esté.
   await expect(page.getByRole('heading', { name: 'Accede al portal' })).toHaveCount(0);
