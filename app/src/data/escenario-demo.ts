@@ -29,9 +29,9 @@ export const gardens: Garden[] = [
 ];
 
 export const usuarios: UsuarioDemo[] = [
-  { id: 'usr-berroa', nombre: 'Marta Ferrer', rol: 'socio', gardenId: 'berroa', email: 'marta.ferrer@berroagarden.example', cargo: 'Responsable de compras' },
-  { id: 'usr-cornella', nombre: 'Jordi Vidal', rol: 'socio', gardenId: 'cornella', email: 'jordi.vidal@gardencornella.example', cargo: 'Jefe de sección de planta' },
-  { id: 'usr-central', nombre: 'Laia Soler', rol: 'central', gardenId: null, email: 'laia.soler@jardinarium.example', cargo: 'Compras y tramitación' },
+  { id: 'usr-berroa', nombre: 'Marta Ferrer', rol: 'socio', gardenId: 'berroa', email: 'compras@berroagarden.example', cargo: 'Responsable de compras' },
+  { id: 'usr-cornella', nombre: 'Jordi Vidal', rol: 'socio', gardenId: 'cornella', email: 'planta@gardencornella.example', cargo: 'Jefe de sección de planta' },
+  { id: 'usr-central', nombre: 'Laia Soler', rol: 'central', gardenId: null, email: 'central@jardinarium.example', cargo: 'Compras y tramitación' },
 ];
 
 /** Proveedor de la tarifa del guion (modo guiado). */

@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { entrarComo } from './ayudas';
 
-test('sin sesión, /socio y /central llevan a /acceso, que muestra los usuarios de prueba', async ({ page }) => {
+test('sin sesión, /socio y /central llevan a /acceso, que muestra el formulario y los usuarios de la demo', async ({ page }) => {
   for (const ruta of ['/socio', '/central', '/']) {
     await page.goto(ruta);
     await expect(page).toHaveURL(/\/acceso$/);
   }
   await expect(page.getByRole('heading', { name: 'Accede al portal' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Usuarios de prueba' }).getByRole('button')).toHaveCount(3);
+  await expect(page.getByRole('list', { name: 'Usuarios de la demo' }).getByRole('button', { name: /^Rellenar con/ })).toHaveCount(3);
+  await expect(page.getByAltText(/^Jardinarium · Centros de jardinería/).first()).toBeVisible();
   await expect(page.getByText(/Demo: cualquier contraseña/)).toBeVisible();
 });
 

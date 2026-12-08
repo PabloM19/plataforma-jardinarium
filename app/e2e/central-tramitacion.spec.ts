@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { formatEuros } from '../src/domain/dinero';
-import { anadirAlPedido, articuloConDisponible, enviarPedido, entrarComo, totalEsperado } from './ayudas';
+import { accederConCorreo, anadirAlPedido, articuloConDisponible, enviarPedido, entrarComo, totalEsperado } from './ayudas';
 
 const articulo = articuloConDisponible('fansa-deroma', 3);
 
@@ -165,7 +165,7 @@ test('modo libre: sin selector de rol; entrar como Central lleva a /central y /s
   await expect(page.getByRole('combobox', { name: 'Perfil de la demo' })).toBeVisible(); // guiado por defecto
   await page.getByRole('button', { name: 'Libre' }).click();
   await expect(page.getByRole('combobox', { name: 'Perfil de la demo' })).toHaveCount(0);
-  await page.getByRole('button', { name: /Entrar como Laia Soler/ }).click();
+  await accederConCorreo(page, 'central');
   await expect(page).toHaveURL(/\/central$/);
   await expect(page.getByRole('combobox', { name: 'Perfil de la demo' })).toHaveCount(0);
   await page.goto('/socio');
@@ -177,7 +177,7 @@ test('modo libre: sin selector de rol; entrar como Central lleva a /central y /s
   await expect(page).toHaveURL(/\/acceso$/);
   await page.goto('/central');
   await expect(page).toHaveURL(/\/acceso$/);
-  await page.getByRole('button', { name: /Entrar como Marta Ferrer/ }).click();
+  await accederConCorreo(page, 'berroa');
   await expect(page).toHaveURL(/\/socio$/);
   await page.goto('/central/solicitudes');
   await expect(page.getByText('Esta sección es de otro perfil')).toBeVisible();
@@ -199,7 +199,7 @@ test('«Reiniciar demo» devuelve los contadores al estado inicial, vacía los c
   await expect(page).toHaveURL(/\/acceso$/);
   await expect(page.getByRole('combobox', { name: 'Perfil de la demo' })).toHaveCount(0); // modo libre conservado
 
-  await page.getByRole('button', { name: /Entrar como Laia Soler/ }).click();
+  await accederConCorreo(page, 'central');
   await expect(page.getByTestId('contador-solicitudes')).toHaveText(String(inicial));
   await page.goto('/central/solicitudes');
   await expect(page.getByTestId('solicitud-central')).toHaveCount(5);
