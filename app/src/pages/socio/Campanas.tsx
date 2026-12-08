@@ -8,7 +8,9 @@ import { campanaPorId, pedidosCampanaDeGarden, propuestasDelPedido } from '../..
 import { useDemo } from '../../store/demo';
 import { useGarden } from '../../store/hooks';
 import { Aviso } from '../../ui/Aviso';
+import { ROTULO_DATO_PORTAL } from '../../data/disponibles-vivero';
 import { Cabecera } from '../../ui/Cabecera';
+import { NotaDemo } from '../../ui/NotaDemo';
 import { EstadoVacio } from '../../ui/EstadoVacio';
 import { ImporteLineasCampana, LineasPedidoCampana } from '../../ui/PedidoCampana';
 
@@ -23,6 +25,7 @@ export function Campanas() {
   return (
     <div className="space-y-8">
       <Cabecera titulo="Campañas de la Central" descripcion="Propuestas de la Central para la próxima temporada: elige el formato, prepara tu pedido y envíalo." />
+      <NotaDemo className="mb-5">Campañas, proveedores y entregas: {ROTULO_DATO_PORTAL}.</NotaDemo>
 
       {enviado && (
         <Aviso tono="exito">

@@ -89,7 +89,7 @@ export function Disponibles() {
       <Cabecera
         titulo="Disponibles de vivero"
         migas={[{ etiqueta: 'Inicio', to: '/central' }, { etiqueta: 'Disponibles' }]}
-        descripcion={`Los seis orígenes de disponible de Planta Viva. Cada uno se actualiza a su manera y es vigente ${PLAZO_VIGENCIA_DIAS} días.`}
+        descripcion={`Los ${DISPONIBLES_VIVERO.length} orígenes de disponible de Planta Viva. Cada uno se actualiza a su manera y es vigente ${PLAZO_VIGENCIA_DIAS} días.`}
         acciones={<Link to="/central/vigencia" className="text-sm font-semibold text-marca hover:underline">Ver el control de vigencia</Link>}
       />
       <NotaDemo>

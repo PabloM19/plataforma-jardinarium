@@ -293,9 +293,16 @@ mapa del portal al día, `data-testid` existentes intactos, «Reiniciar demo» l
   como «fuera de esta demo».
 - Desviaciones (implementación): `/central/fotografias` lista todos los proveedores con catálogo (Brico, Deco y los dos viveros de la semilla), no solo Brico y Deco, porque los cinco de Brico/Deco tienen foto en el 100 % de sus artículos y la rejilla de «sin foto» quedaría vacía; el mapa gana cuatro entradas «fuera de esta demo» con `motivo` (importador completo, importador de precios, edición de artículo, alta y baja de usuarios), que el inicio de Central en modo guiado muestra; «Últimos envíos» enseña los 12 más recientes; el recordatorio semanal cuenta los viveros con disponible «fuera de plazo».
 
-### Cierre  [ ]
+### Cierre  [x]
 Guía de recorrido con los recorridos nuevos, mapa del portal sin huecos, e2e completo, una pasada de `revisor`
 y repaso visual en escritorio y a 390 px.
+
+Cierre del 08/12: puerta completa en verde (498 unitarios, 137 e2e). El `revisor` devolvió dos bloqueantes, ya
+corregidos: las campañas del socio no rotulaban el origen de sus datos («dato del portal a 08/12/2026») y el
+texto de vigencia llevaba el umbral escrito a mano. También corregido: COPLANT (origen «Web») ya no pide archivo
+al actualizar, doble envío de un pedido de campaña, ids del cajetín del modal y dos pasos de la guía.
+Queda anotado, sin corregir: COPLANT muestra 156 fotos pendientes en «Disponibles» (dato del portal del 08/12) y
+224 en «Fotografías» (catálogo de la demo, extracción del 04/12); la pantalla lo explica en una nota.
 
 ## Fases
 

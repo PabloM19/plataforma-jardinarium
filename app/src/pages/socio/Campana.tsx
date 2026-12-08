@@ -1,5 +1,5 @@
 import { CalendarDays, Layers, Minus, Plus, Send } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { ESTILO_FAMILIA, ESTILO_FAMILIA_BASE, TEXTO_CAMPANA, type Campana as DatosCampana, type Propuesta } from '../../data/campanas';
 import { filtrarPropuestas, opcionesFiltro, textoAlcanceDemo, totalesComposicion } from '../../domain/campanas';
@@ -21,6 +21,7 @@ import { EstadoVacio } from '../../ui/EstadoVacio';
 import { Importe } from '../../ui/Importe';
 import { Modal } from '../../ui/Modal';
 import { NotaDemo } from '../../ui/NotaDemo';
+import { ROTULO_DATO_PORTAL } from '../../data/disponibles-vivero';
 import { Tabla } from '../../ui/Tabla';
 
 const MAX_CANTIDAD = 99;
@@ -59,7 +60,11 @@ function DetalleCampana({ campana }: { campana: DatosCampana }) {
 
   const cambiar = (clave: string, delta: number) =>
     setSeleccion((s) => ({ ...s, [clave]: Math.min(MAX_CANTIDAD, Math.max(0, (s[clave] ?? 0) + delta)) }));
+  const enviado = useRef(false);
   const enviar = () => {
+    // Un segundo clic antes de salir de la página no crea otro pedido.
+    if (enviado.current) return;
+    enviado.current = true;
     const pedido = enviarPedido(
       campana.id,
       lineas.map(({ propuestaId, formato, cantidad }) => ({ propuestaId, formato, cantidad })),
@@ -121,7 +126,9 @@ function DetalleCampana({ campana }: { campana: DatosCampana }) {
             )}
           </form>
 
-          {aviso && <NotaDemo>{aviso}</NotaDemo>}
+          <NotaDemo>
+            Propuestas, entregas y precios por formato: {ROTULO_DATO_PORTAL}.{aviso ? ` ${aviso}` : ''}
+          </NotaDemo>
 
           {visibles.length === 0 ? (
             <EstadoVacio

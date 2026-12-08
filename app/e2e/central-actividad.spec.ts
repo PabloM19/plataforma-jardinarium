@@ -29,8 +29,7 @@ test('disponibles, vigencia y cuadro de mando cargan y están conectados', async
   await coplant.getByRole('button', { name: 'Actualizar disponible de COPLANT' }).click();
   const dialogo = page.getByRole('dialog', { name: 'Actualizar disponible de COPLANT' });
   await expect(dialogo.getByTestId('aviso-simulado')).toBeVisible();
-  await dialogo.locator('input[type="file"]').setInputFiles({ name: 'disponible-coplant.xlsx', mimeType: 'application/octet-stream', buffer: Buffer.from('demo') });
-  await dialogo.getByRole('button', { name: 'Procesar y actualizar' }).click();
+  await dialogo.getByRole('button', { name: 'Leer y actualizar' }).click();
   await expect(dialogo.getByTestId('disponible-actualizado')).toBeVisible({ timeout: 8000 });
   await dialogo.getByRole('button', { name: 'Cerrar', exact: true }).click();
   const hoy = formatFecha(new Date().toISOString());
