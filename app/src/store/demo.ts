@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { cargarSemillaPortal } from '../data/cargar-semilla';
+import { DISPONIBLES_VIVERO } from '../data/disponibles-vivero';
 import { usuarioPorId } from '../data/escenario-demo';
 import type { SemillaPortal } from '../data/esquema-semilla';
 import {
@@ -105,6 +106,8 @@ export interface StoreDemo {
   cambiarEstadoPedido: (numero: string, estado: EstadoPedidoProveedor) => void;
   /** Central anota un reenvío al proveedor (en la demo no se envía correo). */
   reenviarPedido: (numero: string) => void;
+  /** Central actualiza el disponible de un vivero (simulado): la fecha pasa a ser la de ahora. */
+  actualizarDisponible: (origenId: string) => void;
 }
 
 export interface OpcionesStore {
@@ -415,6 +418,12 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             const el = reloj();
             const b = baseOError();
             muta((e) => reenviarPedidoDominio(e, b.proveedores, numero, el, u.nombre));
+          },
+          actualizarDisponible: (origenId) => {
+            central();
+            if (!DISPONIBLES_VIVERO.some((d) => d.id === origenId)) throw new Error('Origen de disponible desconocido');
+            const el = reloj();
+            muta((e) => ({ ...e, disponiblesActualizadosEl: { ...e.disponiblesActualizadosEl, [origenId]: el } }));
           },
           publicarLote: (loteId) => {
             const u = central();

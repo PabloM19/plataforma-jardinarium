@@ -1,3 +1,4 @@
+import { DISPONIBLES_INICIALES } from '../data/disponibles-vivero';
 import {
   aplicarCondicionesDemo,
   condicionesDemo,
@@ -19,7 +20,7 @@ import { ajustarLinea, anadirNota, cambiarEstado, confirmarPorte, enviarCarrito 
 import type { BaseCatalogo, EstadoDemo, LineaBorrador, LineaCarrito, Producto } from './tipos';
 
 /** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
-export const ESQUEMA_ESTADO = 7;
+export const ESQUEMA_ESTADO = 8;
 
 export function construirBaseDemo(semilla: SemillaPortal): BaseCatalogo {
   return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}|${JSON.stringify(pedidosCampanaHistoricos)}`);
@@ -42,6 +43,7 @@ export function estadoVacio(esquema = ESQUEMA_ESTADO, modo: EstadoDemo['modo'] =
     seguimientoPedidos: {},
     carritosActualizadosEl: {},
     pedidosCampana: [],
+    disponiblesActualizadosEl: {},
   };
 }
 
@@ -70,6 +72,7 @@ export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['mod
     catalogos: catalogosIniciales(base),
     carritos: Object.fromEntries(gardens.map((g) => [g.id, [] as LineaCarrito[]])),
     borradoresEscaner: Object.fromEntries(gardens.map((g) => [g.id, [] as LineaBorrador[]])),
+    disponiblesActualizadosEl: { ...DISPONIBLES_INICIALES },
   };
   const central = usuarios.find((u) => u.rol === 'central');
   const ordenadas = [...solicitudesHistoricas].sort((a, b) => a.creadaEl.localeCompare(b.creadaEl));

@@ -409,6 +409,20 @@ describe('store: carritos guardados y pedidos a proveedores', () => {
     s.getState().reiniciar();
     expect(s.getState().estado.pedidosCampana).toHaveLength(antes);
   });
+  it('actualizarDisponible: Central pone la fecha de ahora; un socio no puede, un origen desconocido falla y reiniciar lo restaura', () => {
+    const s = preparado();
+    const antes = s.getState().estado.disponiblesActualizadosEl.coplant;
+    expect(antes).toBe('2026-12-04T12:00:00.000Z');
+    s.getState().entrar('usr-berroa');
+    expect(() => s.getState().actualizarDisponible('coplant')).toThrow(/Central/);
+    s.getState().entrar('usr-central');
+    expect(() => s.getState().actualizarDisponible('inexistente')).toThrow(/desconocido/);
+    s.getState().actualizarDisponible('coplant');
+    expect(s.getState().estado.disponiblesActualizadosEl.coplant).toBe(reloj);
+    expect(s.getState().estado.disponiblesActualizadosEl.corma).toBe('2026-12-05T12:00:00.000Z');
+    s.getState().reiniciar();
+    expect(s.getState().estado.disponiblesActualizadosEl.coplant).toBe(antes);
+  });
   it('cambiarEstadoPedido lanza con un número inexistente y con una transición hacia atrás', () => {
     const s = preparado();
     s.getState().entrar('usr-central');

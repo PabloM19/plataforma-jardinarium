@@ -275,13 +275,14 @@ mapa del portal al día, `data-testid` existentes intactos, «Reiniciar demo» l
 - Se cae: «pedido en curso por área» y `/socio/pedidos-campana/:id`.
 - Desviaciones: el número `CAM-AAAA-NNNN` se deriva de `pedidosCampana.length + 1` (sin contador aparte, no se borra nada); «Mes» solo sale si la campaña tiene más de un mes en los datos (hoy ninguna); el rango de entregas de la campaña y el total de propuestas del portal (100) son dato de `data/campanas.ts`; el panel «Tu selección» va al final en móvil con un enlace «Ir a tu selección»; el garden de los dos pedidos de ejemplo es Cornellà.
 
-### Bloque B — Central: disponibles, control de vigencia y cuadro de mando  [ ]
+### Bloque B — Central: disponibles, control de vigencia y cuadro de mando  [x]
 - `data/disponibles-vivero.ts` con los seis orígenes. `/central/disponibles`: seis tarjetas (formato, última
   actualización, fotos pendientes) y «Actualizar disponible» con el cajetín simulado, que cambia la fecha.
 - `/central/vigencia`: tabla con plazo de 7 días y estado derivado de la fecha.
 - `/central/cuadro-mando`: cinco pestañas (Resumen, Socios, Proveedores, Campañas, Actividad) con indicadores
   y gráficos de barras propios, derivados de solicitudes, pedidos a proveedores y pedidos de campaña. «Importe»
   = mercancía neta sin porte, igual que en «Pedidos a proveedores».
+- Desviaciones: solo COPLANT y POLEPLANTS existen como proveedor en la semilla (el nº de artículos de los otros cuatro no se pinta); el `id` de cada origen coincide con el id de proveedor; el cuadro de mando suma a «Actividad» un grupo propio en el menú y un acceso desde el inicio de Central; «Disponible actualizado el…» se muestra en el directorio de Planta Viva del socio; «Vence pronto» = quedan ≤ 2 días de los 7 (antigüedad 5 a 7), de modo que con las fechas del portal el 08/12 todo sale «Actualizado» y el 10/12 cuatro «Vencen pronto».
 
 ### Bloque C — Central: administración y fotografías  [ ]
 - `/central/usuarios` (Administradores, Proveedores, Socios; los dos últimos derivados de la semilla),
