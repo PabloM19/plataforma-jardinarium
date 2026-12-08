@@ -33,7 +33,7 @@ describe('shell y router con sesión real', () => {
     expect(await screen.findByText('Área de socios')).toBeInTheDocument();
     expect(screen.getByAltText('Emblema de Jardinarium')).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Menú del socio' })).toBeInTheDocument();
-    expect(screen.getByText('Pedido vacío')).toBeInTheDocument();
+    expect(screen.getByLabelText('Mi pedido, vacío')).toBeInTheDocument();
     expect(screen.getByTestId('sidebar')).toHaveAttribute('data-rol', 'socio');
   });
 
@@ -56,7 +56,7 @@ describe('shell y router con sesión real', () => {
     montar('/central');
     expect(await screen.findByText('Central de compras', { selector: 'aside *' })).toBeInTheDocument();
     expect(screen.getByRole('navigation', { name: 'Menú de Central' })).toBeInTheDocument();
-    expect(screen.queryByText('Pedido vacío')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Mi pedido, vacío')).not.toBeInTheDocument();
     expect(screen.getByTestId('sidebar')).toHaveAttribute('data-rol', 'central');
   });
 

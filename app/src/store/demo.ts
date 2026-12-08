@@ -59,7 +59,6 @@ export interface StoreDemo {
   entrar: (usuarioId: string) => void;
   salir: () => void;
   setModo: (modo: EstadoDemo['modo']) => void;
-  setVistaCarrito: (vista: EstadoDemo['vistaCarrito']) => void;
 
   // Socio (el garden sale de la sesión)
   anadirAlCarrito: (productoId: string, formatos: number) => { aviso: string | null; anadidos: number };
@@ -179,7 +178,6 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
           },
           salir: () => muta((e) => ({ ...e, sesion: null })),
           setModo: (modo) => muta((e) => ({ ...e, modo })),
-          setVistaCarrito: (vistaCarrito) => muta((e) => ({ ...e, vistaCarrito })),
 
           anadirAlCarrito: (productoId, formatos) => {
             const { gardenId } = socio();

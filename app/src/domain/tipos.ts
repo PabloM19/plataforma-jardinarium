@@ -151,7 +151,6 @@ export interface EstadoDemo {
   overrides: Record<string, OverrideProducto>;
   catalogos: Record<string, CatalogoProveedor>;
   carritos: Record<string, LineaCarrito[]>;
-  vistaCarrito: 'producto' | 'proveedor';
   solicitudes: Solicitud[];
   contadorSolicitudes: number;
   lotes: Lote[];

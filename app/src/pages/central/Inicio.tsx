@@ -92,7 +92,7 @@ export function InicioCentral() {
             <ul aria-label="Tarifas por revisar" className="mt-4 divide-y divide-borde">
               {tarifas.slice(0, MAX_FILAS).map(({ lote, proveedorNombre, incidenciasPendientes }) => (
                 <li key={lote.id}>
-                  <Link to={`/central/lotes/${lote.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 hover:bg-fondo/70 sm:px-2">
+                  <Link to={`/central/lotes/${encodeURIComponent(lote.id)}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 hover:bg-fondo/70 sm:px-2">
                     <span className="min-w-0 flex-1 basis-40 truncate text-sm font-semibold text-texto">{proveedorNombre}</span>
                     {lote.estado === 'en_revision' && (
                       <span className="cifras text-xs text-texto-suave">

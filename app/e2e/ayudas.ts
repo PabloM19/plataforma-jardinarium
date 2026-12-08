@@ -76,7 +76,10 @@ export async function anadirAlPedido(page: Page, id: string, formatos: number) {
 /** Revisa y envía el pedido actual. Devuelve el número y el id de la solicitud creada. */
 export async function enviarPedido(page: Page, nota?: string) {
   await page.goto('/socio/pedido/revision');
-  if (nota) await page.getByLabel(/Nota para Central/).fill(nota);
+  if (nota) {
+    await page.getByText('Añadir una nota para Central').click(); // la nota va plegada
+    await page.getByLabel(/Nota para Central/).fill(nota);
+  }
   await page.getByRole('button', { name: 'Enviar solicitud a Jardinarium' }).click();
   await expect(page).toHaveURL(/\/socio\/solicitudes\/[^?]+\?acuse=1/);
   const numero = (await page.getByTestId('numero-solicitud').textContent())!;

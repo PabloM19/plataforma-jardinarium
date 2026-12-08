@@ -48,7 +48,7 @@ test('buscar una referencia real, abrir la ficha, fijar 2 cajas y añadir', asyn
   await expect(page.getByRole('button', { name: `Añadir 2 cajas · ${importe}` })).toBeVisible();
   await page.getByRole('button', { name: `Añadir 2 cajas · ${importe}` }).click();
   await expect(page.getByTestId('indicador-pedido')).toHaveText(`1 línea · ${importe}`);
-  await expect(page.getByRole('link', { name: /Pedido: 1 línea/ })).toHaveAttribute('href', '/socio/pedido');
+  await expect(page.getByRole('link', { name: /Mi pedido, 1 línea/ })).toHaveAttribute('href', '/socio/pedido');
 });
 
 const bol = publicados.find((a) => a.proveedorId === 'fansa-deroma' && a.nombre === 'Bol Arrozal 32 cm.')!;

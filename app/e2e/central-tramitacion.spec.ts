@@ -254,7 +254,7 @@ test('«Reiniciar demo» devuelve los contadores al estado inicial, vacía los c
   await expect(page.getByTestId('solicitud-central')).toHaveCount(5);
 
   await entrarComo(page, 'berroa');
-  await expect(page.getByRole('link', { name: 'Pedido vacío' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Mi pedido, vacío' })).toBeVisible();
   await page.goto('/socio/solicitudes');
   await expect(page.getByTestId('solicitud')).toHaveCount(1); // solo la SOL-2026-0003 abierta
 });
