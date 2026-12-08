@@ -1,5 +1,5 @@
-import { CheckCircle2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { CheckCircle2, Globe } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { DisponibleVivero } from '../data/disponibles-vivero';
 import { formatFechaHora } from '../domain/fechas';
 import { crearArchivo, procesarArchivos } from '../domain/lote-simulado';
@@ -21,12 +21,17 @@ interface Props {
   onCerrar: () => void;
 }
 
-/** «Actualizar disponible»: cajetín simulado (solo se leen nombre y tamaño), progreso breve y confirmación con la fecha nueva. */
+/** Formato de origen que se lee de la web del vivero: no pide archivo. */
+const FORMATO_SIN_ARCHIVO = 'Web';
+
+/** «Actualizar disponible»: cajetín simulado (solo se leen nombre y tamaño) o lectura de la web, progreso breve y confirmación con la fecha nueva. */
 export function ActualizarDisponibleModal({ origen, actualizadoEl, onActualizar, onCerrar }: Props) {
   const [archivos, setArchivos] = useState<ArchivoPendiente[]>([]);
   const [fase, setFase] = useState<'preparar' | 'procesando' | 'hecho'>('preparar');
   const [inicio, setInicio] = useState('');
   const ahora = useAhora(fase === 'procesando', 100);
+  const pideArchivo = origen.formato !== FORMATO_SIN_ARCHIVO;
+  const contador = useRef(0);
   const validos = archivos.filter((a) => a.tamano > 0 && crearArchivo(a.id, a.nombre, a.tamano, '').estado !== 'error');
   const filas = useMemo(
     () => procesarArchivos(validos.map((a) => ({ ...crearArchivo(a.id, a.nombre, a.tamano, inicio), duracionMs: DURACION_MS })), ahora),
@@ -47,7 +52,7 @@ export function ActualizarDisponibleModal({ origen, actualizadoEl, onActualizar,
   }, [fase]);
 
   const anadir = (nuevos: { nombre: string; tamano: number }[]) =>
-    setArchivos((a) => [...a, ...nuevos.map((n, i) => ({ id: `${origen.id}-${a.length + i + 1}`, ...n }))].slice(0, 3));
+    setArchivos((a) => [...a, ...nuevos.map((n) => ({ id: `${origen.id}-${++contador.current}`, ...n }))].slice(0, 3));
 
   return (
     <Modal
@@ -61,13 +66,13 @@ export function ActualizarDisponibleModal({ origen, actualizadoEl, onActualizar,
           <>
             <Boton variante="secundario" onClick={onCerrar}>Cancelar</Boton>
             <Boton
-              disabled={validos.length === 0 || fase === 'procesando'}
+              disabled={(pideArchivo && validos.length === 0) || fase === 'procesando'}
               onClick={() => {
                 setInicio(new Date().toISOString());
                 setFase('procesando');
               }}
             >
-              Procesar y actualizar
+              {pideArchivo ? 'Procesar y actualizar' : 'Leer y actualizar'}
             </Boton>
           </>
         )
@@ -75,10 +80,16 @@ export function ActualizarDisponibleModal({ origen, actualizadoEl, onActualizar,
     >
       <div className="space-y-4">
         <AvisoSimulado />
-        {fase === 'preparar' && (
+        {!pideArchivo && fase !== 'hecho' && (
+          <p role={fase === 'procesando' ? 'status' : undefined} data-testid="lectura-web" className="flex items-start gap-3 rounded-xl border border-borde bg-fondo px-4 py-3 text-sm text-texto">
+            <Globe size={18} aria-hidden="true" className={`mt-0.5 shrink-0 text-central ${fase === 'procesando' ? 'animate-pulse' : ''}`} />
+            <span>{fase === 'procesando' ? `Leyendo el disponible publicado en la web de ${origen.nombre}…` : `Este vivero no envía archivo: el portal lee el disponible publicado en su web. Pulsa «Leer y actualizar».`}</span>
+          </p>
+        )}
+        {pideArchivo && fase === 'preparar' && (
           <Cajetin archivos={archivos} maximo={3} onAnadir={anadir} onRetirar={(id) => setArchivos((a) => a.filter((x) => x.id !== id))} />
         )}
-        {fase === 'procesando' && (
+        {pideArchivo && fase === 'procesando' && (
           <ul aria-label="Procesando el disponible" className="space-y-3">
             {filas.map((a) => (
               <ProgresoArchivo key={a.id} archivo={a} ahora={ahora} />

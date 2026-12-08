@@ -3,8 +3,9 @@ import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { DISPONIBLES_VIVERO, ROTULO_DATO_PORTAL } from '../../data/disponibles-vivero';
 import { AREAS } from '../../domain/areas';
-import { formatNumero } from '../../domain/fechas';
+import { formatFecha, formatNumero } from '../../domain/fechas';
 import { articulosSinFoto, fotosPorProveedor } from '../../domain/fotografias';
+import { useDemo } from '../../store/demo';
 import { useProductos, useProveedores } from '../../store/hooks';
 import { AccionDemo } from '../../ui/AccionDemo';
 import { Badge } from '../../ui/Badge';
@@ -28,6 +29,7 @@ function Barra({ porcentaje, etiqueta }: { porcentaje: number; etiqueta: string 
 export function Fotografias() {
   const productos = useProductos();
   const proveedores = useProveedores();
+  const extraidoEl = useDemo((s) => s.base?.extraidoEl ?? null);
   const filas = useMemo(() => fotosPorProveedor(productos, proveedores), [productos, proveedores]);
   const [params, cambiarParams] = useParamsUrl();
   // Un proveedor desconocido o ausente cae en el primero con fotos pendientes (o en el primero de la lista).
@@ -50,8 +52,10 @@ export function Fotografias() {
       />
 
       <section aria-labelledby="t-fotos-catalogos" className="space-y-4">
-        <h2 id="t-fotos-catalogos" className="text-xl text-marca-oscuro">Catálogos Brico y Deco</h2>
-        <NotaDemo>Recuento derivado de los catálogos de la demo. La carga de un catálogo completo con sus fotos se hace en el importador de Catálogos.</NotaDemo>
+        <h2 id="t-fotos-catalogos" className="text-xl text-marca-oscuro">Catálogos de proveedor</h2>
+        <NotaDemo>
+          Recuento derivado de los catálogos cargados en la demo{extraidoEl ? ` (extracción del portal del ${formatFecha(extraidoEl)})` : ''}; por eso puede no coincidir con las fotos pendientes por vivero de más abajo, que son de una fecha posterior.
+        </NotaDemo>
         {filas.length === 0 ? (
           <p className="text-sm text-texto-suave">No hay catálogos cargados.</p>
         ) : (

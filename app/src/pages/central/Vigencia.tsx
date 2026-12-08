@@ -2,7 +2,7 @@ import { ArrowRight, CheckCircle2, Clock, TimerOff, type LucideIcon } from 'luci
 import { Link } from 'react-router';
 import { ROTULO_DATO_PORTAL } from '../../data/disponibles-vivero';
 import { formatFecha, formatNumero } from '../../domain/fechas';
-import { filasVigencia, PLAZO_VIGENCIA_DIAS, resumenVigencia, type EstadoVigencia } from '../../domain/vigencia';
+import { AVISO_VIGENCIA_DIAS, filasVigencia, PLAZO_VIGENCIA_DIAS, resumenVigencia, type EstadoVigencia } from '../../domain/vigencia';
 import { useDemo } from '../../store/demo';
 import { BadgeVigencia } from '../../ui/BadgeVigencia';
 import { clasesBoton } from '../../ui/Boton';
@@ -48,7 +48,7 @@ export function Vigencia() {
       <Cabecera
         titulo="Control de vigencia"
         migas={[{ etiqueta: 'Inicio', to: '/central' }, { etiqueta: 'Control de vigencia' }]}
-        descripcion={`Un disponible es vigente ${PLAZO_VIGENCIA_DIAS} días desde su última actualización. «Vence pronto» avisa cuando quedan 2 días o menos.`}
+        descripcion={`Un disponible es vigente ${PLAZO_VIGENCIA_DIAS} días desde su última actualización. «Vence pronto» avisa cuando quedan ${AVISO_VIGENCIA_DIAS} días o menos.`}
         acciones={
           <Link to="/central/disponibles" className={clasesBoton('primario')}>
             Actualizar disponibles <ArrowRight size={16} aria-hidden="true" />
