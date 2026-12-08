@@ -59,7 +59,8 @@ export function Pedido() {
           descripcion="Añade artículos desde el catálogo de un proveedor o busca por nombre, referencia o EAN."
           accion={
             <div className="flex flex-wrap justify-center gap-2">
-              <Link to="/socio/brico" className={clasesBoton('primario')}>Brico/Deco</Link>
+              <Link to="/socio/brico" className={clasesBoton('primario')}>Brico</Link>
+              <Link to="/socio/deco" className={clasesBoton('secundario')}>Deco</Link>
               <Link to="/socio/planta" className={clasesBoton('secundario')}>Planta Viva</Link>
               <Link to="/socio/solicitudes" className={clasesBoton('fantasma')}>Ver mis solicitudes</Link>
             </div>

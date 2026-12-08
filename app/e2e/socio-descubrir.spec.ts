@@ -180,7 +180,7 @@ test('búsqueda sin resultados: estado vacío con el término y «Quitar filtros
 
 test('la cifra de artículos de los directorios coincide con la búsqueda sin término', async ({ page }) => {
   let suma = 0;
-  for (const ruta of ['/socio/brico', '/socio/planta']) {
+  for (const ruta of ['/socio/brico', '/socio/deco', '/socio/planta']) {
     await page.goto(ruta);
     await expect(page.getByText(/^[\d.]+ artículos/).first()).toBeVisible();
     for (const t of await page.getByText(/^[\d.]+ artículos/).allTextContents()) suma += Number(/^([\d.]+)/.exec(t)![1]!.replace('.', ''));
@@ -198,7 +198,7 @@ test('directorio con fecha de actualización o «no registrada» y condiciones r
 
 test.describe('a 390 px', () => {
   test.use({ viewport: { width: 390, height: 844 } });
-  for (const ruta of ['/socio', '/socio/planta', '/socio/proveedor/coplant', '/socio/proveedor/coplant?vista=tabla', '/socio/buscar?q=maceta']) {
+  for (const ruta of ['/socio', '/socio/deco', '/socio/planta', '/socio/proveedor/coplant', '/socio/proveedor/coplant?vista=tabla', '/socio/buscar?q=maceta']) {
     test(`${ruta} no desborda en horizontal`, async ({ page }) => {
       await page.goto(ruta);
       await page.waitForSelector('main');
@@ -268,7 +268,8 @@ test.describe('inicio del socio con un solo buscador', () => {
     await page.goto('/socio');
     await expect(page.getByRole('heading', { name: 'Catálogo de compras' })).toBeVisible();
     await expect(page.getByRole('search')).toHaveCount(1);
-    await expect(page.getByRole('link', { name: /Brico\/Deco.*Ver catálogos/ })).toHaveAttribute('href', '/socio/brico');
+    await expect(page.getByRole('link', { name: /^Brico.*Ver catálogos/ })).toHaveAttribute('href', '/socio/brico');
+    await expect(page.getByRole('link', { name: /^Deco.*Ver catálogos/ })).toHaveAttribute('href', '/socio/deco');
     await expect(page.getByRole('link', { name: /Planta Viva.*Ver disponibles/ })).toHaveAttribute('href', '/socio/planta');
     await page.goto('/socio/pedido');
     await expect(page.getByRole('search')).toHaveCount(1);

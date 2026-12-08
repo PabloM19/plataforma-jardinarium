@@ -18,7 +18,7 @@ import {
 } from '../../domain/solicitudes';
 import { useDemo } from '../../store/demo';
 import { useGarden } from '../../store/hooks';
-import { etiquetaTotal, textoPortesPendientes } from '../../domain/carrito';
+import { etiquetaTotal, frasesPortePendiente, textoPortesPendientes } from '../../domain/carrito';
 import { EstadoYPorte } from '../../ui/EstadoYPorte';
 import { BloqueProveedor } from '../../ui/BloqueProveedor';
 import { Boton, clasesBoton } from '../../ui/Boton';
@@ -177,7 +177,7 @@ export function DetalleSolicitud() {
                     {lineas} {lineas === 1 ? 'línea' : 'líneas'} · {s.bloques.length} {s.bloques.length === 1 ? 'proveedor' : 'proveedores'} ·{' '}
                     <span className="whitespace-nowrap">{etiquetaTotal(resumen)}: <strong className="text-base">{formatEuros(resumen.total)}</strong></span>
                   </div>
-                  {resumen.portesPendientes > 0 && <div className="text-[11px] text-white/80">{textoPortesPendientes(resumen.proveedoresPortePendiente)}: lo confirma Central</div>}
+                  {resumen.portesPendientes > 0 && <div className="text-[11px] text-white/80">{textoPortesPendientes(resumen.proveedoresPortePendiente)}: {frasesPortePendiente(resumen.portesPendientes).confirma}</div>}
                 </div>
               </div>
               <div className="mt-5 flex flex-wrap gap-2">

@@ -1,6 +1,7 @@
 import { SearchX, Store } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
+import { AREAS, areaPorId, enAmbito, type AreaId } from '../../domain/areas';
 import { buscar, buscarProveedores } from '../../domain/busqueda';
 import { cantidadInicial } from '../../domain/cantidades';
 import { versionVigente } from '../../domain/catalogo';
@@ -14,18 +15,14 @@ import { TarjetaProducto } from '../../ui/TarjetaProducto';
 import { useCantidades } from '../../ui/useCantidades';
 
 const PAGINA = 24;
-type Ambito = 'todas' | 'brico' | 'planta';
-const AMBITOS: { id: Ambito; etiqueta: string }[] = [
-  { id: 'todas', etiqueta: 'Todas' },
-  { id: 'brico', etiqueta: 'Brico/Deco' },
-  { id: 'planta', etiqueta: 'Planta Viva' },
-];
+type Ambito = 'todas' | AreaId;
+const AMBITOS: { id: Ambito; etiqueta: string }[] = [{ id: 'todas', etiqueta: 'Todas' }, ...AREAS.map((a) => ({ id: a.id, etiqueta: a.nombre }))];
 
 export function Busqueda() {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') ?? '';
   const ambitoParam = params.get('ambito');
-  const ambito: Ambito = ambitoParam === 'brico' || ambitoParam === 'planta' ? ambitoParam : 'todas';
+  const ambito: Ambito = (ambitoParam && areaPorId(ambitoParam)?.id) || 'todas';
   const proveedorId = params.get('proveedor') ?? '';
   const qDiferido = useDeferredValue(q);
 
@@ -53,7 +50,7 @@ export function Busqueda() {
       : (AMBITOS.find((a) => a.id === ambito)?.etiqueta ?? '');
   const clave = `${qDiferido}|${ambito}|${proveedorId}`;
   const visibles = mostrar.clave === clave ? mostrar.n : PAGINA;
-  const listaProveedores = Object.values(proveedores).filter((p) => p.conArticulos && (ambito === 'todas' || p.vertical === ambito));
+  const listaProveedores = Object.values(proveedores).filter((p) => p.conArticulos && enAmbito(p, ambito));
   const hayFiltros = ambito !== 'todas' || proveedorId !== '';
 
   const cambiar = (cambios: Record<string, string | null>) => {

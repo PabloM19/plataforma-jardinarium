@@ -40,8 +40,9 @@ export const rutas: RouteObject[] = [
             element: <Shell rol="socio" />,
             children: [
               { index: true, element: <Inicio /> },
-              { path: 'brico', element: <Directorio vertical="brico" /> },
-              { path: 'planta', element: <Directorio vertical="planta" /> },
+              { path: 'brico', element: <Directorio area="brico" /> },
+              { path: 'deco', element: <Directorio area="deco" /> },
+              { path: 'planta', element: <Directorio area="planta" /> },
               { path: 'proveedor/:proveedorId', element: <CatalogoProveedor /> },
               { path: 'buscar', element: <Busqueda /> },
               { path: 'producto/:productoId', element: <Ficha /> },

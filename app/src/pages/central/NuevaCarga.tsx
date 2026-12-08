@@ -2,6 +2,7 @@ import { ArrowRight, CalendarDays, Layers3 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { loteEnCurso } from '../../domain/lote-simulado';
+import { areaDeProveedor } from '../../domain/areas';
 import { proveedorGuion } from '../../data/escenario-demo';
 import { useDemo } from '../../store/demo';
 import { useProveedores } from '../../store/hooks';
@@ -38,6 +39,8 @@ export function NuevaCarga() {
   const contador = useRef(0);
 
   const enCurso = loteEnCurso(lotes, proveedorId);
+  const elegido = proveedores.find((p) => p.id === proveedorId);
+  const tipoTarifa = elegido ? areaDeProveedor(elegido).tarifa : 'Actualización de tarifa';
   const anadir = (nuevos: { nombre: string; tamano: number }[]) => {
     setError(null);
     const hueco = MAX_ARCHIVOS - archivos.length;
@@ -72,7 +75,7 @@ export function NuevaCarga() {
         <div aria-hidden="true" className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-oro/20 blur-3xl" />
         <div className="relative max-w-2xl">
           <p className="text-sm font-medium text-oro">Del documento al catálogo, sin teclear</p>
-          <h2 className="mt-1 text-2xl text-white md:text-3xl">Sube la tarifa y revisa solo lo que importa</h2>
+          <h2 className="mt-1 text-2xl text-white md:text-3xl">Reúne los originales y revisa solo lo que importa</h2>
           <p className="mt-2 text-sm text-white/75">
             La demo simula la lectura del documento con datos de ejemplo: muestra altas y cambios de precio y señala lo dudoso. Tú decides qué se publica.
           </p>
@@ -104,7 +107,7 @@ export function NuevaCarga() {
               <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl bg-fondo p-1">
                 {(
                   [
-                    ['tarifa', 'Actualización de tarifa'],
+                    ['tarifa', tipoTarifa],
                     ['disponible', 'Disponible · pronto'],
                   ] as const
                 ).map(([valor, etiqueta]) => (

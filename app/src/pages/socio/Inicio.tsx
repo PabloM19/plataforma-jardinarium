@@ -1,8 +1,9 @@
-import { ArrowRight, Leaf, Package } from 'lucide-react';
+import { ArrowRight, Leaf, Package, Sofa } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { AREAS } from '../../domain/areas';
-import { destacados } from '../../domain/catalogo-vista';
+import { destacados, tarifasActualizadas } from '../../domain/catalogo-vista';
+import { formatFecha } from '../../domain/fechas';
 import { solicitudesDeGarden } from '../../domain/selectores';
 import { BuscadorCatalogo } from '../../layout/BuscadorCatalogo';
 import { useDemo } from '../../store/demo';
@@ -15,8 +16,9 @@ import { Precio } from '../../ui/Precio';
 import { rutaProducto } from '../../ui/TarjetaProducto';
 import { clasesBoton } from '../../ui/Boton';
 
-const ICONOS = { brico: Package, planta: Leaf } as const;
+const ICONOS = { brico: Package, deco: Sofa, planta: Leaf } as const;
 const SOLICITUDES_VISIBLES = 3;
+const TARIFAS_VISIBLES = 4;
 
 /** Inicio del socio: un solo buscador, las áreas, el pedido en curso (solo con líneas) y sus últimas solicitudes. */
 export function Inicio() {
@@ -26,6 +28,7 @@ export function Inicio() {
   const estado = useDemo((s) => s.estado);
   const { lineas, subtotal } = useResumenCarrito();
   const destacadosVista = useMemo(() => destacados(productos, 8), [productos]);
+  const tarifas = useMemo(() => tarifasActualizadas(proveedores, estado.catalogos, TARIFAS_VISIBLES), [proveedores, estado.catalogos]);
   const solicitudes = garden ? solicitudesDeGarden(estado, garden.id) : [];
 
   return (
@@ -54,6 +57,25 @@ export function Inicio() {
           })}
         </ul>
       </section>
+
+      {tarifas.length > 0 && (
+        <section aria-labelledby="t-tarifas" className="rounded-2xl border border-borde bg-superficie p-4 md:p-5">
+          <h2 id="t-tarifas" className="mb-3 text-lg text-marca-oscuro">Tarifas actualizadas</h2>
+          <ul className="divide-y divide-borde" data-testid="tarifas-actualizadas">
+            {tarifas.map((t) => (
+              <li key={t.proveedor.id}>
+                <Link
+                  to={`/socio/proveedor/${encodeURIComponent(t.proveedor.id)}${t.conNovedades ? '?novedades=1' : ''}`}
+                  className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 hover:bg-fondo/70 sm:px-2"
+                >
+                  <span className="min-w-0 truncate font-semibold text-texto">{t.proveedor.nombre}</span>
+                  <span className="cifras text-sm text-texto-suave">{t.area.nombre} · tarifa v{t.version.numero} · {formatFecha(t.publicadaEl)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {lineas > 0 && (
         <section aria-labelledby="t-pedido" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-borde bg-superficie p-4 md:p-5">

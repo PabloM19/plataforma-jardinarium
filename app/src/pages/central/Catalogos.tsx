@@ -1,5 +1,7 @@
 import { ArrowRight, FilePlus2, Library, Radio, Upload } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
+import { AREAS, areaDeProveedor, enAmbito, type AreaId } from '../../domain/areas';
 import { formatFecha, formatFechaHora, formatNumero } from '../../domain/fechas';
 import { etiquetaVersionCorta, recuentoPorProveedor, tarifaAntigua } from '../../domain/catalogo-vista';
 import { useDemo } from '../../store/demo';
@@ -18,26 +20,47 @@ const COLUMNAS = 'xl:grid xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_130px_mi
 /** Catálogos por proveedor: versión vigente, carga en curso y acceso a «Nueva carga». */
 export function Catalogos() {
   const estado = useDemo((s) => s.estado);
-  const proveedores = Object.values(useProveedores());
+  const todos = Object.values(useProveedores());
+  const [ambito, setAmbito] = useState<'todas' | AreaId>('todas');
+  const proveedores = todos.filter((p) => enAmbito(p, ambito));
   const productos = useProductos();
   const publicados = recuentoPorProveedor(productos);
   const enCurso = (id: string) => loteEnCurso(estado.lotes, id);
   const ahora = useAhora(estado.lotes.some((l) => l.estado === 'procesando'));
   const historial = estado.lotes.filter((l) => l.estado === 'publicado' || l.estado === 'descartado').slice().reverse();
-  const nombre = (id: string) => proveedores.find((p) => p.id === id)?.nombre ?? id;
+  const nombre = (id: string) => todos.find((p) => p.id === id)?.nombre ?? id;
 
   return (
     <div className="space-y-6">
       <Cabecera
         titulo="Catálogos"
         migas={[{ etiqueta: 'Inicio', to: '/central' }, { etiqueta: 'Catálogos' }]}
-        descripcion="Tarifas vigentes por proveedor y cargas en curso. Sube un documento y Central lo revisa en lugar de teclearlo."
+        descripcion="El portal actual ya importa Excel de Brico y Deco y disponibles por vivero. Aquí se reúnen los originales, se revisan solo las excepciones y se publica una versión que el socio ve al momento."
         acciones={
           <Link to="/central/catalogos/nueva-carga" className={clasesBoton('primario', 'bg-central-oscuro hover:bg-marca-oscuro')}>
             <FilePlus2 size={16} aria-hidden="true" /> Nueva carga
           </Link>
         }
       />
+
+      <div className="flex flex-wrap items-center gap-3">
+        <div role="group" aria-label="Área" className="inline-flex rounded-xl border border-borde bg-white p-0.5">
+          {[{ id: 'todas' as const, nombre: 'Todas' }, ...AREAS].map((a) => (
+            <button
+              key={a.id}
+              type="button"
+              aria-pressed={ambito === a.id}
+              onClick={() => setAmbito(a.id)}
+              className={`h-9 rounded-lg px-3.5 text-sm font-semibold transition ${ambito === a.id ? 'bg-central-oscuro text-white' : 'text-texto-suave hover:bg-fondo'}`}
+            >
+              {a.nombre}
+            </button>
+          ))}
+        </div>
+        <p className="cifras ml-auto text-sm text-texto-suave" aria-live="polite" data-testid="recuento-proveedores">
+          {formatNumero(proveedores.length)} {proveedores.length === 1 ? 'proveedor' : 'proveedores'}
+        </p>
+      </div>
 
       <div className="overflow-hidden rounded-2xl border border-borde bg-superficie shadow-ambiental">
         <div aria-hidden="true" className={`hidden border-b border-borde bg-fondo px-5 py-3 text-xs font-semibold uppercase tracking-wide text-texto-suave ${COLUMNAS}`}>
@@ -63,7 +86,7 @@ export function Catalogos() {
                     ) : (
                       <span className="block truncate text-sm font-semibold text-texto">{p.nombre}</span>
                     )}
-                    <Badge tono={p.vertical === 'brico' ? 'neutro' : 'exito'}>{p.vertical === 'brico' ? 'Brico/Deco' : 'Planta Viva'}</Badge>
+                    <Badge tono={areaDeProveedor(p).id === 'planta' ? 'exito' : 'neutro'}>{areaDeProveedor(p).nombre}</Badge>
                   </div>
                 </div>
                 <div className="mt-3 text-sm xl:mt-0">
@@ -121,6 +144,10 @@ export function Catalogos() {
           </ul>
         </section>
       )}
+
+      <p className="text-sm text-texto-suave" data-testid="fuera-de-demo">
+        Fuera de esta demo: campañas, carritos guardados, pedidos de WooCommerce, usuarios y control de disponibles siguen en el portal actual.
+      </p>
 
       <AvisoSimulado />
     </div>

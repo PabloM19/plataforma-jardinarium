@@ -25,6 +25,9 @@ describe('búsqueda', () => {
   it('filtra por ámbito y por proveedor; todos los términos deben aparecer', () => {
     expect(B('maceta', { ambito: 'planta' })).toEqual([]);
     expect(B('', { ambito: 'planta' }).every((p) => p.proveedorId === 'coplant')).toBe(true);
+    expect(B('', { ambito: 'deco' }).every((p) => p.proveedorId === 'fansa-deroma')).toBe(true);
+    expect(B('', { ambito: 'brico' }).some((p) => p.proveedorId === 'fansa-deroma')).toBe(false);
+    expect(B('', { ambito: 'brico' }).length).toBeGreaterThan(0);
     expect(B('', { proveedorId: 'fiskars-gerber' })).toHaveLength(5);
     expect(B('maceta deroma 30').map((p) => p.referencia)).toEqual(['DER-1001']);
     expect(B('zzzz-sin-resultados')).toEqual([]);
@@ -58,6 +61,9 @@ describe('búsqueda por proveedor', () => {
   it('respeta el ámbito y descarta los proveedores sin catálogo', () => {
     expect(P('coplant', { ambito: 'brico' })).toEqual([]);
     expect(P('coplant', { ambito: 'planta' })).toEqual(['coplant']);
+    expect(P('fansa', { ambito: 'brico' })).toEqual([]);
+    expect(P('fansa', { ambito: 'deco' })).toEqual(['fansa-deroma']);
+    expect(P('fiskars', { ambito: 'deco' })).toEqual([]);
     const sin = { ...base.proveedores, coplant: { ...base.proveedores['coplant']!, conArticulos: false } };
     expect(buscarProveedores('coplant', sin)).toEqual([]);
   });

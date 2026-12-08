@@ -1,6 +1,7 @@
 import { AlertTriangle, Check, LayoutGrid, Rows3, Search, ShoppingCart, Sparkles, X } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { areaDeProveedor } from '../../domain/areas';
 import { buscar } from '../../domain/busqueda';
 import { cantidadInicial } from '../../domain/cantidades';
 import { avisoTarifaAntigua, etiquetaVersion, filtrarNovedades, familiasDeProveedor, importeSeleccion, textoCondiciones } from '../../domain/catalogo-vista';
@@ -110,7 +111,7 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
         titulo={proveedor.nombre}
         migas={[
           { etiqueta: 'Inicio', to: '/socio' },
-          { etiqueta: proveedor.vertical === 'brico' ? 'Brico/Deco' : 'Planta Viva', to: `/socio/${proveedor.vertical}` },
+          { etiqueta: areaDeProveedor(proveedor).nombre, to: areaDeProveedor(proveedor).ruta },
           { etiqueta: proveedor.nombre },
         ]}
         descripcion={

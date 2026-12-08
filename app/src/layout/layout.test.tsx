@@ -304,7 +304,7 @@ describe('PanelGuion', () => {
     await u.click(await screen.findByRole('button', { name: 'Plegar el guion' }));
     expect(useInterfaz.getState().panelPlegado).toBe(true);
     expect(screen.queryAllByTestId('paso-guion')).toHaveLength(0);
-    expect(screen.getByText('Ahora: Cargar la tarifa')).toBeInTheDocument();
+    expect(screen.getByText('Ahora: Reunir los originales')).toBeInTheDocument();
     await u.click(screen.getByRole('button', { name: 'Desplegar el guion' }));
     expect(screen.getAllByTestId('paso-guion')).toHaveLength(4);
   });
@@ -383,7 +383,9 @@ describe('estados vacíos del socio', () => {
   it('carrito vacío: mensaje y accesos al catálogo', async () => {
     montar('/socio/pedido');
     expect(await screen.findByText('Tu pedido está vacío')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Brico/Deco' }).length).toBeGreaterThan(0);
+    for (const area of ['Brico', 'Deco', 'Planta Viva']) {
+      expect(screen.getAllByRole('link', { name: area }).length).toBeGreaterThan(0);
+    }
   });
   it('sin solicitudes: «No tienes solicitudes abiertas» con salida al pedido', async () => {
     useDemo.setState((s) => ({ estado: { ...s.estado, solicitudes: [] } }));

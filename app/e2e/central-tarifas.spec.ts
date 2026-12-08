@@ -234,7 +234,7 @@ test('publicar: el resumen muestra N pendientes, v2 con la fecha de hoy, el soci
   await expect(page.locator('main')).toContainText(`Tarifa v2 · vigente desde ${hoy}`);
 
   // La fecha que ve el socio en el directorio y en la cabecera del catálogo es la de la versión, no la de la semilla.
-  await page.goto('/socio/brico');
+  await page.goto('/socio/deco');
   const tarjeta = page.getByRole('link', { name: /FANSA - DEROMA/ });
   await expect(tarjeta).toContainText('Tarifa v2');
   await expect(tarjeta).toContainText(`Actualizado el ${hoy}`);

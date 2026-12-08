@@ -1,7 +1,8 @@
 import { ArrowRight, CalendarClock, Info } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import type { SemillaProveedor, Vertical } from '../../data/esquema-semilla';
+import type { SemillaProveedor } from '../../data/esquema-semilla';
+import { areaDeProveedor, areaPorId, type AreaId } from '../../domain/areas';
 import { etiquetaVersionCorta, recuentoPorProveedor, tarifaAntigua, textoActualizacion, textoCondiciones } from '../../domain/catalogo-vista';
 import { formatNumero } from '../../domain/fechas';
 import { useProductos, useProveedores, useVersion } from '../../store/hooks';
@@ -10,25 +11,12 @@ import { Badge } from '../../ui/Badge';
 import { Cabecera } from '../../ui/Cabecera';
 import { EstadoVacio } from '../../ui/EstadoVacio';
 
-const TEXTOS: Record<Vertical, { titulo: string; descripcion: string; ruta: string }> = {
-  brico: {
-    titulo: 'Brico/Deco',
-    descripcion: 'Proveedores de macetas, herramienta, decoración y accesorios. Cada tarifa lleva su fecha de actualización.',
-    ruta: 'Brico/Deco',
-  },
-  planta: {
-    titulo: 'Planta Viva',
-    descripcion: 'Viveros con disponible de planta. El disponible es una foto fechada del vivero; Central confirma al tramitar.',
-    ruta: 'Planta Viva',
-  },
-};
-
 function TarjetaProveedor({ proveedor, articulos }: { proveedor: SemillaProveedor; articulos: number }) {
   const version = useVersion(proveedor.id);
   const antigua = tarifaAntigua(version, useHoy()).desactualizada;
   const cond = textoCondiciones(proveedor);
   const disponible = proveedor.conArticulos;
-  const acento = proveedor.vertical === 'brico' ? 'text-brico bg-brico-soft' : 'text-planta bg-planta-soft';
+  const acento = areaDeProveedor(proveedor).id !== 'planta' ? 'text-brico bg-brico-soft' : 'text-planta bg-planta-soft';
   const contenido = (
     <>
       <div className="flex items-start gap-4">
@@ -81,15 +69,15 @@ function TarjetaProveedor({ proveedor, articulos }: { proveedor: SemillaProveedo
   );
 }
 
-export function Directorio({ vertical }: { vertical: Vertical }) {
+export function Directorio({ area }: { area: AreaId }) {
   const proveedores = useProveedores();
   const productos = useProductos();
   const recuento = useMemo(() => recuentoPorProveedor(productos), [productos]);
-  const lista = Object.values(proveedores).filter((p) => p.vertical === vertical);
-  const t = TEXTOS[vertical];
+  const lista = Object.values(proveedores).filter((p) => areaDeProveedor(p).id === area);
+  const t = areaPorId(area)!;
   return (
     <div>
-      <Cabecera titulo={t.titulo} descripcion={t.descripcion} migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: t.ruta }]} />
+      <Cabecera titulo={t.nombre} descripcion={t.descripcion} migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: t.nombre }]} />
       {lista.length === 0 ? (
         <EstadoVacio titulo="Sin proveedores" descripcion="No hay proveedores en este directorio." />
       ) : (

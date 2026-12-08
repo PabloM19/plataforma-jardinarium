@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { etiquetaTotal, textoPortesPendientes, type ResumenImportes as Resumen } from '../domain/carrito';
+import { etiquetaTotal, frasesPortePendiente, textoPortesPendientes, type ResumenImportes as Resumen } from '../domain/carrito';
 import { Importe } from './Importe';
 
 interface Props {
@@ -27,7 +27,7 @@ export function ResumenImportes({ resumen, detalle, titulo = 'Resumen del pedido
         {resumen.portesPendientes > 0 && (
           <div className="rounded-lg bg-aviso-soft px-3 py-2 text-xs text-aviso-texto">
             <span data-testid="porte-pendiente">{textoPortesPendientes(resumen.proveedoresPortePendiente)}</span>
-            {resumen.portesPendientes > 1 && <> ({resumen.proveedoresPortePendiente.join(', ')})</>}: lo confirma Central y no está sumado en el total.
+            {resumen.portesPendientes > 1 && <> ({resumen.proveedoresPortePendiente.join(', ')})</>}: {frasesPortePendiente(resumen.portesPendientes).confirma} y {frasesPortePendiente(resumen.portesPendientes).noSumado} en el total.
           </div>
         )}
         <div className="flex items-baseline justify-between gap-3 border-t border-borde pt-3">

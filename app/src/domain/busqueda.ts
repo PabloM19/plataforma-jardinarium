@@ -1,5 +1,6 @@
 import type { Producto } from './tipos';
-import type { SemillaProveedor, Vertical } from '../data/esquema-semilla';
+import type { SemillaProveedor } from '../data/esquema-semilla';
+import { areaDeProveedor, enAmbito, type AreaId } from './areas';
 
 /** Minúsculas, sin tildes (NFD) y con y→i (Cyclamen = Ciclamen). */
 export function normalizarTexto(t: string): string {
@@ -34,7 +35,7 @@ function textoBuscable(p: Producto, proveedor: string): string {
 }
 
 export interface FiltrosBusqueda {
-  ambito?: 'todas' | Vertical;
+  ambito?: 'todas' | AreaId;
   proveedorId?: string | null;
   familia?: string | null;
 }
@@ -62,7 +63,10 @@ export function buscar(
     if (!p.publicado) continue;
     if (filtros.proveedorId && p.proveedorId !== filtros.proveedorId) continue;
     if (filtros.familia && p.familia !== filtros.familia) continue;
-    if (ambito !== 'todas' && proveedores[p.proveedorId]?.vertical !== ambito) continue;
+    if (ambito !== 'todas') {
+      const prov = proveedores[p.proveedorId];
+      if (!prov || areaDeProveedor(prov).id !== ambito) continue;
+    }
     if (terminos.length) {
       const texto = textoBuscable(p, proveedores[p.proveedorId]?.nombre ?? '');
       const porEan = p.ean !== null && p.ean === consultaAcotada.trim();
@@ -92,7 +96,7 @@ export function buscarProveedores(
   if (terminos.length === 0) return [];
   const ambito = filtros.ambito ?? 'todas';
   return Object.values(proveedores)
-    .filter((p) => p.conArticulos && (ambito === 'todas' || p.vertical === ambito))
+    .filter((p) => p.conArticulos && enAmbito(p, ambito))
     .filter((p) => {
       const nombre = normalizarTexto(p.nombre);
       return terminos.every((t) => nombre.includes(t));
