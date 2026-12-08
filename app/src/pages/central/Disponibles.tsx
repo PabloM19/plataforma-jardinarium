@@ -56,6 +56,7 @@ function TarjetaDisponible({ origen, articulos, actualizadoEl, ahora, onActualiz
           <div className="rounded-xl bg-fondo px-3 py-2.5">
             <dt className="flex items-center gap-1 text-xs text-texto-suave"><Camera size={12} aria-hidden="true" /> Fotos pendientes</dt>
             <dd className="cifras text-xl font-bold text-marca-oscuro">{formatNumero(origen.fotosPendientes)}</dd>
+            {origen.fotosPendientes > 0 && <Link to="/central/fotografias" className="mt-0.5 inline-block text-xs font-semibold text-marca hover:underline">Ver fotografías</Link>}
           </div>
         </dl>
         <div className="mt-auto flex flex-wrap items-start gap-2 pt-1">

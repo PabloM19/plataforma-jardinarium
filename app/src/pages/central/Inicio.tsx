@@ -154,8 +154,9 @@ export function InicioCentral() {
                 ) : x.ruta ? (
                   <span className="cifras text-xs text-texto-suave">Perfil de socio · {rutaSinConsulta(x.ruta)}</span>
                 ) : (
-                  <span className="text-xs text-texto-suave">{x.fuera ? 'Fuera de alcance' : 'Aún no está en la demo'}</span>
+                  <span className="text-xs text-texto-suave">{x.fuera ? 'Fuera de esta demo' : 'Aún no está en la demo'}</span>
                 )}
+                {x.motivo && <span className="basis-full text-xs text-texto-suave">{x.motivo}</span>}
               </li>
             ))}
           </ul>

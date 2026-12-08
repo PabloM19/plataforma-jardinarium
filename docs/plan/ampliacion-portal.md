@@ -284,13 +284,14 @@ mapa del portal al día, `data-testid` existentes intactos, «Reiniciar demo» l
   = mercancía neta sin porte, igual que en «Pedidos a proveedores».
 - Desviaciones: solo COPLANT y POLEPLANTS existen como proveedor en la semilla (el nº de artículos de los otros cuatro no se pinta); el `id` de cada origen coincide con el id de proveedor; el cuadro de mando suma a «Actividad» un grupo propio en el menú y un acceso desde el inicio de Central; «Disponible actualizado el…» se muestra en el directorio de Planta Viva del socio; «Vence pronto» = quedan ≤ 2 días de los 7 (antigüedad 5 a 7), de modo que con las fechas del portal el 08/12 todo sale «Actualizado» y el 10/12 cuatro «Vencen pronto».
 
-### Bloque C — Central: administración y fotografías  [ ]
+### Bloque C — Central: administración y fotografías  [x]
 - `/central/usuarios` (Administradores, Proveedores, Socios; los dos últimos derivados de la semilla),
   `/central/configuracion` (correo, con valores `.example` y «Últimos envíos» derivados), `/central/rendimiento`
   y `/central/cuenta`.
 - `/central/fotografias`: artículos sin foto por proveedor, derivado del catálogo, enlazado desde «Catálogos».
 - Se cae: rehacer la carga como el importador real («Sustituir catálogo» / «Solo precios»); queda en el mapa
   como «fuera de esta demo».
+- Desviaciones (implementación): `/central/fotografias` lista todos los proveedores con catálogo (Brico, Deco y los dos viveros de la semilla), no solo Brico y Deco, porque los cinco de Brico/Deco tienen foto en el 100 % de sus artículos y la rejilla de «sin foto» quedaría vacía; el mapa gana cuatro entradas «fuera de esta demo» con `motivo` (importador completo, importador de precios, edición de artículo, alta y baja de usuarios), que el inicio de Central en modo guiado muestra; «Últimos envíos» enseña los 12 más recientes; el recordatorio semanal cuenta los viveros con disponible «fuera de plazo».
 
 ### Cierre  [ ]
 Guía de recorrido con los recorridos nuevos, mapa del portal sin huecos, e2e completo, una pasada de `revisor`

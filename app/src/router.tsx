@@ -11,13 +11,18 @@ import { Catalogos } from './pages/central/Catalogos';
 import { CuadroMando } from './pages/central/CuadroMando';
 import { DetallePedidoProveedor } from './pages/central/DetallePedidoProveedor';
 import { DetalleSolicitudCentral } from './pages/central/DetalleSolicitudCentral';
+import { Configuracion } from './pages/central/Configuracion';
+import { Cuenta } from './pages/central/Cuenta';
 import { Disponibles } from './pages/central/Disponibles';
+import { Fotografias } from './pages/central/Fotografias';
 import { InicioCentral } from './pages/central/Inicio';
 import { PaginaLote } from './pages/central/Lote';
 import { NuevaCarga } from './pages/central/NuevaCarga';
 import { PedidosCampana } from './pages/central/PedidosCampana';
 import { PedidosProveedores } from './pages/central/PedidosProveedores';
+import { Rendimiento } from './pages/central/Rendimiento';
 import { SolicitudesCentral } from './pages/central/Solicitudes';
+import { Usuarios } from './pages/central/Usuarios';
 import { Vigencia } from './pages/central/Vigencia';
 import { Busqueda } from './pages/socio/Busqueda';
 import { Campana } from './pages/socio/Campana';
@@ -91,6 +96,11 @@ export const rutas: RouteObject[] = [
               { path: 'disponibles', element: <Disponibles /> },
               { path: 'vigencia', element: <Vigencia /> },
               { path: 'cuadro-mando', element: <CuadroMando /> },
+              { path: 'fotografias', element: <Fotografias /> },
+              { path: 'usuarios', element: <Usuarios /> },
+              { path: 'configuracion', element: <Configuracion /> },
+              { path: 'rendimiento', element: <Rendimiento /> },
+              { path: 'cuenta', element: <Cuenta /> },
               { path: 'catalogos', element: <Catalogos /> },
               { path: 'catalogos/nueva-carga', element: <NuevaCarga /> },
               { path: 'catalogos/:proveedorId', element: <CatalogoProveedorCentral /> },
