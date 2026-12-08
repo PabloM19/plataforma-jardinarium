@@ -6,13 +6,18 @@ import type { SemillaProveedor } from '../data/esquema-semilla';
 export interface ResultadoCarrito {
   carrito: LineaCarrito[];
   aviso: string | null;
+  /** Formatos que han entrado de verdad (puede ser menos de los pedidos si hay recorte por disponible). */
+  anadidos?: number;
 }
 
-/** Suma formatos a la línea (si existe) y vuelve a validar el máximo. 0 formatos no hace nada. */
+/** Suma formatos a la línea (si existe) y vuelve a validar el máximo. Con menos de 1 formato no añade nada. */
 export function anadirAlCarrito(carrito: readonly LineaCarrito[], p: Producto, formatos: number): ResultadoCarrito {
+  if (!(normalizarFormatos(formatos) >= 1)) return { carrito: [...carrito], aviso: 'Elige una cantidad', anadidos: 0 };
   const existente = carrito.find((l) => l.productoId === p.id);
   const suma = (existente?.formatos ?? 0) + normalizarFormatos(formatos);
-  return fijarFormatos(carrito, p, suma, existente?.precioAlAnadir);
+  const r = fijarFormatos(carrito, p, suma, existente?.precioAlAnadir);
+  const ahora = r.carrito.find((l) => l.productoId === p.id)?.formatos ?? 0;
+  return { ...r, anadidos: ahora - (existente?.formatos ?? 0) };
 }
 
 /** Fija los formatos (validados). 0 elimina la línea. */

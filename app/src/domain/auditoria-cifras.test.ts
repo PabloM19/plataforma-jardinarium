@@ -1,0 +1,65 @@
+import { cargarSemillaPortal } from '../data/cargar-semilla';
+import { agruparPorProveedor, resumenCarrito, anadirAlCarrito } from './carrito';
+import { productosVigentes, publicarLote } from './catalogo';
+import { precioPorFormato } from './dinero';
+import { construirBaseDemo, estadoInicialDesdeBase } from './estado-inicial';
+import { aceptarSinIncidencia, crearLote, iniciarRevision } from './lote-simulado';
+
+/**
+ * Las cifras literales de la auditoría viven SOLO aquí, calculadas por el dominio con la semilla real.
+ * Si cambian los datos o las reglas, este archivo es el que avisa.
+ */
+const BOL = 'fansa-deroma:013870';
+const T0 = '2026-12-05T10:00:00.000Z';
+const T1 = '2026-12-05T11:00:00.000Z';
+
+async function escenario() {
+  const base = construirBaseDemo(await cargarSemillaPortal());
+  return { base, estado: estadoInicialDesdeBase(base) };
+}
+
+/** Publica la tarifa v2 del guion de FANSA con las filas sin incidencia aceptadas. */
+function publicarV2(base: Awaited<ReturnType<typeof escenario>>['base'], estado: Awaited<ReturnType<typeof escenario>>['estado']) {
+  const ps = productosVigentes(base, estado.overrides);
+  const lote = aceptarSinIncidencia(
+    iniciarRevision(
+      crearLote({ id: 'l-v2', proveedorId: 'fansa-deroma', tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 't.xlsx', tamano: 1 }], el: T0, por: 'x' }),
+      ps,
+      'brico',
+      T1,
+    ),
+  );
+  return publicarLote({ ...estado, lotes: [...estado.lotes, lote] }, ps, 'l-v2', 'Laia', T1);
+}
+
+describe('cifras de la auditoría con la semilla real', () => {
+  it('«Bol Arrozal 32 cm.»: una caja cuesta 175,80 € en v1 y 181,10 € tras publicar la v2', async () => {
+    const { base, estado } = await escenario();
+    const v1 = productosVigentes(base, estado.overrides)[BOL]!;
+    expect(v1.nombre).toBe('Bol Arrozal 32 cm.');
+    expect(v1.formato.unidades).toBe(10);
+    expect(precioPorFormato(v1.precioNeto, v1.formato.unidades)).toBe(17580);
+
+    const v2 = productosVigentes(base, publicarV2(base, estado).overrides)[BOL]!;
+    expect(precioPorFormato(v2.precioNeto, v2.formato.unidades)).toBe(18110);
+  });
+
+  it('dos cajas suman 362,20 € y, con el porte de demo de 45 €, 407,20 €', async () => {
+    const { base, estado } = await escenario();
+    const productos = productosVigentes(base, publicarV2(base, estado).overrides);
+    const carrito = anadirAlCarrito([], productos[BOL]!, 2).carrito;
+    const r = resumenCarrito(agruparPorProveedor(carrito, productos, base.proveedores));
+    expect(r.mercancia).toBe(36220);
+    expect(r.portes).toBe(4500);
+    expect(r.total).toBe(40720);
+  });
+
+  it('«Acer campestre 10L 150/175»: 2 unidades cuestan 48,00 € y el tope es 2', async () => {
+    const { base } = await escenario();
+    const acer = Object.values(base.productos).find((p) => p.proveedorId === 'coplant' && p.nombre === 'Acer campestre 10L 150/175')!;
+    expect(acer.formato.unidades).toBe(1);
+    const r = resumenCarrito(agruparPorProveedor(anadirAlCarrito([], acer, 2).carrito, base.productos, base.proveedores));
+    expect(r.mercancia).toBe(4800);
+    expect(anadirAlCarrito([], acer, 3).carrito[0]?.formatos).toBe(2);
+  });
+});

@@ -2,13 +2,16 @@ import { SearchX } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { buscar } from '../../domain/busqueda';
+import { cantidadInicial } from '../../domain/cantidades';
 import { versionVigente } from '../../domain/catalogo';
 import { formatNumero } from '../../domain/fechas';
+import type { Producto } from '../../domain/tipos';
 import { useDemo } from '../../store/demo';
 import { useFormatosEnPedido, useProductos, useProveedores } from '../../store/hooks';
 import { Boton } from '../../ui/Boton';
 import { Cabecera } from '../../ui/Cabecera';
 import { TarjetaProducto } from '../../ui/TarjetaProducto';
+import { useCantidades } from '../../ui/useCantidades';
 
 const PAGINA = 24;
 type Ambito = 'todas' | 'brico' | 'planta';
@@ -31,7 +34,7 @@ export function Busqueda() {
   const catalogos = useDemo((s) => s.estado.catalogos);
   const anadir = useDemo((s) => s.anadirAlCarrito);
   const enPedido = useFormatosEnPedido();
-  const [cantidades, setCantidades] = useState<Record<string, number>>({});
+  const { cantidades, fijar, olvidar } = useCantidades();
   const [mostrar, setMostrar] = useState({ clave: '', n: 0 });
 
   const resultados = useMemo(
@@ -53,12 +56,8 @@ export function Busqueda() {
   };
   const quitarFiltros = () => cambiar({ ambito: null, proveedor: null });
   const borrarBusqueda = () => cambiar({ q: null });
-  const fijar = (id: string, n: number) =>
-    setCantidades((c) => {
-      const resto = { ...c };
-      delete resto[id];
-      return n > 0 ? { ...resto, [id]: n } : resto;
-    });
+  /** La tarjeta no guarda su cantidad inicial: así solo cuenta como seleccionada la que se ha tocado. */
+  const fijarTarjeta = (p: Producto, n: number) => (n === cantidadInicial(p, enPedido[p.id] ?? 0) ? olvidar(p.id) : fijar(p.id, n));
 
   return (
     <div>
@@ -126,8 +125,8 @@ export function Busqueda() {
                   producto={p}
                   proveedorNombre={proveedores[p.proveedorId]?.nombre ?? ''}
                   version={versionVigente(catalogos, p.proveedorId)}
-                  cantidad={cantidades[p.id] ?? 0}
-                  onCantidad={(n) => fijar(p.id, n)}
+                  cantidad={cantidades[p.id] ?? cantidadInicial(p, enPedido[p.id] ?? 0)}
+                  onCantidad={(n) => fijarTarjeta(p, n)}
                   onAnadir={(n) => anadir(p.id, n)}
                   enPedido={enPedido[p.id] ?? 0}
                 />

@@ -67,7 +67,7 @@ export const urlProducto = (id: string) => `/socio/producto/${encodeURIComponent
 export async function anadirAlPedido(page: Page, id: string, formatos: number) {
   await page.goto(urlProducto(id));
   await page.getByRole('textbox', { name: /Cantidad de/ }).fill(String(formatos));
-  await page.getByRole('button', { name: 'Añadir al pedido' }).click();
+  await page.getByRole('button', { name: /^Añadir [1-9]\d* .+ · / }).click();
   await expect(page.getByRole('button', { name: 'Añadido al pedido' })).toBeVisible();
 }
 
