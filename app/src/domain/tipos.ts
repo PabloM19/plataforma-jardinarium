@@ -158,6 +158,24 @@ export interface EventoPedido {
  * Estado MUTABLE y persistido. El catálogo base (4.759 artículos) NO está aquí: sale de la semilla
  * (`BaseCatalogo`) y el estado derivado = base + `overrides`.
  */
+/** Línea de un pedido de campaña: formato elegido, cantidad y el precio que se vio (`null` = importe a confirmar). */
+export interface LineaPedidoCampana {
+  propuestaId: string;
+  formato: string;
+  cantidad: number;
+  precio: Cent | null;
+}
+
+/** Pedido que un garden envía a Central desde una campaña (`CAM-AAAA-NNNN`). */
+export interface PedidoCampana {
+  id: string;
+  numero: string;
+  gardenId: string;
+  campanaId: string;
+  creadoEl: string;
+  lineas: LineaPedidoCampana[];
+}
+
 export interface EstadoDemo {
   esquemaVersion: number;
   semillaHash: string; // '' = todavía sin construir contra una semilla
@@ -175,6 +193,8 @@ export interface EstadoDemo {
   seguimientoPedidos: Record<string, EventoPedido[]>;
   /** Última vez que cada garden tocó su carrito (ISO), por gardenId. */
   carritosActualizadosEl: Record<string, string>;
+  /** Pedidos de campaña enviados por los gardens, en orden de envío. */
+  pedidosCampana: PedidoCampana[];
 }
 
 /** Catálogo base derivado de la semilla (no persistido). */

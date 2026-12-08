@@ -241,6 +241,60 @@ Quien ejecute una fase lee su fase y esta sección. Las siete primeras vienen de
 - **Orden de recorte si falta tiempo:** primero la 6 (Administración), después la 5 (catálogos como el importador real y fotografías) y después la 4 (cuadro de mando). Las Fases 1, 2 y 3 son el núcleo. De la Fase 7 se hace siempre el bloque de cierre; su parte de socio (novedades y pedido en curso por área) se salta la última.
 - **Si se para antes de la Fase 7:** se ejecuta `npm run e2e` completo y se anota en este plan qué queda sin ruta en el mapa.
 
+## Replanteo del 08/12 (alcance de demo) — manda sobre las Fases 2 a 7
+
+Pablo, 08/12 por la tarde: «es una demo. Lo básico e indispensable para que funcione bien y que se vean bien
+las pantallas… no hace falta sobreingeniería». Las Fases 2 a 7 de abajo quedan como **referencia de contenido**
+(qué muestra cada pantalla del portal real); lo que se ejecuta son estos tres bloques y un cierre.
+
+**Criterio:** cada pantalla del portal actual tiene su sitio en la maqueta, se ve cuidada y cuenta algo con datos
+creíbles. Una pantalla = un archivo de página + una tabla de datos en `data/` si hace falta. Se persiste solo lo
+que conecta a los dos lados (pedido de campaña) o lo que se ve al volver (fecha de un disponible). Lo demás es
+lectura.
+
+**Qué se relaja respecto a «Reglas comunes de ejecución»:**
+- Tests: unitarios solo para funciones nuevas de `domain/`; un único spec e2e por bloque (cada ruta nueva carga,
+  no desborda a 390 px, y el flujo conectado del bloque si lo hay). Puerta por bloque: lint, typecheck, unit,
+  build, ese spec, `humo` e `hilo-completo`. E2e completo solo en el cierre.
+- Revisión: una sola pasada de `revisor` en el cierre, sobre el diff de los tres bloques. El repaso visual lo
+  hace el orquestador en el navegador tras cada bloque.
+- Las acciones que el portal real tiene y la demo no necesita (altas, guardar configuración, restaurar copias,
+  reenviar) van con `ui/AccionDemo` o no se pintan. Nada de formularios completos para enseñar un botón.
+
+**Qué no se relaja:** capas (`pages` no calcula), sin cifras a mano en componentes, sin `if` por caso concreto,
+sin datos personales reales, datos no derivados rotulados «de demo» o «dato del portal a 08/12/2026», menú y
+mapa del portal al día, `data-testid` existentes intactos, «Reiniciar demo» lo deja todo como al principio.
+
+### Bloque A — Socio: campañas y novedades · Central: pedidos de campaña  [x]
+- `data/campanas.ts` con las dos campañas reales (MESAS TEMÁTICAS 2027, 7 propuestas; CC PRIMAVERA VERANO 2027,
+  las 13 de febrero) y las composiciones leídas.
+- `/socio/campanas` (dos campañas y «Tus pedidos de campaña») y `/socio/campanas/:id` (filtros, tarjetas,
+  «Ver composición», cantidades, «Tu selección», enviar). Al enviar nace `CAM-AAAA-NNNN`.
+- `/central/pedidos-campana`: listado con detalle desplegable. Dos pedidos de otro garden en el escenario.
+- `/socio/novedades`: rejilla de artículos nuevos, derivada del catálogo; entrada desde el inicio del socio.
+- Se cae: «pedido en curso por área» y `/socio/pedidos-campana/:id`.
+- Desviaciones: el número `CAM-AAAA-NNNN` se deriva de `pedidosCampana.length + 1` (sin contador aparte, no se borra nada); «Mes» solo sale si la campaña tiene más de un mes en los datos (hoy ninguna); el rango de entregas de la campaña y el total de propuestas del portal (100) son dato de `data/campanas.ts`; el panel «Tu selección» va al final en móvil con un enlace «Ir a tu selección»; el garden de los dos pedidos de ejemplo es Cornellà.
+
+### Bloque B — Central: disponibles, control de vigencia y cuadro de mando  [ ]
+- `data/disponibles-vivero.ts` con los seis orígenes. `/central/disponibles`: seis tarjetas (formato, última
+  actualización, fotos pendientes) y «Actualizar disponible» con el cajetín simulado, que cambia la fecha.
+- `/central/vigencia`: tabla con plazo de 7 días y estado derivado de la fecha.
+- `/central/cuadro-mando`: cinco pestañas (Resumen, Socios, Proveedores, Campañas, Actividad) con indicadores
+  y gráficos de barras propios, derivados de solicitudes, pedidos a proveedores y pedidos de campaña. «Importe»
+  = mercancía neta sin porte, igual que en «Pedidos a proveedores».
+
+### Bloque C — Central: administración y fotografías  [ ]
+- `/central/usuarios` (Administradores, Proveedores, Socios; los dos últimos derivados de la semilla),
+  `/central/configuracion` (correo, con valores `.example` y «Últimos envíos» derivados), `/central/rendimiento`
+  y `/central/cuenta`.
+- `/central/fotografias`: artículos sin foto por proveedor, derivado del catálogo, enlazado desde «Catálogos».
+- Se cae: rehacer la carga como el importador real («Sustituir catálogo» / «Solo precios»); queda en el mapa
+  como «fuera de esta demo».
+
+### Cierre  [ ]
+Guía de recorrido con los recorridos nuevos, mapa del portal sin huecos, e2e completo, una pasada de `revisor`
+y repaso visual en escritorio y a 390 px.
+
 ## Fases
 
 ### Fase 1 — Central por grupos, carritos guardados y pedidos a proveedores  [x]

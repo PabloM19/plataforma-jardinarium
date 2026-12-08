@@ -23,6 +23,7 @@ import {
   sustituirArchivo,
   type DatosArchivo,
 } from '../domain/lote-simulado';
+import { crearPedidoCampana, type SeleccionCampana } from '../domain/pedidos-campana';
 import { cambiarEstadoPedido as cambiarEstadoPedidoDominio, reenviarPedido as reenviarPedidoDominio } from '../domain/pedidos-proveedor';
 import {
   ajustarLinea,
@@ -42,6 +43,7 @@ import type {
   EstadoSolicitud,
   LineaCarrito,
   Lote,
+  PedidoCampana,
   Producto,
   Rol,
   Solicitud,
@@ -72,6 +74,9 @@ export interface StoreDemo {
   reconocerPrecios: () => void;
   enviarSolicitud: (nota: string | null, preciosRevisados?: HuellaPrecios) => Solicitud;
   repetirPedido: (solicitudId: string) => { avisos: string[] };
+
+  /** El socio envía a Central un pedido de campaña (el precio de cada línea es el que muestra la campaña). */
+  enviarPedidoCampana: (campanaId: string, lineas: readonly SeleccionCampana[]) => PedidoCampana;
 
   // Pedido por escáner (borrador por garden; solo socios)
   /** Lee un código: un artículo único se suma al borrador; con varios, `elegido` decide cuál. Solo Brico y Deco. */
@@ -273,6 +278,13 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
               return guardarCarrito(e, gardenId, carrito);
             });
             return { avisos };
+          },
+
+          enviarPedidoCampana: (campanaId, lineas) => {
+            const { gardenId } = socio();
+            const r = crearPedidoCampana(get().estado, { gardenId, campanaId, lineas, el: reloj() });
+            set({ estado: r.estado });
+            return r.pedido;
           },
 
           leerCodigo: (codigo, elegido) => {

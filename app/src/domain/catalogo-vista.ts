@@ -1,4 +1,4 @@
-import { areaDeProveedor, type Area } from './areas';
+import { AREAS, areaDeProveedor, type Area } from './areas';
 import { maxFormatos } from './cantidades';
 import type { SemillaProveedor } from '../data/esquema-semilla';
 import { aCentimos, formatEuros, sumar, totalLinea } from './dinero';
@@ -241,4 +241,42 @@ export function textoPieRevision(listas: number, pendientes: number, excluidas: 
   ]
     .filter((t) => t !== null)
     .join(' · ');
+}
+
+/** Artículos que enseña «Novedades»: tope de la rejilla. */
+export const MAX_NOVEDADES = 18;
+
+/** Reparte por turnos entre grupos (uno de cada grupo por vuelta), conservando el orden dentro de cada uno. */
+function repartir<T>(grupos: T[][]): T[] {
+  const salida: T[] = [];
+  for (let i = 0; grupos.some((g) => i < g.length); i++) for (const g of grupos) if (i < g.length) salida.push(g[i]!);
+  return salida;
+}
+
+/**
+ * Selección de demo para «Novedades»: primero los artículos que hoy llevan insignia «Novedad» o «Nuevo precio» y,
+ * hasta completar `max`, artículos con foto local. En ambos tramos se reparte por turnos entre las áreas y,
+ * dentro de cada área, entre proveedores. Todo se deriva del catálogo: no hay lista escrita a mano.
+ */
+export function seleccionNovedades(
+  productos: Record<string, Producto>,
+  proveedores: Record<string, SemillaProveedor>,
+  catalogos: Record<string, CatalogoProveedor>,
+  max: number = MAX_NOVEDADES,
+): Producto[] {
+  const aptos = Object.values(productos)
+    .filter((p) => p.publicado && maxFormatos(p) >= 1 && proveedores[p.proveedorId])
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const conInsignia = aptos.filter((p) => badgesProducto(p, versionVigente(catalogos, p.proveedorId)).length > 0);
+  const marcados = new Set(conInsignia.map((p) => p.id));
+  const conFoto = aptos.filter((p) => p.destacado && !marcados.has(p.id));
+  const porAreas = (lista: Producto[]) =>
+    repartir(
+      AREAS.map((a) => {
+        const deArea = lista.filter((p) => areaDeProveedor(proveedores[p.proveedorId]!).id === a.id);
+        const ids = [...new Set(deArea.map((p) => p.proveedorId))];
+        return repartir(ids.map((id) => deArea.filter((p) => p.proveedorId === id)));
+      }),
+    );
+  return [...porAreas(conInsignia), ...porAreas(conFoto)].slice(0, max);
 }

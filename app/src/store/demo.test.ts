@@ -394,6 +394,21 @@ describe('store: carritos guardados y pedidos a proveedores', () => {
     expect(() => s.getState().cambiarEstadoPedido(p!.numero, 'servido')).toThrow(/sesión/);
     expect(pedidos()[0]!.estado).toBe('confirmado');
   });
+  it('enviarPedidoCampana: el socio envía y aparece en el estado; Central no puede y reiniciar lo deja como al principio', () => {
+    const s = preparado();
+    const antes = s.getState().estado.pedidosCampana.length;
+    const lineas = [{ propuestaId: 'FEB 02', formato: '1 CC', cantidad: 2 }];
+    s.getState().entrar('usr-central');
+    expect(() => s.getState().enviarPedidoCampana('cc-primavera-verano-2027', lineas)).toThrow(/solo para socios/);
+    s.getState().entrar('usr-berroa');
+    const p = s.getState().enviarPedidoCampana('cc-primavera-verano-2027', lineas);
+    expect(p.numero).toBe(`CAM-2026-${String(antes + 1).padStart(4, '0')}`);
+    expect(p.gardenId).toBe('berroa');
+    expect(p.lineas[0]).toMatchObject({ precio: 71238, cantidad: 2 });
+    expect(s.getState().estado.pedidosCampana).toHaveLength(antes + 1);
+    s.getState().reiniciar();
+    expect(s.getState().estado.pedidosCampana).toHaveLength(antes);
+  });
   it('cambiarEstadoPedido lanza con un número inexistente y con una transición hacia atrás', () => {
     const s = preparado();
     s.getState().entrar('usr-central');

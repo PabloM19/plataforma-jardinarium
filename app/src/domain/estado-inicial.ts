@@ -2,6 +2,7 @@ import {
   aplicarCondicionesDemo,
   condicionesDemo,
   gardens,
+  pedidosCampanaHistoricos,
   porteConfirmadoDemo,
   solicitudesHistoricas,
   usuarios,
@@ -12,15 +13,16 @@ import type { SemillaPortal } from '../data/esquema-semilla';
 import { maxFormatos } from './cantidades';
 import { catalogosIniciales, construirBase } from './catalogo';
 import { aCentimos } from './dinero';
+import { crearPedidoCampana } from './pedidos-campana';
 import { cambiarEstadoPedido, numeroPedidoProveedor } from './pedidos-proveedor';
 import { ajustarLinea, anadirNota, cambiarEstado, confirmarPorte, enviarCarrito } from './solicitudes';
 import type { BaseCatalogo, EstadoDemo, LineaBorrador, LineaCarrito, Producto } from './tipos';
 
 /** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
-export const ESQUEMA_ESTADO = 6;
+export const ESQUEMA_ESTADO = 7;
 
 export function construirBaseDemo(semilla: SemillaPortal): BaseCatalogo {
-  return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}`);
+  return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}|${JSON.stringify(pedidosCampanaHistoricos)}`);
 }
 
 /** Estado todavía sin semilla (antes de cargarla o tras un reset de esquema). */
@@ -39,6 +41,7 @@ export function estadoVacio(esquema = ESQUEMA_ESTADO, modo: EstadoDemo['modo'] =
     lotes: [],
     seguimientoPedidos: {},
     carritosActualizadosEl: {},
+    pedidosCampana: [],
   };
 }
 
@@ -109,6 +112,10 @@ export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['mod
     for (const seg of t.seguimientoPedidos ?? []) {
       estado = cambiarEstadoPedido(estado, base.proveedores, numeroPedidoProveedor(s, seg.proveedorId), seg.estado, seg.el, por);
     }
+  }
+  // Pedidos de campaña ya enviados por otro garden (pasan por la misma regla que el envío del socio).
+  for (const t of [...pedidosCampanaHistoricos].sort((a, b) => a.creadoEl.localeCompare(b.creadoEl))) {
+    estado = crearPedidoCampana(estado, { gardenId: t.gardenId, campanaId: t.campanaId, lineas: t.lineas, el: t.creadoEl }).estado;
   }
   return estado;
 }
