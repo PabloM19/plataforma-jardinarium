@@ -158,4 +158,18 @@ test.describe('a 390 px', () => {
     const { scrollWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth }));
     expect(scrollWidth).toBeLessThanOrEqual(390);
   });
+
+  test('un código de 64 caracteres sin espacios no desborda en los avisos ni en el enlace de búsqueda', async ({ page }) => {
+    const largo = 'x'.repeat(64);
+    const ancho = () => page.evaluate(() => document.documentElement.scrollWidth);
+    await page.goto(ESCANER);
+    await leer(page, largo);
+    await expect(page.getByText(`No encontramos ${largo}`)).toBeVisible();
+    await expect(page.getByRole('link', { name: `Buscar “${largo}” en el catálogo` })).toBeVisible();
+    expect(await ancho()).toBeLessThanOrEqual(390);
+    // «No es de Brico ni Deco» pinta el código tecleado: referencia de vivero pegada a un texto largo en el mismo párrafo.
+    await leer(page, coplant.referencia);
+    await expect(page.getByText('No es de Brico ni Deco')).toBeVisible();
+    expect(await ancho()).toBeLessThanOrEqual(390);
+  });
 });

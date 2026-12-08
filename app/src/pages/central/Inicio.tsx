@@ -54,7 +54,10 @@ export function InicioCentral() {
                 <li key={s.id}>
                   <Link to={`/central/solicitudes/${s.id}`} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3 hover:bg-fondo/70 sm:px-2">
                     <span className="cifras whitespace-nowrap font-semibold text-texto">{s.numero}</span>
-                    <span className="min-w-0 flex-1 basis-32 truncate text-sm text-texto-suave">{gardenPorId(s.gardenId)?.nombre} · {formatFecha(s.creadaEl)}</span>
+                    <span className="flex min-w-0 flex-1 basis-56 items-baseline gap-1 text-sm text-texto-suave">
+                      <span className="truncate">{gardenPorId(s.gardenId)?.nombre}</span>
+                      <span className="cifras shrink-0 whitespace-nowrap">· {formatFecha(s.creadaEl)}</span>
+                    </span>
                     <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
                       <ImporteSolicitud solicitud={s} className="text-sm font-semibold" />
                       <EstadoYPorte solicitud={s} />

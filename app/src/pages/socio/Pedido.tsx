@@ -175,7 +175,7 @@ function FilaPedido({ vista }: { vista: LineaCarritoVista }) {
   const fijar = useDemo((s) => s.fijarFormatos);
   const quitar = useDemo((s) => s.quitarDelCarrito);
   return (
-    <li data-testid="linea-pedido" className="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 md:px-5 lg:flex-nowrap">
+    <li data-testid="linea-pedido" className="flex flex-wrap items-start gap-x-4 gap-y-3 p-4 md:px-5 2xl:flex-nowrap">
       <Link to={rutaProducto(p.id)} aria-label={`Ver ficha de ${p.nombre}`} tabIndex={-1} className="shrink-0 overflow-hidden rounded-xl border border-borde">
         <ImagenProducto ruta={p.imagenes[0]} alt={p.nombre} className="h-[72px] w-[72px] p-1" />
       </Link>
@@ -194,7 +194,7 @@ function FilaPedido({ vista }: { vista: LineaCarritoVista }) {
           </div>
         )}
       </div>
-      <div className="flex w-full shrink-0 items-start justify-between gap-4 lg:w-auto lg:justify-end">
+      <div className="flex w-full shrink-0 items-start justify-between gap-4 2xl:w-auto 2xl:justify-end">
         <CampoCantidad producto={p} valor={linea.formatos} minimo={1} compacto onChange={(n) => fijar(p.id, n)} />
         <div className="w-28 text-right">
           <Importe cent={total} data-testid="total-linea" className="text-base font-bold text-marca-oscuro" />

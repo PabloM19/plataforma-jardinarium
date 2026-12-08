@@ -40,12 +40,13 @@ export function Escaner() {
   const leer = (codigo: string, elegido?: string) => {
     const limpio = codigo.slice(0, MAX_CODIGO).trim();
     if (limpio === '') return;
-    const { resultado, aviso } = leerCodigo(limpio, elegido);
+    const { resultado, aviso, anadido: sumado } = leerCodigo(limpio, elegido);
     setTexto('');
     setAvisoCantidad(null);
     setRecortes([]);
     if (resultado.tipo === 'unico') {
-      setAnadido(`${resultado.producto.nombre} · +1 ${nombreFormato(resultado.producto, 1)}`);
+      // Solo se dice «Añadido» si de verdad se ha sumado algo: en el máximo sale solo el aviso de tope.
+      setAnadido(sumado ? `${resultado.producto.nombre} · +1 ${nombreFormato(resultado.producto, 1)}` : null);
       setLectura(aviso ? { codigo: limpio, resultado, aviso } : null);
     } else {
       setAnadido(null);
@@ -110,8 +111,8 @@ export function Escaner() {
           {lectura?.aviso && <Aviso tono="aviso">{lectura.aviso}</Aviso>}
           {r?.tipo === 'ninguno' && (
             <Aviso tono="aviso">
-              <p className="font-semibold">No encontramos {lectura?.codigo}</p>
-              <p className="mt-1">
+              <p className="break-words font-semibold">No encontramos {lectura?.codigo}</p>
+              <p className="mt-1 break-words">
                 <Link to={`/socio/buscar?q=${encodeURIComponent(lectura?.codigo ?? '')}`} className="font-semibold underline">
                   Buscar “{lectura?.codigo}” en el catálogo
                 </Link>
@@ -121,12 +122,12 @@ export function Escaner() {
           {r?.tipo === 'fuera_de_area' && (
             <Aviso tono="aviso">
               <p className="font-semibold">No es de Brico ni Deco</p>
-              <p className="mt-1">«{lectura?.codigo}» es de Planta Viva, que se pide por disponible. No se ha añadido nada.</p>
+              <p className="mt-1 break-words">«{lectura?.codigo}» es de Planta Viva, que se pide por disponible. No se ha añadido nada.</p>
             </Aviso>
           )}
           {r?.tipo === 'varios' && (
             <Aviso tono="info">
-              <p className="font-semibold">«{lectura?.codigo}» corresponde a varios artículos. Elige uno:</p>
+              <p className="break-words font-semibold">«{lectura?.codigo}» corresponde a varios artículos. Elige uno:</p>
               <ul className="mt-2 space-y-2">
                 {r.productos.map((p) => (
                   <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
@@ -184,7 +185,7 @@ export function Escaner() {
         {recortes.length > 0 && (
           <div className="mt-2">
             <Aviso tono="aviso">
-              <p className="font-semibold">Lo que ya estaba en tu pedido ha recortado alguna cantidad:</p>
+              <p className="font-semibold">Se han ajustado cantidades al máximo disponible:</p>
               <ul className="mt-1 list-disc pl-5">
                 {recortes.map((a) => <li key={a}>{a}</li>)}
               </ul>

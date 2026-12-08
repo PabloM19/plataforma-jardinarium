@@ -72,7 +72,8 @@ export interface StoreDemo {
 
   // Pedido por escáner (borrador por garden; solo socios)
   /** Lee un código: un artículo único se suma al borrador; con varios, `elegido` decide cuál. Solo Brico y Deco. */
-  leerCodigo: (codigo: string, elegido?: string) => { resultado: ResultadoCodigo; aviso: string | null };
+  /** `anadido` es true solo si la lectura ha sumado un formato al borrador (con el artículo en su máximo, no). */
+  leerCodigo: (codigo: string, elegido?: string) => { resultado: ResultadoCodigo; aviso: string | null; anadido: boolean };
   fijarBorrador: (productoId: string, formatos: number) => { aviso: string | null };
   quitarDeBorrador: (productoId: string) => void;
   vaciarBorrador: () => void;
@@ -271,14 +272,16 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
                 : resultado.tipo === 'varios' && elegido
                   ? resultado.productos.find((p) => p.id === elegido)
                   : undefined;
-            if (!objetivo) return { resultado, aviso: null };
+            if (!objetivo) return { resultado, aviso: null, anadido: false };
             let aviso: string | null = null;
+            let anadido = false;
             muta((e) => {
               const r = acumular(borradorActual(e, gardenId), objetivo);
               aviso = r.aviso;
+              anadido = r.anadido;
               return { ...e, borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: r.borrador } };
             });
-            return { resultado: { tipo: 'unico', producto: objetivo }, aviso };
+            return { resultado: { tipo: 'unico', producto: objetivo }, aviso, anadido };
           },
           fijarBorrador: (productoId, formatos) => {
             const { gardenId } = socio();

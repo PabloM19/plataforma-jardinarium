@@ -58,7 +58,7 @@ describe('escáner: borrador', () => {
   });
   it('un artículo con disponible 2 no pasa de 2 formatos por muchas lecturas', () => {
     const p = con2();
-    let b: ReturnType<typeof acumular> = { borrador: [], aviso: null };
+    let b: ReturnType<typeof acumular> = { borrador: [], aviso: null, anadido: false };
     for (let i = 0; i < 6; i++) b = acumular(b.borrador, p);
     expect(b.borrador).toEqual([{ productoId: p.id, formatos: 2 }]);
     expect(b.aviso).toMatch(/Solo caben 2|máximo/);
@@ -88,5 +88,17 @@ describe('escáner: borrador', () => {
     const esperado = totalLinea(a.precioNeto, a.formato.unidades, 2) + totalLinea(b.precioNeto, b.formato.unidades, 1);
     expect(v.total).toBe(esperado);
     expect(v.lineas.map((l) => l.area.id)).toEqual(['deco', 'brico']);
+  });
+});
+
+describe('escáner: «anadido» dice si la lectura ha sumado algo', () => {
+  it('suma mientras haya disponible y deja de decirlo en el máximo', () => {
+    const p = con2();
+    const a = acumular([], p);
+    const b = acumular(a.borrador, p);
+    const c = acumular(b.borrador, p);
+    expect([a.anadido, b.anadido, c.anadido]).toEqual([true, true, false]);
+    expect(c.aviso).not.toBeNull();
+    expect(c.borrador).toEqual(b.borrador);
   });
 });

@@ -431,7 +431,7 @@ Calendario orientativo:
   6. Un artículo con el mismo código en Brico y Deco no es un caso del seed actual; se cubre con test de dominio sintético.
   7. Arrastres: `tarifasActualizadas` usa `versionVigente` (sin ciclo de imports); el filtro de área de `Catalogos` pasa a `?area=` con `useParamsUrl` (valor desconocido → «Todas»), con e2e en `areas.spec.ts`.
 
-### Fase 12 — Cierre: guía, guion y ensayo completo  [ ]
+### Fase 12 — Cierre: guía, guion y ensayo completo  [x]
 - Objetivo: dejar la guía, el guion y los e2e alineados con la demo que se enseña.
 - Tareas:
   - Reescribir `docs/guia-recorrido.md` con los rótulos y rutas finales y con «Cambios pendientes para la guía». Corregir los errores que lista la auditoría:
@@ -458,6 +458,7 @@ Calendario orientativo:
   - `grep -rEn "[0-9]+,[0-9]{2} ?€" app/src/pages app/src/ui` no devuelve nada.
 - Interfaz: no. Entradas externas: no.
 - Revisiones: revisor + qa-visual (pase completo del recorrido en escritorio y a 390 px).
+- Desviaciones (implementación, 08/12): (1) `docs/guia-recorrido.md` reescrita desde cero: preparación (con «Reiniciar demo» y su porqué), recorrido guiado por perfil (Central carga y publica → Berroa pide → Central tramita → Berroa sigue), cinco recorridos opcionales (escáner, tres áreas, repetir pedido, confirmar porte, ajuste de línea), ayudas y «Qué validar con Jardinarium el 10/12» (16 preguntas). Las cifras valen para el camino recomendado (no validar el +24 % de «Cubo Gypse 28 cm. Gris»); la guía da además las del otro camino (248 listas · 2 pendientes, 1 alta y 247 cambios). (2) `domain/guion.ts` y `PanelGuion.tsx` revisados sin cambios: cada «Ir» abre una ruta que existe (`/central/lotes/:id`, `/central/catalogos/nueva-carga?proveedor=`, `/socio/proveedor/:id?novedades=1`, `/central/solicitudes[/:id]`, `/socio/solicitudes?pestana=historico`) y `hilo-completo.spec.ts` marca los cuatro pasos en guiado y en libre. (3) Escáner: `acumular` devuelve `anadido` y `leerCodigo` del store lo propaga; la pantalla solo dice «Añadido al borrador» si `anadido` es true (con el artículo en su máximo sale solo el aviso de tope). Tests en `domain/escaner.test.ts` y `pages/socio/Escaner.test.tsx` (con un disponible de 2 puesto en la base de la prueba). (4) `break-words` en «No encontramos …», «No es de Brico ni Deco», «corresponde a varios artículos» y el enlace «Buscar “…” en el catálogo», con un e2e a 390 px y un código de 64 caracteres (falla sin la clase: scrollWidth 574). (5) El aviso del recorte al pasar el borrador pasa a «Se han ajustado cantidades al máximo disponible:». (6) `ui/porte.test.tsx` llevaba dos literales «35,00 €» que rompían el criterio del `grep` de importes en `ui/`: ahora usa `formatEuros(3500)`. (7) `CLAUDE.md` no se ha tocado; ver informe para una posible línea sobre áreas y escáner. (8) Cifras comprobadas con el dominio, no a mano: 407,20 €, 226,10 € tras ajustar a 1 caja (181,10 + 45,00), 282,52 € al confirmar 35,00 € en SOL-2026-0005 (247,52 + 35,00) y 351,60 € de dos cajas en v1. No se ha hecho un pase manual del recorrido en pantalla.
 
 ## Cambios pendientes para la guía
 
@@ -487,3 +488,10 @@ Ninguna bloquea: cada una tiene un supuesto aplicado. Si el usuario responde otr
 5. **Acceso:** ¿se retira «Rellenar» al añadir los tres accesos directos? Supuesto: sí. Afecta a la Fase 5.
 6. **Escáner:** ¿una lectura suma 1 formato y un código repetido en dos proveedores pide elegir? Supuesto: sí a ambas. Afecta a la Fase 11.
 7. **Línea de corte:** si el 10/12 a las 08:00 no se han empezado las Fases 10 u 11, ¿se saltan sin consultar? Supuesto: sí, empezando por la 11.
+
+## Pendiente tras el 10/12
+
+- Contestar con Jardinarium las 16 preguntas de «Qué validar con Jardinarium el 10/12» (guía) y ajustar el dominio según las respuestas (portes, cierre a cero, áreas, escáner, vista previa).
+- Hecho el 08/12: `qa-visual` siguió la guía entera en pantalla (escritorio a 1280 px y el recorrido guiado a 390 px) sin discrepancias que rompan el recorrido; se corrigieron tres detalles de la guía, el importe cortado de la línea en «Mi pedido» a 1280 px y la fecha truncada en el inicio de Central. Queda un ensayo de la persona que presenta, tras «Reiniciar demo».
+- Detalles visuales que se dejan para la fase de estética: la barra fija de la revisión de tarifas tapa el borde de la primera fila a 800 px de alto; títulos de fila truncados en la revisión a 390 px; el texto «menos de un piso» en líneas de vivero no se explica.
+- Sin hacer por estar fuera de alcance: cámara y lectura de EAN, vista de solo lectura del socio dentro de Central, edición de un porte confirmado, carga de «Disponible», reversión de versiones, prueba con usuarios reales, despliegue en Vercel.
