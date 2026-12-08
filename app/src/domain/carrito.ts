@@ -149,6 +149,7 @@ export interface ResumenImportes {
   mercancia: Cent; // suma de subtotales de bloque
   portes: Cent; // suma de portes conocidos
   portesPendientes: number; // bloques cuyo porte lo confirma Central
+  proveedoresPortePendiente: string[]; // sus nombres
   total: Cent; // mercancía + portes conocidos
 }
 
@@ -156,5 +157,23 @@ export interface ResumenImportes {
 export function resumenCarrito(bloques: readonly BloqueCarrito[]): ResumenImportes {
   const mercancia = subtotalCarrito(bloques);
   const portes = sumar(bloques.map((b) => b.porteAplicado ?? 0));
-  return { mercancia, portes, portesPendientes: portesPendientes(bloques), total: mercancia + portes };
+  const proveedoresPortePendiente = bloques.filter((b) => b.porteAplicado === null).map((b) => b.proveedorNombre);
+  return { mercancia, portes, portesPendientes: portesPendientes(bloques), proveedoresPortePendiente, total: mercancia + portes };
+}
+
+/** Base en minúscula: «porte de COPLANT pendiente» (uno) o «2 portes pendientes» (varios); null si no hay ninguno. */
+export function descripcionPortesPendientes(nombres: readonly string[]): string | null {
+  if (nombres.length === 0) return null;
+  return nombres.length === 1 ? `porte de ${nombres[0]} pendiente` : `${nombres.length} portes pendientes`;
+}
+
+/** La misma frase con mayúscula inicial: «Porte de COPLANT pendiente». */
+export function textoPortesPendientes(nombres: readonly string[]): string | null {
+  const d = descripcionPortesPendientes(nombres);
+  return d === null ? null : d.charAt(0).toUpperCase() + d.slice(1);
+}
+
+/** Rótulo del total: con algún porte pendiente el importe es parcial. Regla única de Central y del socio. */
+export function etiquetaTotal(r: Pick<ResumenImportes, 'portesPendientes'>): string {
+  return r.portesPendientes > 0 ? 'Importe parcial sin IVA' : 'Total sin IVA';
 }

@@ -84,6 +84,13 @@ export async function enviarPedido(page: Page, nota?: string) {
   return { numero, id };
 }
 
+/** «Marcar como Tramitada» abre el resumen: aquí se confirma con «Tramitar solicitud». */
+export async function tramitar(page: Page) {
+  await page.getByRole('button', { name: 'Marcar como Tramitada' }).click();
+  await page.getByRole('dialog', { name: 'Tramitar solicitud' }).getByRole('button', { name: 'Tramitar solicitud' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+}
+
 export const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 let baseCache: ReturnType<typeof construirBaseDemo> | null = null;

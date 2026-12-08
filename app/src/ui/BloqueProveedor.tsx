@@ -22,6 +22,10 @@ interface Props {
   enlaceCatalogo?: boolean;
   /** Solicitud ya enviada: el aviso de mínimo no sugiere nada al socio, solo informa. */
   enviada?: boolean;
+  /** Porte que Central ha confirmado para este bloque (solo en solicitudes). */
+  porteConfirmado?: { importe: Cent } | null;
+  /** Acción de Central bajo las condiciones (p. ej. «Confirmar porte»). */
+  accionPorte?: ReactNode;
 }
 
 /** Bloque por proveedor del pedido o de la solicitud: líneas, subtotal, pedido mínimo y porte (condiciones de demo). */
@@ -38,6 +42,8 @@ export function BloqueProveedor({
   children,
   enlaceCatalogo = false,
   enviada = false,
+  porteConfirmado = null,
+  accionPorte,
 }: Props) {
   return (
     <section aria-label={`Bloque de ${proveedorNombre}`} data-testid="bloque-proveedor" className="overflow-hidden rounded-2xl border border-borde bg-superficie shadow-ambiental">
@@ -59,7 +65,8 @@ export function BloqueProveedor({
       </header>
       <div>{children}</div>
       <footer className="border-t border-borde bg-fondo/60 px-4 py-3 text-sm md:px-5">
-        <CondicionesBloque pedidoMinimo={pedidoMinimo} faltaParaMinimo={faltaParaMinimo} porte={porte} porteAplicado={porteAplicado} estadoPorte={estadoPorte} enviada={enviada} />
+        <CondicionesBloque pedidoMinimo={pedidoMinimo} faltaParaMinimo={faltaParaMinimo} porte={porte} porteAplicado={porteAplicado} estadoPorte={estadoPorte} porteConfirmado={porteConfirmado} enviada={enviada} />
+        {accionPorte && <div className="mt-2">{accionPorte}</div>}
       </footer>
     </section>
   );
@@ -71,11 +78,12 @@ interface PropsCondiciones {
   porte: PorteBloque;
   porteAplicado: Cent | null;
   estadoPorte?: EstadoPorte;
+  porteConfirmado?: { importe: Cent } | null;
   enviada?: boolean;
 }
 
 /** Aviso de pedido mínimo (a validar) y porte de un bloque. Las condiciones son de demo y se rotulan. */
-export function CondicionesBloque({ pedidoMinimo, faltaParaMinimo, porte, porteAplicado, estadoPorte, enviada = false }: PropsCondiciones) {
+export function CondicionesBloque({ pedidoMinimo, faltaParaMinimo, porte, porteAplicado, estadoPorte, porteConfirmado = null, enviada = false }: PropsCondiciones) {
   if (estadoPorte === 'no_aplica') {
     return (
       <div className="flex items-start gap-2 text-texto-suave" data-testid="sin-mercancia">
@@ -104,7 +112,11 @@ export function CondicionesBloque({ pedidoMinimo, faltaParaMinimo, porte, porteA
           ))}
       <div className="flex items-start gap-2 text-texto-suave">
         <Truck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
-        {porte.tipo === 'pendiente' ? (
+        {estadoPorte === 'confirmado' && porteConfirmado ? (
+          <span data-testid="porte-confirmado">
+            Porte confirmado por Central: <Importe cent={porteConfirmado.importe} className="font-medium text-texto" /> (condición de demo).
+          </span>
+        ) : porte.tipo === 'pendiente' ? (
           <span>Porte pendiente: lo confirma Central (condición de demo).</span>
         ) : porteAplicado === 0 ? (
           <span>

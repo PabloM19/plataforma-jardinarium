@@ -17,7 +17,8 @@ import {
 } from '../../domain/solicitudes';
 import { useDemo } from '../../store/demo';
 import { useGarden } from '../../store/hooks';
-import { BadgeEstado } from '../../ui/BadgeEstado';
+import { etiquetaTotal, textoPortesPendientes } from '../../domain/carrito';
+import { EstadoYPorte } from '../../ui/EstadoYPorte';
 import { BloqueProveedor } from '../../ui/BloqueProveedor';
 import { Boton, clasesBoton } from '../../ui/Boton';
 import { Badge } from '../../ui/Badge';
@@ -84,9 +85,9 @@ export function DetalleSolicitud() {
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Resumen</div>
                   <div className="cifras text-sm">
                     {lineas} {lineas === 1 ? 'línea' : 'líneas'} · {s.bloques.length} {s.bloques.length === 1 ? 'proveedor' : 'proveedores'} ·{' '}
-                    <span className="whitespace-nowrap"><strong className="text-base">{formatEuros(resumen.total)}</strong> sin IVA</span>
+                    <span className="whitespace-nowrap">{etiquetaTotal(resumen)}: <strong className="text-base">{formatEuros(resumen.total)}</strong></span>
                   </div>
-                  {resumen.portesPendientes > 0 && <div className="text-[11px] text-white/80">Portes pendientes de confirmar por Central</div>}
+                  {resumen.portesPendientes > 0 && <div className="text-[11px] text-white/80">{textoPortesPendientes(resumen.proveedoresPortePendiente)}: lo confirma Central</div>}
                 </div>
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
@@ -107,7 +108,7 @@ export function DetalleSolicitud() {
         migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: 'Mis solicitudes', to: '/socio/solicitudes' }, { etiqueta: s.numero }]}
         descripcion={
           <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-            <BadgeEstado estado={s.estado} />
+            <EstadoYPorte solicitud={s} />
             <span className="cifras">Enviada el {formatFecha(s.creadaEl)}</span>
             <span>{garden?.nombre}</span>
           </span>
@@ -163,6 +164,7 @@ export function DetalleSolicitud() {
               porte={b.porte}
               porteAplicado={porteBloque(b)}
               estadoPorte={estadoPorte(b)}
+              porteConfirmado={b.porteConfirmado}
               enviada
             >
               <ul className="divide-y divide-borde">
@@ -180,6 +182,7 @@ export function DetalleSolicitud() {
                     formatos={l.formatosActuales}
                     formatosSolicitados={l.formatosSolicitados}
                     motivoAjuste={l.ajuste?.motivo}
+                    noServida={lineaNoServida(l)}
                     total={totalLineaSolicitud(l)}
                     extra={l.ajuste ? <Badge tono="aviso">{lineaNoServida(l) ? 'No servida' : 'Ajustada'}</Badge> : undefined}
                   />

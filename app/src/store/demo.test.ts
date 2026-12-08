@@ -1,10 +1,10 @@
 import { proveedorGuion } from '../data/escenario-demo';
 import { semillaMinima } from '../data/semilla-minima';
 import { versionVigente } from '../domain/catalogo';
-import { estadoInicial } from '../domain/estado-inicial';
+import { ESQUEMA_ESTADO, estadoInicial } from '../domain/estado-inicial';
 import { procesarArchivos } from '../domain/lote-simulado';
 import { contadoresCentral, pasoGuion, solicitudesDeGarden } from '../domain/selectores';
-import { totalSolicitud } from '../domain/solicitudes';
+import { estadoPorte, textoEstadoSolicitud, totalSolicitud } from '../domain/solicitudes';
 import { crearStoreDemo, selectProductos } from './demo';
 
 const NOMBRE = 'jardinarium-demo-test';
@@ -48,6 +48,16 @@ describe('store: persistencia y reinicio', () => {
     b.getState().iniciar(semillaMinima);
     expect(b.getState().estado).toEqual({ ...estadoInicial(semillaMinima), esquemaVersion: 2 });
     expect(b.getState().estado.sesion).toBeNull();
+  });
+  it('un localStorage del esquema anterior no rompe la demo: se reinicia al inicial con el esquema actual', () => {
+    const vieja = nuevo({ esquema: ESQUEMA_ESTADO - 1 });
+    vieja.getState().iniciar(semillaMinima);
+    vieja.getState().entrar('usr-berroa');
+    const actual = nuevo();
+    actual.getState().iniciar(semillaMinima);
+    expect(actual.getState().estado).toEqual(estadoInicial(semillaMinima));
+    expect(actual.getState().estado.esquemaVersion).toBe(ESQUEMA_ESTADO);
+    expect(actual.getState().estado.sesion).toBeNull();
   });
   it('si cambia la semilla (semillaHash) se reinicia lo persistido', () => {
     const a = nuevo();
@@ -130,6 +140,32 @@ describe('store: recorrido socio ↔ Central', () => {
     expect(vista.bloques[0]!.lineas[0]).toMatchObject({ formatosSolicitados: 3, formatosActuales: 2 });
     expect(totalSolicitud(vista)).toBeLessThan(totalSolicitud(sol));
     expect(() => s.getState().anadirNotaSolicitud(sol.id, 'tarde')).toThrow(/tramitada/);
+  });
+  it('Central confirma un porte; un socio y una sesión sin abrir no pueden, y el dominio rechaza el resto', () => {
+    const s = preparado();
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito('fiskars-gerber:FIS-2001', 1);
+    const sol = s.getState().enviarSolicitud(null);
+    s.getState().salir();
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 3500)).toThrow(/sesión/);
+    s.getState().entrar('usr-berroa');
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 3500)).toThrow(/Central/);
+    s.getState().entrar('usr-central');
+    // Recibida: todavía no se confirma.
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 3500)).toThrow(/revisión o tramitada/);
+    s.getState().cambiarEstadoSolicitud(sol.id, 'en_revision');
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', -100)).toThrow();
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 12.5)).toThrow();
+    s.getState().cambiarEstadoSolicitud(sol.id, 'tramitada');
+    const pendiente = s.getState().estado.solicitudes.find((x) => x.id === sol.id)!;
+    expect(textoEstadoSolicitud(pendiente)).toMatch(/^Tramitada · porte de .+ pendiente$/);
+    s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 3500);
+    s.getState().entrar('usr-berroa');
+    const vista = solicitudesDeGarden(s.getState().estado, 'berroa').find((x) => x.id === sol.id)!;
+    expect(estadoPorte(vista.bloques[0]!)).toBe('confirmado');
+    expect(textoEstadoSolicitud(vista)).toBe('Tramitada');
+    expect(vista.eventos.at(-1)).toMatchObject({ tipo: 'porte', por: 'Laia Soler' });
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 100)).toThrow(/Central/);
   });
   it('hilo completo: carga, revisión, publicación, pedido con precio nuevo y tramitación recorren los 4 pasos del guion', () => {
     const s = preparado();

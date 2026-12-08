@@ -6,7 +6,7 @@ import type { EstadoSolicitud } from '../domain/tipos';
  * criterio determinista y sus precios/totales se calculan al construir el estado.
  * Subir este número al cambiar el escenario fuerza el reinicio de lo persistido.
  */
-export const VERSION_ESCENARIO = 2;
+export const VERSION_ESCENARIO = 3;
 
 export interface Garden {
   id: string;
@@ -61,6 +61,8 @@ export interface PlantillaSolicitud {
   ajustes?: { linea: number; formatos: number; motivo: string; el: string }[];
   /** Notas de Central al socio durante la revisión. */
   notasCentral?: { texto: string; el: string }[];
+  /** Portes que Central confirma en la revisión (importe en `porteConfirmadoDemo`). */
+  portesConfirmados?: { proveedorId: string; el: string }[];
 }
 
 /** Fechas fijas de noviembre/diciembre de 2026, ordenadas en el tiempo: fijan la numeración SOL-2026-000N. */
@@ -76,6 +78,7 @@ export const solicitudesHistoricas: PlantillaSolicitud[] = [
       { proveedorId: 'fiskars-gerber', indice: 1, formatos: 1 },
     ],
     nota: 'Reposición de herramienta de primavera.',
+    portesConfirmados: [{ proveedorId: 'fiskars-gerber', el: '2026-11-06T09:40:00.000Z' }],
   },
   {
     gardenId: 'berroa',
@@ -100,6 +103,7 @@ export const solicitudesHistoricas: PlantillaSolicitud[] = [
     notasCentral: [
       { texto: 'Te enviamos la tercera caja con el siguiente pedido, sin coste de porte adicional.', el: '2026-11-12T13:10:00.000Z' },
     ],
+    portesConfirmados: [{ proveedorId: 'coplant', el: '2026-11-12T15:30:00.000Z' }],
   },
   {
     gardenId: 'berroa',
@@ -148,6 +152,15 @@ export const condicionesDemo: Record<string, Pick<SemillaProveedor['condiciones'
   sidipal: { pedidoMinimo: 150, porte: { tipo: 'pendiente' } },
   coplant: { pedidoMinimo: 400, porte: { tipo: 'pendiente' } },
   poleplants: { pedidoMinimo: 500, porte: { tipo: 'conocido', importe: 60, gratisDesde: 1200 } },
+};
+
+/**
+ * PORTES CONFIRMADOS DE DEMO (en euros): importe que Central confirma en el histórico para los proveedores con
+ * porte pendiente. La solicitud de COPLANT que no los lista (SOL-2026-0005) queda «Tramitada · porte pendiente».
+ */
+export const porteConfirmadoDemo: Record<string, number> = {
+  'fiskars-gerber': 25,
+  coplant: 35,
 };
 
 export function aplicarCondicionesDemo(proveedores: SemillaProveedor[]): SemillaProveedor[] {

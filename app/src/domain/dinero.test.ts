@@ -1,4 +1,4 @@
-import { aCentimos, formatEuros, formatPrecio, porteEfectivo, sumar, totalLinea } from './dinero';
+import { aCentimos, formatEuros, importeDesdeTexto, IMPORTE_MAXIMO_CENT, formatPrecio, porteEfectivo, sumar, totalLinea } from './dinero';
 import { equivalencia } from './cantidades';
 import { formatFecha, formatUnidades } from './fechas';
 
@@ -45,3 +45,33 @@ describe('formato y dinero', () => {
     expect(equivalencia(2, p)).toBe('2 cajas = 48 ud · 0,5 pisos · 0,07 carries');
   });
 });
+
+describe('importeDesdeTexto (entrada tecleada)', () => {
+  it('convierte euros con coma a céntimos enteros, sin coma flotante', () => {
+    expect(importeDesdeTexto('35')).toBe(3500);
+    expect(importeDesdeTexto('35,5')).toBe(3550);
+    expect(importeDesdeTexto('35,05')).toBe(3505);
+    expect(importeDesdeTexto('0,10')).toBe(10);
+    expect(importeDesdeTexto('0,29')).toBe(29);
+    expect(importeDesdeTexto('1,15')).toBe(115);
+    expect(importeDesdeTexto('  12,30 ')).toBe(1230);
+    expect(importeDesdeTexto('0')).toBe(0);
+  });
+  it('rechaza lo que no son cifras con coma y como mucho dos decimales', () => {
+    for (const mal of ['', '  ', 'abc', '-5', '+5', '35.50', '35,555', '35,', ',50', '1e3', '35 €', '1.000,00', '0x10', '３５', '35,5,0', 'NaN', '<b>', '35\n40']) {
+      expect(() => importeDesdeTexto(mal), mal).toThrow();
+    }
+  });
+  it('respeta el máximo (por defecto el de IMPORTE_MAXIMO_CENT) y no se desborda con textos largos', () => {
+    expect(importeDesdeTexto(formatNumeroSinMiles(IMPORTE_MAXIMO_CENT))).toBe(IMPORTE_MAXIMO_CENT);
+    expect(() => importeDesdeTexto('10000,01')).toThrow(/superar/);
+    expect(() => importeDesdeTexto('99999999999999999999')).toThrow();
+    expect(() => importeDesdeTexto('50', 4999)).toThrow(/superar/);
+    expect(importeDesdeTexto('49,99', 4999)).toBe(4999);
+  });
+});
+
+/** 1000000 → «10000,00» (euros con coma, sin separador de miles). */
+function formatNumeroSinMiles(cent: number): string {
+  return `${Math.floor(cent / 100)},${String(cent % 100).padStart(2, '0')}`;
+}

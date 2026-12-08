@@ -50,7 +50,9 @@ export function Modal({ titulo, descripcion, onCerrar, children, pie }: Props) {
     document.addEventListener('keydown', alPulsar);
     return () => {
       document.removeEventListener('keydown', alPulsar);
-      previo?.focus?.();
+      // Si el botón que abrió el modal ya no existe (p. ej. «Marcar como Tramitada» tras tramitar), el foco va al título.
+      if (previo?.isConnected) previo.focus();
+      else document.querySelector<HTMLElement>('main h1')?.focus();
     };
   }, []);
 

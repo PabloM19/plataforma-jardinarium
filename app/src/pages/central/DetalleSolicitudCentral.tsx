@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, ClipboardCheck, PackageCheck, Pencil, Send } from 'lucide-react';
+import { ArrowLeft, Check, ClipboardCheck, PackageCheck, Pencil, Send, Truck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { gardenPorId } from '../../data/escenario-demo';
@@ -7,8 +7,11 @@ import { formatFecha, formatFechaHora } from '../../domain/fechas';
 import {
   estadoPorte,
   faltaParaMinimoBloque,
+  chapaCierreSolicitud,
   lineaNoServida,
+  mostrarAvisoDisponible,
   pedidoMinimoAplicable,
+  puedeConfirmarPorte,
   lineasAjustadas,
   porteBloque,
   resumenSolicitud,
@@ -16,28 +19,30 @@ import {
   totalLineaSolicitud,
   transicionesPosibles,
 } from '../../domain/solicitudes';
-import type { EstadoSolicitud, LineaSolicitud } from '../../domain/tipos';
+import type { EstadoSolicitud as Estado, LineaSolicitud } from '../../domain/tipos';
 import { useDemo } from '../../store/demo';
 import { useProductos } from '../../store/hooks';
 import { AjusteLineaModal } from '../../ui/AjusteLineaModal';
 import { Aviso } from '../../ui/Aviso';
 import { Badge } from '../../ui/Badge';
-import { BadgeEstado } from '../../ui/BadgeEstado';
 import { BloqueProveedor } from '../../ui/BloqueProveedor';
 import { Boton, clasesBoton } from '../../ui/Boton';
 import { Cabecera, Migas } from '../../ui/Cabecera';
+import { ConfirmarPorteModal } from '../../ui/ConfirmarPorteModal';
+import { ConfirmarTramitacionModal } from '../../ui/ConfirmarTramitacionModal';
+import { EstadoYPorte } from '../../ui/EstadoYPorte';
 import { EstadoVacio } from '../../ui/EstadoVacio';
 import { FilaLinea } from '../../ui/FilaLinea';
 import { LineaTiempo } from '../../ui/LineaTiempo';
 import { NotaSocio } from '../../ui/NotaSocio';
 import { ResumenImportes } from '../../ui/ResumenImportes';
 
-const PASOS: { estado: EstadoSolicitud; etiqueta: string }[] = [
+const PASOS: { estado: Estado; etiqueta: string }[] = [
   { estado: 'recibida', etiqueta: 'Recibida' },
   { estado: 'en_revision', etiqueta: 'En revisión' },
   { estado: 'tramitada', etiqueta: 'Tramitada' },
 ];
-const TEXTO_ACCION: Record<EstadoSolicitud, string> = {
+const TEXTO_ACCION: Record<Estado, string> = {
   recibida: '',
   en_revision: 'Pasar a En revisión',
   tramitada: 'Marcar como Tramitada',
@@ -50,9 +55,12 @@ export function DetalleSolicitudCentral() {
   const cambiarEstado = useDemo((s) => s.cambiarEstadoSolicitud);
   const ajustar = useDemo((s) => s.ajustarLineaSolicitud);
   const anadirNota = useDemo((s) => s.anadirNotaSolicitud);
+  const confirmarPorte = useDemo((s) => s.confirmarPorteSolicitud);
   const productos = useProductos();
   const [ajustando, setAjustando] = useState<LineaSolicitud | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [tramitando, setTramitando] = useState(false);
+  const [confirmandoPorte, setConfirmandoPorte] = useState<{ proveedorId: string; proveedorNombre: string } | null>(null);
   const s = useMemo(() => solicitudes.find((x) => x.id === id) ?? null, [solicitudes, id]);
 
   if (!s) {
@@ -75,12 +83,18 @@ export function DetalleSolicitudCentral() {
   const ajustes = lineasAjustadas(s);
   const siguiente = transicionesPosibles(s)[0] ?? null;
   const editable = s.estado === 'en_revision';
+  const cierre = chapaCierreSolicitud(s);
   const indicePaso = PASOS.findIndex((p) => p.estado === s.estado);
 
   const avanzar = () => {
     if (!siguiente) return;
+    // Tramitar pide confirmación con un resumen; pasar a revisión no.
+    if (siguiente === 'tramitada') return setTramitando(true);
+    cambiar(siguiente);
+  };
+  const cambiar = (nuevo: Estado) => {
     try {
-      cambiarEstado(s.id, siguiente);
+      cambiarEstado(s.id, nuevo);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'No se ha podido cambiar el estado.');
@@ -94,7 +108,7 @@ export function DetalleSolicitudCentral() {
         migas={[{ etiqueta: 'Inicio', to: '/central' }, { etiqueta: 'Solicitudes de compra', to: '/central/solicitudes' }, { etiqueta: s.numero }]}
         descripcion={
           <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-            <BadgeEstado estado={s.estado} />
+            <EstadoYPorte solicitud={s} />
             <span className="font-medium text-texto">{garden?.nombre}</span>
             <span className="cifras">Enviada el {formatFecha(s.creadaEl)}</span>
           </span>
@@ -110,7 +124,9 @@ export function DetalleSolicitudCentral() {
                 {TEXTO_ACCION[siguiente]}
               </Boton>
             ) : (
-              <Badge tono="exito">Solicitud cerrada</Badge>
+              <Badge tono={cierre?.cerrada ? 'exito' : 'aviso'}>
+                <span data-testid="chapa-cierre">{cierre?.texto}</span>
+              </Badge>
             )}
           </>
         }
@@ -170,12 +186,20 @@ export function DetalleSolicitudCentral() {
               porte={b.porte}
               porteAplicado={porteBloque(b)}
               estadoPorte={estadoPorte(b)}
+              porteConfirmado={b.porteConfirmado}
+              accionPorte={
+                puedeConfirmarPorte(s, b.proveedorId) ? (
+                  <Boton variante="secundario" className="!py-1.5" aria-label={`Confirmar porte de ${b.proveedorNombre}`} onClick={() => setConfirmandoPorte({ proveedorId: b.proveedorId, proveedorNombre: b.proveedorNombre })}>
+                    <Truck size={14} aria-hidden="true" /> Confirmar porte
+                  </Boton>
+                ) : undefined
+              }
               enviada
             >
               <ul className="divide-y divide-borde">
                 {b.lineas.map((l) => {
                   const p = productos[l.productoId];
-                  const disponible = p ? textoDisponible(p) : null;
+                  const disponible = p && mostrarAvisoDisponible(s, l) ? textoDisponible(p) : null;
                   return (
                     <FilaLinea
                       key={l.productoId}
@@ -190,6 +214,7 @@ export function DetalleSolicitudCentral() {
                       formatos={l.formatosActuales}
                       formatosSolicitados={l.formatosSolicitados}
                       motivoAjuste={l.ajuste?.motivo}
+                      noServida={lineaNoServida(l)}
                       total={totalLineaSolicitud(l)}
                       enlace={false}
                       extra={
@@ -250,6 +275,26 @@ export function DetalleSolicitudCentral() {
         </aside>
       </div>
 
+      {tramitando && (
+        <ConfirmarTramitacionModal
+          solicitud={s}
+          onCerrar={() => setTramitando(false)}
+          onConfirmar={() => {
+            cambiar('tramitada');
+            setTramitando(false);
+          }}
+        />
+      )}
+      {confirmandoPorte && (
+        <ConfirmarPorteModal
+          proveedorNombre={confirmandoPorte.proveedorNombre}
+          onCerrar={() => setConfirmandoPorte(null)}
+          onConfirmar={(importe) => {
+            confirmarPorte(s.id, confirmandoPorte.proveedorId, importe);
+            setConfirmandoPorte(null);
+          }}
+        />
+      )}
       {ajustando && (
         <AjusteLineaModal
           linea={ajustando}

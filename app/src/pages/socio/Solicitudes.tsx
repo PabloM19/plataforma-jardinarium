@@ -3,17 +3,17 @@ import { useMemo } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { formatFecha } from '../../domain/fechas';
 import { esAbierta, solicitudesDeGarden } from '../../domain/selectores';
-import { lineasAjustadas, portesPendientesSolicitud, totalSolicitud } from '../../domain/solicitudes';
+import { lineasAjustadas } from '../../domain/solicitudes';
 import type { Solicitud } from '../../domain/tipos';
 import { useDemo } from '../../store/demo';
 import { useParamsUrl } from '../../ui/useParamsUrl';
 import { useGarden } from '../../store/hooks';
 import { Badge } from '../../ui/Badge';
-import { BadgeEstado } from '../../ui/BadgeEstado';
+import { EstadoYPorte } from '../../ui/EstadoYPorte';
 import { Boton, clasesBoton } from '../../ui/Boton';
 import { Cabecera } from '../../ui/Cabecera';
 import { EstadoVacio } from '../../ui/EstadoVacio';
-import { Importe } from '../../ui/Importe';
+import { ImporteSolicitud } from '../../ui/ImporteSolicitud';
 
 type Pestana = 'abiertas' | 'historico';
 
@@ -83,7 +83,6 @@ export function Solicitudes() {
         <ul aria-label={pestana === 'abiertas' ? 'Solicitudes abiertas' : 'Histórico de solicitudes'} className="space-y-3">
           {lista.map((s) => {
             const lineas = s.bloques.reduce((a, b) => a + b.lineas.length, 0);
-            const pend = portesPendientesSolicitud(s);
             const ajustes = lineasAjustadas(s);
             return (
               <li key={s.id} data-testid="solicitud" className="flex flex-col items-stretch overflow-hidden sm:flex-row rounded-2xl border border-borde bg-superficie shadow-ambiental transition hover:border-borde-fuerte hover:shadow-md">
@@ -94,7 +93,7 @@ export function Solicitudes() {
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                       <span className="cifras whitespace-nowrap font-semibold text-marca-oscuro group-hover:underline">{s.numero}</span>
-                      <BadgeEstado estado={s.estado} />
+                      <EstadoYPorte solicitud={s} />
                       {ajustes > 0 && <Badge tono="aviso">{ajustes === 1 ? '1 línea ajustada' : `${ajustes} líneas ajustadas`}</Badge>}
                     </div>
                     <div className="mt-0.5 line-clamp-2 text-sm text-texto-suave">{s.bloques.map((b) => b.proveedorNombre).join(' · ')}</div>
@@ -103,8 +102,7 @@ export function Solicitudes() {
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
-                    <Importe cent={totalSolicitud(s)} className="text-lg font-bold text-marca-oscuro" />
-                    <div className="text-[11px] text-texto-suave">sin IVA{pend > 0 ? ' · portes por confirmar' : ''}</div>
+                    <ImporteSolicitud solicitud={s} rotuloSiempre className="text-lg font-bold text-marca-oscuro" />
                   </div>
                   <ChevronRight size={18} className="hidden shrink-0 sm:block text-texto-suave group-hover:text-marca" aria-hidden="true" />
                 </Link>

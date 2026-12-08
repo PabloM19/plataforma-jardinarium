@@ -1,6 +1,6 @@
-import { agruparPorProveedor, type ResumenImportes } from './carrito';
-import { ajustarAPermitido, maxFormatos } from './cantidades';
-import { formatPrecio, porteEfectivo, sumar, totalLinea } from './dinero';
+import { agruparPorProveedor, descripcionPortesPendientes, type ResumenImportes } from './carrito';
+import { ajustarAPermitido, maxFormatos, nombreFormatoTipo } from './cantidades';
+import { formatEuros, formatPrecio, IMPORTE_MAXIMO_CENT, porteEfectivo, sumar, totalLinea } from './dinero';
 import type {
   BloqueSolicitud,
   Cent,
@@ -25,14 +25,17 @@ export function subtotalBloque(b: BloqueSolicitud): Cent {
 export function bloqueSinMercancia(b: BloqueSolicitud): boolean {
   return b.lineas.every((l) => l.formatosActuales === 0);
 }
-/** Línea que Central ha dejado a 0 con su motivo. */
-export function lineaNoServida(l: LineaSolicitud): boolean {
+/** Línea que Central ha dejado a 0 con su motivo. Única definición: la interfaz recibe este booleano. */
+export function lineaNoServida(l: Pick<LineaSolicitud, 'formatosActuales' | 'ajuste'>): boolean {
   return l.formatosActuales === 0 && l.ajuste !== null;
 }
-/** Única fuente de verdad del porte de un bloque: sin mercancía no aplica; si no, pendiente, gratis o con importe. */
+/**
+ * Única fuente de verdad del porte de un bloque: sin mercancía no aplica; si no, pendiente (hasta que Central lo
+ * confirma), confirmado, gratis o con importe. Es independiente del estado de la solicitud.
+ */
 export function estadoPorte(b: BloqueSolicitud): EstadoPorte {
   if (bloqueSinMercancia(b)) return 'no_aplica';
-  if (b.porte.tipo === 'pendiente') return 'pendiente';
+  if (b.porte.tipo === 'pendiente') return b.porteConfirmado ? 'confirmado' : 'pendiente';
   return porteEfectivo(subtotalBloque(b), b.porte) === 0 ? 'gratis' : 'importe';
 }
 /** Porte que suma el bloque: 0 si no aplica o es gratis, `null` si está pendiente. */
@@ -40,6 +43,7 @@ export function porteBloque(b: BloqueSolicitud): Cent | null {
   const estado = estadoPorte(b);
   if (estado === 'no_aplica') return 0;
   if (estado === 'pendiente') return null;
+  if (estado === 'confirmado') return b.porteConfirmado?.importe ?? 0;
   return porteEfectivo(subtotalBloque(b), b.porte);
 }
 /** Suma de subtotales de bloque + portes conocidos (los pendientes no suman: se rotulan). */
@@ -47,7 +51,43 @@ export function totalSolicitud(s: Solicitud): Cent {
   return sumar(s.bloques.map(subtotalBloque)) + sumar(s.bloques.map((b) => porteBloque(b) ?? 0));
 }
 export function portesPendientesSolicitud(s: Solicitud): number {
-  return s.bloques.filter((b) => estadoPorte(b) === 'pendiente').length;
+  return proveedoresConPortePendiente(s).length;
+}
+/** Nombres de los proveedores cuyo porte sigue pendiente (sin mercancía servida no cuenta). */
+export function proveedoresConPortePendiente(s: Pick<Solicitud, 'bloques'>): string[] {
+  return s.bloques.filter((b) => estadoPorte(b) === 'pendiente').map((b) => b.proveedorNombre);
+}
+
+const ETIQUETA_ESTADO: Record<EstadoSolicitud, string> = {
+  recibida: 'Recibida',
+  en_revision: 'En revisión',
+  tramitada: 'Tramitada',
+};
+export function etiquetaEstado(estado: EstadoSolicitud): string {
+  return ETIQUETA_ESTADO[estado];
+}
+/** Las dos mitades de «Tramitada · porte de COPLANT pendiente». Estado y porte son independientes: vale en cualquier estado. */
+export function partesEstadoSolicitud(s: Pick<Solicitud, 'estado' | 'bloques'>): { estado: string; porte: string | null } {
+  return { estado: ETIQUETA_ESTADO[s.estado], porte: descripcionPortesPendientes(proveedoresConPortePendiente(s)) };
+}
+/** «Tramitada · porte de COPLANT pendiente». Única fuente del rótulo. */
+export function textoEstadoSolicitud(s: Pick<Solicitud, 'estado' | 'bloques'>): string {
+  const { estado, porte } = partesEstadoSolicitud(s);
+  return porte ? `${estado} · ${porte}` : estado;
+}
+/**
+ * Chapa de cierre de una solicitud tramitada: «Solicitud cerrada» solo si no queda ningún porte por confirmar.
+ * null si todavía no está tramitada.
+ */
+export function chapaCierreSolicitud(s: Pick<Solicitud, 'estado' | 'bloques'>): { texto: string; cerrada: boolean } | null {
+  if (s.estado !== 'tramitada') return null;
+  const pendientes = proveedoresConPortePendiente(s).length;
+  if (pendientes === 0) return { texto: 'Solicitud cerrada', cerrada: true };
+  return { texto: pendientes === 1 ? 'Tramitada · falta confirmar el porte' : 'Tramitada · faltan por confirmar los portes', cerrada: false };
+}
+/** El aviso «Disponible según vivero… Central confirma al tramitar» solo vale mientras la solicitud no está tramitada y la línea se sirve. */
+export function mostrarAvisoDisponible(s: Pick<Solicitud, 'estado'>, l: Pick<LineaSolicitud, 'formatosActuales'>): boolean {
+  return s.estado !== 'tramitada' && l.formatosActuales > 0;
 }
 
 /** Lo que falta para el pedido mínimo del bloque con las cantidades ACTUALES (0 si se llega o no hay mínimo). */
@@ -65,7 +105,34 @@ export function pedidoMinimoAplicable(s: Pick<Solicitud, 'estado'>, b: BloqueSol
 export function resumenSolicitud(s: Solicitud): ResumenImportes {
   const mercancia = sumar(s.bloques.map(subtotalBloque));
   const portes = sumar(s.bloques.map((b) => porteBloque(b) ?? 0));
-  return { mercancia, portes, portesPendientes: portesPendientesSolicitud(s), total: mercancia + portes };
+  const proveedoresPortePendiente = proveedoresConPortePendiente(s);
+  return { mercancia, portes, portesPendientes: proveedoresPortePendiente.length, proveedoresPortePendiente, total: mercancia + portes };
+}
+
+/** Lo que Central ve antes de tramitar: qué líneas se sirven, qué falta y con qué importe (parcial o total). */
+export interface ResumenTramitacion {
+  lineas: number;
+  servidas: number;
+  ajustadas: number;
+  noServidas: number;
+  /** Ninguna línea se sirve: se puede tramitar, pero el resumen lo dice. */
+  sinMercancia: boolean;
+  portesPendientes: string[];
+  importes: ResumenImportes;
+}
+export function resumenTramitacion(s: Solicitud): ResumenTramitacion {
+  const todas = s.bloques.flatMap((b) => b.lineas);
+  const servidas = todas.filter((l) => l.formatosActuales > 0).length;
+  const importes = resumenSolicitud(s);
+  return {
+    lineas: todas.length,
+    servidas,
+    ajustadas: lineasAjustadas(s),
+    noServidas: todas.filter(lineaNoServida).length,
+    sinMercancia: servidas === 0,
+    portesPendientes: importes.proveedoresPortePendiente,
+    importes,
+  };
 }
 /** Líneas de la solicitud que Central ha ajustado. */
 export function lineasAjustadas(s: Solicitud): number {
@@ -99,6 +166,7 @@ export function crearSolicitud(p: ParametrosCrear): Solicitud {
     proveedorNombre: b.proveedorNombre,
     pedidoMinimo: b.pedidoMinimo,
     porte: b.porte,
+    porteConfirmado: null,
     lineas: b.lineas.map(({ linea, producto }): LineaSolicitud => {
       if (linea.formatos > maxFormatos(producto)) {
         throw new Error(`La línea «${producto.nombre}» supera el disponible`);
@@ -237,6 +305,7 @@ export function ajustarLinea(s: Solicitud, productos: Record<string, Producto>, 
     throw new Error('La cantidad debe ser un número entero de formatos (≥ 0)');
   }
   const actual = s.bloques.flatMap((b) => b.lineas).find((l) => l.productoId === a.productoId);
+  if (actual && a.formatos > actual.formatosSolicitados) throw new Error(textoSuperaSolicitado(actual));
   if (actual && actual.formatosActuales === a.formatos) throw new Error('El ajuste no cambia la cantidad actual');
   let encontrada: LineaSolicitud | null = null;
   const bloques = s.bloques.map((b) => ({
@@ -262,11 +331,76 @@ export function ajustarLinea(s: Solicitud, productos: Record<string, Producto>, 
   return { ...s, bloques, eventos: [...s.eventos, evento] };
 }
 
+/** «No puede superar lo solicitado por el socio: 3 cajas». Central ajusta a la baja. */
+export function textoSuperaSolicitado(l: Pick<LineaSolicitud, 'formatosSolicitados' | 'formatoTipo'>): string {
+  return `No puede superar lo solicitado por el socio: ${l.formatosSolicitados} ${nombreFormatoTipo(l.formatoTipo, l.formatosSolicitados)}`;
+}
+
+const CANTIDAD_TEXTO = /^\d{1,12}$/;
+
+/**
+ * Cantidad tecleada en el ajuste de Central → formatos enteros. Estricta: solo dígitos (sin signo, decimales ni
+ * espacios interiores), de 0 a lo que solicitó el socio. Lanza un `Error` con el motivo; el vacío nunca es un 0.
+ */
+export function cantidadAjusteDesdeTexto(texto: string, l: Pick<LineaSolicitud, 'formatosSolicitados' | 'formatoTipo'>): number {
+  const t = texto.trim();
+  if (t === '') throw new Error('Escribe la cantidad que Central servirá (0 si no se sirve).');
+  if (!CANTIDAD_TEXTO.test(t)) throw new Error('Escribe un número entero de formatos (0 o más), sin decimales ni signos.');
+  const n = Number(t);
+  if (n > l.formatosSolicitados) throw new Error(textoSuperaSolicitado(l));
+  return n;
+}
+
 /** ¿Dejar esta línea a 0 dejaría a su proveedor sin mercancía servida? (para avisar antes de guardar el ajuste) */
 export function dejariaBloqueSinMercancia(s: Pick<Solicitud, 'bloques'>, productoId: string): boolean {
   const b = s.bloques.find((x) => x.lineas.some((l) => l.productoId === productoId));
   if (!b) return false;
   return b.lineas.every((l) => l.productoId === productoId || l.formatosActuales === 0);
+}
+
+/** ¿Se puede confirmar el porte de este proveedor ahora? Solo en revisión o tramitada y con el porte pendiente. */
+export function puedeConfirmarPorte(s: Pick<Solicitud, 'estado' | 'bloques'>, proveedorId: string): boolean {
+  if (s.estado === 'recibida') return false;
+  const b = s.bloques.find((x) => x.proveedorId === proveedorId);
+  return b !== undefined && estadoPorte(b) === 'pendiente';
+}
+
+export interface ConfirmacionPorte {
+  proveedorId: string;
+  /** Céntimos enteros, entre 0 y `IMPORTE_MAXIMO_CENT`. */
+  importe: Cent;
+  el: string;
+  por: string;
+}
+
+/** Central confirma el porte pendiente de un proveedor. No cambia el estado: estado e importe son independientes. */
+export function confirmarPorte(s: Solicitud, c: ConfirmacionPorte): Solicitud {
+  if (s.estado === 'recibida') throw new Error('El porte se confirma cuando la solicitud está en revisión o tramitada');
+  if (!Number.isSafeInteger(c.importe) || c.importe < 0) {
+    throw new Error('El porte debe ser un importe en céntimos entero y no negativo');
+  }
+  if (c.importe > IMPORTE_MAXIMO_CENT) throw new Error(`El porte no puede superar ${formatEuros(IMPORTE_MAXIMO_CENT)}`);
+  const bloque = s.bloques.find((b) => b.proveedorId === c.proveedorId);
+  if (!bloque) throw new Error('El proveedor no está en la solicitud');
+  if (!puedeConfirmarPorte(s, c.proveedorId)) {
+    throw new Error(
+      bloqueSinMercancia(bloque)
+        ? `${bloque.proveedorNombre} no tiene mercancía servida: no hay porte que confirmar`
+        : bloque.porteConfirmado
+          ? `El porte de ${bloque.proveedorNombre} ya está confirmado`
+          : `El porte de ${bloque.proveedorNombre} no está pendiente`,
+    );
+  }
+  const bloques = s.bloques.map((b) =>
+    b.proveedorId === c.proveedorId ? { ...b, porteConfirmado: { importe: c.importe, por: c.por, el: c.el } } : b,
+  );
+  const evento: EventoSolicitud = {
+    tipo: 'porte',
+    el: c.el,
+    por: c.por,
+    texto: `Porte de ${bloque.proveedorNombre} confirmado: ${formatEuros(c.importe)}`,
+  };
+  return { ...s, bloques, eventos: [...s.eventos, evento] };
 }
 
 export function anadirNota(s: Solicitud, texto: string, el: string, por: string): Solicitud {

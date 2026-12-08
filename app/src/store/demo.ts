@@ -26,12 +26,14 @@ import {
   ajustarLinea,
   anadirNota,
   cambiarEstado,
+  confirmarPorte,
   enviarCarrito,
   repetirPedido,
   type HuellaPrecios,
 } from '../domain/solicitudes';
 import type {
   BaseCatalogo,
+  Cent,
   DecisionFila,
   EstadoDemo,
   EstadoSolicitud,
@@ -72,6 +74,8 @@ export interface StoreDemo {
   cambiarEstadoSolicitud: (id: string, nuevo: EstadoSolicitud) => void;
   ajustarLineaSolicitud: (id: string, productoId: string, formatos: number, motivo: string) => void;
   anadirNotaSolicitud: (id: string, texto: string) => void;
+  /** Central confirma el porte pendiente de un proveedor (importe en céntimos; el dominio lo valida). */
+  confirmarPorteSolicitud: (id: string, proveedorId: string, importe: Cent) => void;
   crearLote: (p: { proveedorId: string; tipoCarga: Lote['tipoCarga']; fechaDocumento: string | null; archivos: DatosArchivo[] }) => Lote;
   retirarArchivo: (loteId: string, archivoId: string) => void;
   sustituirArchivo: (loteId: string, archivoId: string, nuevo: DatosArchivo) => void;
@@ -259,6 +263,11 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             const el = reloj();
             const ps = productos();
             cambiarSolicitud(id, (s) => ajustarLinea(s, ps, { productoId, formatos, motivo, el, por: u.nombre }));
+          },
+          confirmarPorteSolicitud: (id, proveedorId, importe) => {
+            const u = central();
+            const el = reloj();
+            cambiarSolicitud(id, (s) => confirmarPorte(s, { proveedorId, importe, el, por: u.nombre }));
           },
           anadirNotaSolicitud: (id, texto) => {
             const u = usuario();

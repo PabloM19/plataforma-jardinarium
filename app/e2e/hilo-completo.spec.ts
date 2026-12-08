@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { formatPrecio } from '../src/domain/dinero';
-import { anadirAlPedido, enviarPedido, entrarComo, filasEsperadas, porId, urlProducto, type Perfil } from './ayudas';
+import { anadirAlPedido, enviarPedido, entrarComo, filasEsperadas, porId, tramitar, urlProducto, type Perfil } from './ayudas';
 
 const FIXTURES = resolve('e2e/fixtures');
 const ARCHIVOS = [`${FIXTURES}/tarifa-prueba.xlsx`, `${FIXTURES}/tarifa-prueba.pdf`];
@@ -126,7 +126,7 @@ async function hiloCompleto(page: Page, guiado: boolean) {
   await page.getByTestId('solicitud-central').filter({ hasText: numero }).getByRole('link').click();
   await page.getByRole('button', { name: 'Pasar a En revisión' }).click();
   if (guiado) await esperarPasos(page, ['hecho', 'hecho', 'hecho', 'actual']);
-  await page.getByRole('button', { name: 'Marcar como Tramitada' }).click();
+  await tramitar(page);
   await expect(page.getByRole('button', { name: 'Marcar como Tramitada' })).toHaveCount(0);
   if (guiado) {
     await esperarPasos(page, ['hecho', 'hecho', 'hecho', 'hecho']);

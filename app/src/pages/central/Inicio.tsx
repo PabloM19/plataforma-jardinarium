@@ -3,11 +3,10 @@ import { Link } from 'react-router';
 import { gardenPorId } from '../../data/escenario-demo';
 import { formatFecha } from '../../domain/fechas';
 import { contadoresCentral, recuentoPorEstado, solicitudesCentral } from '../../domain/selectores';
-import { totalSolicitud } from '../../domain/solicitudes';
 import { useDemo } from '../../store/demo';
 import { useUsuario } from '../../store/hooks';
-import { BadgeEstado } from '../../ui/BadgeEstado';
-import { Importe } from '../../ui/Importe';
+import { EstadoYPorte } from '../../ui/EstadoYPorte';
+import { ImporteSolicitud } from '../../ui/ImporteSolicitud';
 
 export function InicioCentral() {
   const usuario = useUsuario();
@@ -117,8 +116,8 @@ export function InicioCentral() {
                   <span className="min-w-0 flex-1 basis-40 truncate text-sm text-texto-suave">{gardenPorId(s.gardenId)?.nombre}</span>
                   <span className="cifras text-sm text-texto-suave">{formatFecha(s.creadaEl)}</span>
                   <span className="ml-auto flex items-center gap-3">
-                    <Importe cent={totalSolicitud(s)} className="text-sm font-semibold" />
-                    <BadgeEstado estado={s.estado} />
+                    <ImporteSolicitud solicitud={s} className="text-sm font-semibold" />
+                    <EstadoYPorte solicitud={s} />
                   </span>
                 </Link>
               </li>

@@ -4,12 +4,12 @@ import { Link, useNavigate } from 'react-router';
 import { destacados, recuentoPorProveedor, totalPublicados } from '../../domain/catalogo-vista';
 import { formatFecha, formatNumero } from '../../domain/fechas';
 import { solicitudesAbiertas, solicitudesDeGarden } from '../../domain/selectores';
-import { totalSolicitud } from '../../domain/solicitudes';
 import { useDemo } from '../../store/demo';
 import { useGarden, useProductos, useProveedores, useResumenCarrito, useUsuario } from '../../store/hooks';
-import { BadgeEstado } from '../../ui/BadgeEstado';
+import { EstadoYPorte } from '../../ui/EstadoYPorte';
 import { ImagenProducto } from '../../ui/ImagenProducto';
 import { Importe } from '../../ui/Importe';
+import { ImporteSolicitud } from '../../ui/ImporteSolicitud';
 import { Precio } from '../../ui/Precio';
 import { rutaProducto } from '../../ui/TarjetaProducto';
 import { clasesBoton } from '../../ui/Boton';
@@ -152,8 +152,8 @@ export function Inicio() {
                     <span className="cifras w-40 whitespace-nowrap font-semibold text-texto">{s.numero}</span>
                     <span className="cifras text-sm text-texto-suave">{formatFecha(s.creadaEl)}</span>
                     <span className="ml-auto flex items-center gap-3">
-                      <Importe cent={totalSolicitud(s)} className="text-sm font-semibold" />
-                      <BadgeEstado estado={s.estado} />
+                      <ImporteSolicitud solicitud={s} className="text-sm font-semibold" />
+                      <EstadoYPorte solicitud={s} />
                     </span>
                   </Link>
                 </li>

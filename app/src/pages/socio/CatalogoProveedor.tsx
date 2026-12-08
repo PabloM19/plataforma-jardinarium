@@ -1,4 +1,4 @@
-import { Check, LayoutGrid, Rows3, Search, ShoppingCart, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, Check, LayoutGrid, Rows3, Search, ShoppingCart, Sparkles, X } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { buscar } from '../../domain/busqueda';
@@ -58,7 +58,7 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
   const qDiferido = useDeferredValue(q);
 
   const { cantidades, fijar, olvidar, vaciar } = useCantidades();
-  const [mensaje, setMensaje] = useState<{ ok: string; avisos: string[] } | null>(null);
+  const [mensaje, setMensaje] = useState<{ ok: string; entro: boolean; avisos: string[] } | null>(null);
   const [mostrar, setMostrar] = useState({ clave: '', n: 0 });
 
   const cambiarParam = cambiarParams;
@@ -92,7 +92,11 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
       if (r.anadidos > 0) lineas += 1;
       if (r.aviso) avisos.push(`«${productos[id]?.nombre}»: ${r.aviso}`);
     }
-    setMensaje({ ok: lineas > 0 ? `${lineas} ${lineas === 1 ? 'línea añadida' : 'líneas añadidas'} al pedido` : 'No se ha añadido ninguna línea al pedido', avisos });
+    setMensaje({
+      ok: lineas > 0 ? `${lineas} ${lineas === 1 ? 'línea añadida' : 'líneas añadidas'} al pedido` : 'No se ha añadido ninguna línea al pedido',
+      entro: lineas > 0,
+      avisos,
+    });
     vaciar();
   };
 
@@ -206,8 +210,10 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
 
       {mensaje && (
         <div className="mb-4 space-y-2">
-          <Aviso tono="exito">
-            <span className="inline-flex items-center gap-2 font-semibold"><Check size={16} aria-hidden="true" /> {mensaje.ok}.</span>{' '}
+          <Aviso tono={mensaje.entro ? 'exito' : 'aviso'}>
+            <span className="inline-flex items-center gap-2 font-semibold" data-testid="mensaje-anadido">
+              {mensaje.entro ? <Check size={16} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />} {mensaje.ok}.
+            </span>{' '}
             <Link to="/socio/pedido" className="font-semibold underline">Ver el pedido</Link>
           </Aviso>
           {mensaje.avisos.map((a) => <Aviso key={a} tono="aviso">{a}</Aviso>)}

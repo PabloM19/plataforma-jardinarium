@@ -4,15 +4,15 @@ import { Link } from 'react-router';
 import { gardenPorId, gardens } from '../../data/escenario-demo';
 import { formatFecha } from '../../domain/fechas';
 import { recuentoPorEstado, solicitudesCentral } from '../../domain/selectores';
-import { lineasAjustadas, portesPendientesSolicitud, totalSolicitud } from '../../domain/solicitudes';
+import { lineasAjustadas } from '../../domain/solicitudes';
 import type { EstadoSolicitud } from '../../domain/tipos';
 import { useDemo } from '../../store/demo';
 import { useParamsUrl } from '../../ui/useParamsUrl';
 import { Badge } from '../../ui/Badge';
-import { BadgeEstado } from '../../ui/BadgeEstado';
+import { EstadoYPorte } from '../../ui/EstadoYPorte';
 import { Cabecera } from '../../ui/Cabecera';
 import { EstadoVacio } from '../../ui/EstadoVacio';
-import { Importe } from '../../ui/Importe';
+import { ImporteSolicitud } from '../../ui/ImporteSolicitud';
 
 type FiltroEstado = EstadoSolicitud | 'todas';
 const ESTADOS: { id: FiltroEstado; etiqueta: string }[] = [
@@ -120,11 +120,10 @@ export function SolicitudesCentral() {
                     <span className="mt-0.5 line-clamp-2 text-sm text-texto-suave md:mt-0">{s.bloques.map((b) => b.proveedorNombre).join(' · ')}</span>
                     <span className="cifras hidden text-right text-sm text-texto md:block">{lineas}</span>
                     <span className="mt-2 flex items-center justify-between gap-3 md:mt-0 md:block md:text-right">
-                      <Importe cent={totalSolicitud(s)} className="block text-base font-bold text-marca-oscuro" />
-                      {portesPendientesSolicitud(s) > 0 && <span className="block text-[11px] text-texto-suave">portes por confirmar</span>}
+                      <ImporteSolicitud solicitud={s} className="text-base font-bold text-marca-oscuro" />
                     </span>
                     <span className="mt-2 flex flex-wrap items-center gap-1.5 md:mt-0">
-                      <BadgeEstado estado={s.estado} />
+                      <EstadoYPorte solicitud={s} />
                       {ajustes > 0 && <Badge tono="aviso">Ajustada</Badge>}
                     </span>
                     <ChevronRight size={16} aria-hidden="true" className="hidden text-texto-suave group-hover:text-marca md:block" />
