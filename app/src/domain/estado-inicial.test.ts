@@ -123,4 +123,21 @@ describe('estado inicial y selectores', () => {
   it('pasoGuion parte con los 4 pasos pendientes', () => {
     expect(pasoGuion(estadoMinimo(), 'fansa-deroma').map((p) => p.hecho)).toEqual([false, false, false, false]);
   });
+  it('inicializa carritosActualizadosEl vacío y el seguimiento que fija el escenario', () => {
+    const e = estadoMinimo();
+    expect(e.carritosActualizadosEl).toEqual({});
+    expect(Object.keys(e.seguimientoPedidos).sort()).toEqual(['PED-2026-0001-1', 'PED-2026-0002-1', 'PED-2026-0002-2']);
+    // 0005 queda sin seguimiento: sus pedidos nacen «Enviado al proveedor».
+    expect(e.seguimientoPedidos['PED-2026-0005-1']).toBeUndefined();
+    for (const [numero, eventos] of Object.entries(e.seguimientoPedidos)) {
+      expect(numero).toMatch(/^PED-\d{4}-\d{4}-\d+$/);
+      expect(eventos.every((x) => x.tipo === 'estado' && x.estado)).toBe(true);
+    }
+  });
+  it('cada garden tiene al menos una dirección de envío y una sola es la predeterminada (ficticia, sin correos reales)', () => {
+    for (const g of gardens) {
+      expect(g.direcciones.length).toBeGreaterThan(0);
+      expect(g.direcciones.filter((d) => d.predeterminada)).toHaveLength(1);
+    }
+  });
 });

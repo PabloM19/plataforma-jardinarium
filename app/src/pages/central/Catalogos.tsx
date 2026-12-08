@@ -5,6 +5,7 @@ import { formatFecha, formatFechaHora, formatNumero } from '../../domain/fechas'
 import { etiquetaVersionCorta, recuentoPorProveedor, tarifaAntigua } from '../../domain/catalogo-vista';
 import { useDemo } from '../../store/demo';
 import { useProductos, useProveedores } from '../../store/hooks';
+import { textoFueraDeDemo } from '../../data/mapa-portal';
 import { Badge } from '../../ui/Badge';
 import { Cabecera } from '../../ui/Cabecera';
 import { clasesBoton } from '../../ui/Boton';
@@ -148,7 +149,7 @@ export function Catalogos() {
       )}
 
       <p className="text-sm text-texto-suave" data-testid="fuera-de-demo">
-        Fuera de esta demo: campañas, carritos guardados, pedidos de WooCommerce, usuarios y control de disponibles siguen en el portal actual.
+        {textoFueraDeDemo()}
       </p>
 
       <AvisoSimulado />

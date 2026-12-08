@@ -22,7 +22,9 @@ import {
 } from '../../domain/solicitudes';
 import type { EstadoSolicitud as Estado, LineaSolicitud } from '../../domain/tipos';
 import { useDemo } from '../../store/demo';
-import { useProductos } from '../../store/hooks';
+import { useProductos, useProveedores } from '../../store/hooks';
+import { pedidosDeSolicitud } from '../../domain/pedidos-proveedor';
+import { BadgeEstadoPedido } from '../../ui/BadgeEstadoPedido';
 import { AjusteLineaModal } from '../../ui/AjusteLineaModal';
 import { Aviso } from '../../ui/Aviso';
 import { Badge } from '../../ui/Badge';
@@ -72,6 +74,8 @@ export function DetalleSolicitudCentral() {
   const anadirNota = useDemo((s) => s.anadirNotaSolicitud);
   const confirmarPorte = useDemo((s) => s.confirmarPorteSolicitud);
   const productos = useProductos();
+  const proveedores = useProveedores();
+  const seguimientoPedidos = useDemo((x) => x.estado.seguimientoPedidos);
   const [ajustando, setAjustando] = useState<LineaSolicitud | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [tramitando, setTramitando] = useState(false);
@@ -100,6 +104,7 @@ export function DetalleSolicitudCentral() {
   const editable = s.estado === 'en_revision';
   const cierre = chapaCierreSolicitud(s);
   const indicePaso = PASOS.findIndex((p) => p.estado === s.estado);
+  const pedidos = pedidosDeSolicitud(s, seguimientoPedidos, proveedores);
 
   const avanzar = () => {
     if (!siguiente) return;
@@ -251,6 +256,21 @@ export function DetalleSolicitudCentral() {
               </ul>
             </BloqueProveedor>
           ))}
+          {pedidos.length > 0 && (
+            <section aria-label="Pedidos a proveedores" data-testid="pedidos-de-solicitud" className="rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
+              <h2 className="text-base text-marca-oscuro">Pedidos a proveedores</h2>
+              <p className="mt-0.5 text-sm text-texto-suave">Al tramitar, cada proveedor con mercancía recibe su pedido.</p>
+              <ul className="mt-3 divide-y divide-borde">
+                {pedidos.map((p) => (
+                  <li key={p.numero} data-testid="pedido-de-solicitud" className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
+                    <Link to={`/central/pedidos-proveedores/${encodeURIComponent(p.numero)}`} className="cifras font-semibold text-marca-oscuro hover:underline">{p.numero}</Link>
+                    <span className="min-w-0 flex-1 basis-40 truncate text-sm text-texto">{p.proveedorNombre}</span>
+                    <BadgeEstadoPedido estado={p.estado} />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-[calc(var(--alto-barra)+4.75rem)]">

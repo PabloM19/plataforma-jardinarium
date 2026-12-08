@@ -12,11 +12,12 @@ import type { SemillaPortal } from '../data/esquema-semilla';
 import { maxFormatos } from './cantidades';
 import { catalogosIniciales, construirBase } from './catalogo';
 import { aCentimos } from './dinero';
+import { cambiarEstadoPedido, numeroPedidoProveedor } from './pedidos-proveedor';
 import { ajustarLinea, anadirNota, cambiarEstado, confirmarPorte, enviarCarrito } from './solicitudes';
 import type { BaseCatalogo, EstadoDemo, LineaBorrador, LineaCarrito, Producto } from './tipos';
 
 /** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
-export const ESQUEMA_ESTADO = 5;
+export const ESQUEMA_ESTADO = 6;
 
 export function construirBaseDemo(semilla: SemillaPortal): BaseCatalogo {
   return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}`);
@@ -36,6 +37,8 @@ export function estadoVacio(esquema = ESQUEMA_ESTADO, modo: EstadoDemo['modo'] =
     solicitudes: [],
     contadorSolicitudes: 0,
     lotes: [],
+    seguimientoPedidos: {},
+    carritosActualizadosEl: {},
   };
 }
 
@@ -102,6 +105,10 @@ export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['mod
     }
     if (t.estadoFinal === 'tramitada') s = cambiarEstado(s, 'tramitada', t.tramitadaEl ?? t.revisionEl ?? t.creadaEl, por);
     estado = { ...enviado.estado, solicitudes: [...enviado.estado.solicitudes.slice(0, -1), s] };
+    // Seguimiento de los pedidos a proveedor de la solicitud (pasa por las mismas reglas que en la app).
+    for (const seg of t.seguimientoPedidos ?? []) {
+      estado = cambiarEstadoPedido(estado, base.proveedores, numeroPedidoProveedor(s, seg.proveedorId), seg.estado, seg.el, por);
+    }
   }
   return estado;
 }

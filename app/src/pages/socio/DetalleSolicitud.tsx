@@ -17,7 +17,8 @@ import {
   totalLineaSolicitud,
 } from '../../domain/solicitudes';
 import { useDemo } from '../../store/demo';
-import { useGarden } from '../../store/hooks';
+import { useGarden, useProveedores } from '../../store/hooks';
+import { etiquetaEstadoPedido, pedidosDeSolicitud } from '../../domain/pedidos-proveedor';
 import { etiquetaTotal, frasesPortePendiente, textoPortesPendientes } from '../../domain/carrito';
 import { EstadoYPorte } from '../../ui/EstadoYPorte';
 import { BloqueProveedor } from '../../ui/BloqueProveedor';
@@ -35,6 +36,8 @@ export function DetalleSolicitud() {
   const garden = useGarden();
   const solicitudes = useDemo((s) => s.estado.solicitudes);
   const repetir = useDemo((s) => s.repetirPedido);
+  const seguimientoPedidos = useDemo((s) => s.estado.seguimientoPedidos);
+  const proveedores = useProveedores();
   const navigate = useNavigate();
   const tituloAcuse = useRef<HTMLHeadingElement>(null);
   const hayAcuse = params.get('acuse') === '1';
@@ -63,6 +66,8 @@ export function DetalleSolicitud() {
   const lineas = s.bloques.reduce((a, b) => a + b.lineas.length, 0);
   const ajustes = lineasAjustadas(s);
   const notaCentral = ultimaNota(s);
+  // Solo los pedidos de esta solicitud, que ya es del garden (el selector de arriba filtra por garden).
+  const pedidos = pedidosDeSolicitud(s, seguimientoPedidos, proveedores);
   const repetirPedido = () => {
     const r = repetir(s.id);
     navigate('/socio/pedido', { state: { repetido: { numero: s.numero, avisos: r.avisos } } });
@@ -99,7 +104,9 @@ export function DetalleSolicitud() {
               </div>
             </section>
           )}
-          {s.bloques.map((b) => (
+          {s.bloques.map((b) => {
+            const pedido = pedidos.find((x) => x.proveedorId === b.proveedorId);
+            return (
             <BloqueProveedor
               key={b.proveedorId}
               proveedorId={b.proveedorId}
@@ -107,6 +114,7 @@ export function DetalleSolicitud() {
               detalle={
                 <>
                   {b.lineas.length} {b.lineas.length === 1 ? 'línea' : 'líneas'} · tarifa v{b.lineas[0]?.versionTarifa ?? 1} · precios congelados
+                  {pedido && <span data-testid="pedido-proveedor-bloque"> · Pedido {pedido.numero} · {etiquetaEstadoPedido(pedido.estado)}</span>}
                 </>
               }
               subtotal={subtotalBloque(b)}
@@ -140,7 +148,8 @@ export function DetalleSolicitud() {
                 ))}
               </ul>
             </BloqueProveedor>
-          ))}
+            );
+          })}
         </div>
 
         <aside className="space-y-4 lg:sticky lg:top-[calc(var(--alto-barra)+4.75rem)]">

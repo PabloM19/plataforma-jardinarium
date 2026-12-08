@@ -1,9 +1,12 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { AccionDemo } from './AccionDemo';
 import { Aviso } from './Aviso';
 import { Badge } from './Badge';
 import { Boton } from './Boton';
 import { EstadoVacio } from './EstadoVacio';
 import { Tabla } from './Tabla';
+import { NotaDemo } from './NotaDemo';
 import { Tarjeta } from './Tarjeta';
 
 describe('componentes ui base', () => {
@@ -110,5 +113,19 @@ describe('AjusteLineaModal: ajustar a 0 pide confirmación', () => {
     expect(screen.getByTestId('confirmar-cero')).toBeInTheDocument();
     if (otraServida) expect(screen.queryByTestId('confirmar-sin-mercancia')).toBeNull();
     else expect(screen.getByTestId('confirmar-sin-mercancia')).toHaveTextContent(`${b.proveedorNombre} se queda sin mercancía servida: su porte y su pedido mínimo dejan de contar.`);
+  });
+});
+
+describe('AccionDemo y NotaDemo', () => {
+  it('AccionDemo explica al pulsarla qué haría en la implantación y no hace nada más', async () => {
+    render(<AccionDemo implantacion="Descargaría el listado en CSV.">Exportar CSV</AccionDemo>);
+    const aviso = screen.getByTestId('accion-demo-aviso');
+    expect(aviso).toBeEmptyDOMElement();
+    await userEvent.click(screen.getByRole('button', { name: 'Exportar CSV' }));
+    expect(aviso).toHaveTextContent('En la demo no se ejecuta. Descargaría el listado en CSV.');
+  });
+  it('NotaDemo es una nota con su texto', () => {
+    render(<NotaDemo>Dato de demo.</NotaDemo>);
+    expect(screen.getByRole('note')).toHaveTextContent('Dato de demo.');
   });
 });
