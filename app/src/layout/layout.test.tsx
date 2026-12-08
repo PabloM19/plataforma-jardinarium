@@ -7,7 +7,7 @@ import { rutas } from '../router';
 import { useDemo } from '../store/demo';
 import { useInterfaz } from '../store/interfaz';
 import { GuardaRol } from './GuardaRol';
-import { GRUPOS_MENU_CENTRAL } from './menu-central';
+import { SECCIONES_MENU_CENTRAL, seccionConPestanas, seccionDeRuta } from './menu-central';
 import { PantallaCarga } from './Preparacion';
 
 function montar(ruta: string) {
@@ -62,36 +62,68 @@ describe('shell y router con sesión real', () => {
     expect(screen.getByTestId('sidebar')).toHaveAttribute('data-rol', 'central');
   });
 
-  it('el menú de Central agrupa Pedidos, Catálogos y disponibles, Actividad y Administración, solo enlaza a rutas que existen y un único enlace dice «Catálogos»', async () => {
+  it('el menú de Central tiene cinco entradas sin grupos, solo enlaza a rutas que existen y un único enlace dice «Catálogos»', async () => {
     sesion('usr-central');
     montar('/central');
     const menu = await screen.findByRole('navigation', { name: 'Menú de Central' });
-    expect(within(menu).getByRole('group', { name: 'Pedidos' })).toBeInTheDocument();
-    expect(within(menu).getByRole('group', { name: 'Catálogos y disponibles' })).toBeInTheDocument();
-    expect(within(menu).getByRole('group', { name: 'Actividad' })).toBeInTheDocument();
-    expect(within(menu).getByRole('group', { name: 'Administración' })).toBeInTheDocument();
+    expect(within(menu).queryAllByRole('group')).toHaveLength(0);
     expect(menu).not.toHaveTextContent('Pronto');
     expect(within(menu).getAllByRole('link', { name: /Catálogos/ })).toHaveLength(1);
-    const enlaces = within(menu).getAllByRole('link').map((a) => a.getAttribute('href')!);
-    expect(enlaces).toEqual(['/central', '/central/solicitudes', '/central/carritos', '/central/pedidos-proveedores', '/central/pedidos-campana', '/central/catalogos', '/central/disponibles', '/central/vigencia', '/central/fotografias', '/central/cuadro-mando', '/central/usuarios', '/central/configuracion', '/central/rendimiento', '/central/cuenta']);
-    for (const href of enlaces) {
+    const enlaces = within(menu).getAllByRole('link');
+    expect(enlaces.map((a) => a.textContent?.replace(/\d+$/, ''))).toEqual(['Inicio', 'Pedidos', 'Catálogos', 'Cuadro de mando', 'Administración']);
+    const hrefs = enlaces.map((a) => a.getAttribute('href')!);
+    expect(hrefs).toEqual(['/central', '/central/solicitudes', '/central/catalogos', '/central/cuadro-mando', '/central/usuarios']);
+    for (const href of hrefs) {
       const ultima = matchRoutes(rutas, href)?.at(-1);
       expect(ultima?.route.path, href).not.toBe('*');
       expect(ultima, href).toBeDefined();
     }
   });
-  it('un grupo sin entradas no se pinta', () => {
-    const vacios = GRUPOS_MENU_CENTRAL.filter((g) => g.entradas.length === 0);
-    expect(vacios).toEqual([]);
-    for (const g of GRUPOS_MENU_CENTRAL) expect(new Set(g.entradas.map((e) => e.to)).size).toBe(g.entradas.length);
+  it('cada pestaña de sección existe como ruta y la tabla no repite rutas', () => {
+    const todas = SECCIONES_MENU_CENTRAL.flatMap((s) => s.pestanas.map((p) => p.to));
+    expect(new Set(todas).size).toBe(todas.length);
+    for (const href of todas) expect(matchRoutes(rutas, href)?.at(-1)?.route.path, href).not.toBe('*');
+    for (const s of SECCIONES_MENU_CENTRAL) for (const p of s.pestanas) expect(seccionDeRuta(p.to)?.id, p.to).toBe(s.id);
   });
-  it('con el menú plegado, el rótulo del grupo es un separador con title', async () => {
+  it.each([
+    ['/central', 'inicio'],
+    ['/central/solicitudes/sol-1', 'pedidos'],
+    ['/central/pedidos-proveedores/PED-1', 'pedidos'],
+    ['/central/catalogos/nueva-carga', 'catalogos'],
+    ['/central/lotes/lote-1', 'catalogos'],
+    ['/central/fotografias', 'catalogos'],
+    ['/central/rendimiento', 'administracion'],
+    ['/central/cuadro-mando', 'cuadro-mando'],
+    ['/central/cuenta', undefined],
+  ])('la ruta %s pertenece a la sección %s', (ruta, id) => {
+    expect(seccionDeRuta(ruta)?.id).toBe(id);
+  });
+  it('las pestañas se ocultan en la revisión de tarifas y donde la sección no las tiene', () => {
+    expect(seccionConPestanas('/central/catalogos')?.id).toBe('catalogos');
+    expect(seccionConPestanas('/central/catalogos/coplant')?.id).toBe('catalogos');
+    expect(seccionConPestanas('/central/catalogos/nueva-carga')).toBeNull();
+    expect(seccionConPestanas('/central/lotes/lote-1')).toBeNull();
+    expect(seccionConPestanas('/central')).toBeNull();
+    expect(seccionConPestanas('/central/cuadro-mando')).toBeNull();
+    expect(seccionConPestanas('/central/cuenta')).toBeNull();
+  });
+  it('en una pantalla de la sección el menú marca la entrada y la pestaña activa, y Mi cuenta sale del bloque del usuario', async () => {
+    sesion('usr-central');
+    montar('/central/carritos');
+    const menu = await screen.findByRole('navigation', { name: 'Menú de Central' });
+    expect(within(menu).getByRole('link', { name: /Pedidos/ })).toHaveAttribute('aria-current', 'page');
+    expect(within(menu).getByRole('link', { name: 'Inicio' })).not.toHaveAttribute('aria-current');
+    const pestanas = screen.getByRole('navigation', { name: 'Pestañas de Pedidos' });
+    expect(within(pestanas).getAllByRole('link').map((a) => a.textContent?.replace(/\d+$/, ''))).toEqual(['Solicitudes', 'Carritos guardados', 'A proveedores', 'De campaña']);
+    expect(within(pestanas).getByRole('link', { name: 'Carritos guardados' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: /Mi cuenta/ })).toHaveAttribute('href', '/central/cuenta');
+  });
+  it('con el menú plegado no hay separadores de grupo', async () => {
     sesion('usr-central');
     const u = userEvent.setup();
     montar('/central');
     await u.click(await screen.findByRole('button', { name: 'Plegar menú lateral' }));
-    const separadores = within(screen.getByRole('navigation', { name: 'Menú de Central' })).getAllByRole('separator');
-    expect(separadores.map((x) => x.getAttribute('title'))).toEqual(['Pedidos', 'Catálogos y disponibles', 'Actividad', 'Administración']);
+    expect(within(screen.getByRole('navigation', { name: 'Menú de Central' })).queryAllByRole('separator')).toHaveLength(0);
   });
   it('en modo guiado el inicio de Central trae «Dónde está cada pantalla del portal actual» y en libre no', async () => {
     sesion('usr-central', 'guiado');

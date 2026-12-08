@@ -20,9 +20,18 @@ test('las cinco pantallas de administración y fotografías cargan con su títul
     await page.goto(ruta);
     await expect(page.getByRole('heading', { level: 1, name: titulo })).toBeVisible();
   }
-  // El menú lleva el grupo y las entradas.
-  const menu = page.getByRole('navigation', { name: 'Menú de Central' });
-  await expect(menu.getByRole('group', { name: 'Administración' })).toBeVisible();
+  // Administración es una entrada del menú y sus tres pantallas, pestañas; Mi cuenta se abre desde el usuario.
+  await page.goto('/central');
+  await page.getByRole('navigation', { name: 'Menú de Central' }).getByRole('link', { name: 'Administración' }).click();
+  const pestanas = page.getByRole('navigation', { name: 'Pestañas de Administración' });
+  await expect(pestanas.getByRole('link', { name: 'Usuarios' })).toHaveAttribute('aria-current', 'page');
+  await pestanas.getByRole('link', { name: 'Correo' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Configuración' })).toBeVisible();
+  await pestanas.getByRole('link', { name: 'Rendimiento' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Rendimiento' })).toBeVisible();
+  await page.getByRole('link', { name: /^Mi cuenta/ }).click();
+  await expect(page).toHaveURL(/\/central\/cuenta$/);
+  await expect(page.getByRole('navigation', { name: /^Pestañas de/ })).toHaveCount(0);
 
   // Fotografías: el recuento sale del catálogo y el proveedor elegido cambia la rejilla.
   await page.goto('/central/fotografias');

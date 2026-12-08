@@ -1,6 +1,6 @@
 import { LogOut, Menu, PanelLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, matchPath, useLocation, useNavigate } from 'react-router';
+import { NavLink, Outlet, matchPath, useLocation, useNavigate } from 'react-router';
 import type { Rol } from '../domain/tipos';
 import { useDemo } from '../store/demo';
 import { useGarden, useUsuario } from '../store/hooks';
@@ -10,6 +10,7 @@ import { IndicadorPedido } from './IndicadorPedido';
 import { MenuCentral } from './MenuCentral';
 import { MenuSocio } from './MenuSocio';
 import { PanelGuion } from './PanelGuion';
+import { PestanasSeccion } from './PestanasSeccion';
 
 /**
  * Por debajo de `md` el sidebar es un cajón superpuesto (se abre con el botón de la barra superior).
@@ -117,6 +118,7 @@ export function Shell({ rol }: { rol: Rol }) {
             </div>
           )}
         </header>
+        {central && <PestanasSeccion />}
         {modo === 'guiado' && <PanelGuion />}
         <main className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 p-4 md:p-8">
           <Outlet />
@@ -139,13 +141,32 @@ function UsuarioSesion({ plegado, central }: { plegado: boolean; central: boolea
   };
   return (
     <div className={`mx-3 mb-2 flex items-center gap-3 rounded-xl bg-white/6 p-2.5 ${plegado ? 'flex-col' : ''}`}>
-      <Avatar nombre={usuario.nombre} tono={central ? 'oro' : 'lima'} className="h-9 w-9 text-sm" />
-      {!plegado && (
-        <div data-testid="usuario-sesion" className="min-w-0 flex-1 leading-tight">
-          <div className="truncate text-sm font-semibold text-white">{usuario.nombre}</div>
-          <div className="truncate text-xs text-white/60">{garden?.nombre ?? 'Jardinarium · Central'}</div>
-        </div>
-      )}
+      {(() => {
+        const ficha = (
+          <>
+            <Avatar nombre={usuario.nombre} tono={central ? 'oro' : 'lima'} className="h-9 w-9 shrink-0 text-sm" />
+            {!plegado && (
+              <div data-testid="usuario-sesion" className="min-w-0 flex-1 leading-tight">
+                <div className="truncate text-sm font-semibold text-white">{usuario.nombre}</div>
+                <div className="truncate text-xs text-white/60">{garden?.nombre ?? 'Jardinarium · Central'}</div>
+              </div>
+            )}
+          </>
+        );
+        // En Central el bloque del usuario abre «Mi cuenta» (no es una entrada del menú).
+        return central ? (
+          <NavLink
+            to="/central/cuenta"
+            aria-label={`Mi cuenta: ${usuario.nombre}`}
+            title="Mi cuenta"
+            className={`flex min-w-0 flex-1 items-center gap-3 rounded-lg ${plegado ? 'flex-col' : ''} hover:bg-white/10`}
+          >
+            {ficha}
+          </NavLink>
+        ) : (
+          <div className={`flex min-w-0 flex-1 items-center gap-3 ${plegado ? 'flex-col' : ''}`}>{ficha}</div>
+        );
+      })()}
       <button
         type="button"
         onClick={cerrar}

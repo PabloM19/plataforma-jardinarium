@@ -37,7 +37,7 @@ export const MAPA_PORTAL: readonly PantallaPortal[] = [
   p('catalogos-brico', 'Catálogos Brico (importador)', 'central', '/central/catalogos?area=brico'),
   p('catalogos-deco', 'Catálogos Deco (importador)', 'central', '/central/catalogos?area=deco'),
   p('disponibles', 'Disponibles de vivero', 'central', '/central/disponibles'),
-  p('control-vigencia', 'Control de disponibles', 'central', '/central/vigencia'),
+  p('control-vigencia', 'Control de disponibles', 'central', '/central/disponibles'),
   p('fotografias', 'Fotografías de vivero', 'central', '/central/fotografias'),
   p('cuadro-mando', 'Cuadro de mando', 'central', '/central/cuadro-mando'),
   p('usuarios', 'Usuarios', 'central', '/central/usuarios'),

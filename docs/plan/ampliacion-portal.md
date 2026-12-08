@@ -304,6 +304,26 @@ al actualizar, doble envío de un pedido de campaña, ids del cajetín del modal
 Queda anotado, sin corregir: COPLANT muestra 156 fotos pendientes en «Disponibles» (dato del portal del 08/12) y
 224 en «Fotografías» (catálogo de la demo, extracción del 04/12); la pantalla lo explica en una nota.
 
+### Bloque D — Central más limpia: menú de 5 entradas e inicio de un vistazo  [x]
+Pablo, 08/12 por la noche: «el menú lateral es enorme… el dashboard no lo veo claro… el administrador tiene que
+entrar y ver de un vistazo». Decidido con él (cuatro preguntas, todas la opción recomendada):
+- **Menú de 5 entradas:** Inicio, Pedidos, Catálogos, Cuadro de mando y Administración. Las pantallas siguen
+  existiendo en sus rutas; pasan a ser pestañas dentro de su sección (Pedidos: Solicitudes · Carritos guardados ·
+  A proveedores · De campaña; Catálogos: Tarifas · Disponibles · Fotografías; Administración: Usuarios · Correo ·
+  Rendimiento). «Mi cuenta» se abre desde el avatar del menú.
+- **Inicio de un vistazo:** cuatro cifras clave del cuadro de mando, «Por hacer hoy» (solicitudes por tramitar,
+  tarifas por revisar, disponibles que vencen), áreas (Brico, Deco, Planta Viva, Campañas) con su estado, y la
+  última actividad. El cuadro de mando completo no cambia.
+- **Áreas que llevan a la gestión:** cada tarjeta de área abre la pantalla de Central de esa área. Sin «ver como
+  socio».
+- **Secundarias integradas:** el control de vigencia pasa a ser el resumen y el estado de «Disponibles»
+  (`/central/vigencia` redirige allí).
+- Desviaciones (implementación): las pestañas de sección se pintan en el shell de Central (también en los detalles, con la pestaña madre activa) y se ocultan solo en `/central/lotes/*` y `/central/catalogos/nueva-carga`; Usuarios conserva sus pestañas de perfil (píldoras) y la de sección es un subrayado, así que no se parecen; el inicio cita las 2 solicitudes y las 2 tarifas más antiguas/recientes en una línea (la lista de «Solicitudes por tramitar» pasa de 5 a 2 filas, con e2e actualizado); `Indicador` y la lista de actividad se extraen a `ui/` y se comparten con el cuadro de mando; nueva `domain/areas-central.ts` con su test.
+
+Cierre del Bloque D (08/12): puerta completa en verde y `revisor` sin bloqueantes. Cambio no previsto: la
+actividad reciente (inicio y pestaña «Actividad» del cuadro de mando) ya no lista las fechas de partida de los
+disponibles, solo los que se actualizan durante la demo.
+
 ## Fases
 
 ### Fase 1 — Central por grupos, carritos guardados y pedidos a proveedores  [x]

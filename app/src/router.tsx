@@ -1,4 +1,4 @@
-import { createBrowserRouter, type RouteObject } from 'react-router';
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { GuardaRol } from './layout/GuardaRol';
 import { Preparacion } from './layout/Preparacion';
 import { Raiz, RedirigirInicio } from './layout/Raiz';
@@ -23,7 +23,6 @@ import { PedidosProveedores } from './pages/central/PedidosProveedores';
 import { Rendimiento } from './pages/central/Rendimiento';
 import { SolicitudesCentral } from './pages/central/Solicitudes';
 import { Usuarios } from './pages/central/Usuarios';
-import { Vigencia } from './pages/central/Vigencia';
 import { Busqueda } from './pages/socio/Busqueda';
 import { Campana } from './pages/socio/Campana';
 import { Campanas } from './pages/socio/Campanas';
@@ -94,7 +93,7 @@ export const rutas: RouteObject[] = [
               { path: 'pedidos-proveedores', element: <PedidosProveedores /> },
               { path: 'pedidos-proveedores/:numero', element: <DetallePedidoProveedor /> },
               { path: 'disponibles', element: <Disponibles /> },
-              { path: 'vigencia', element: <Vigencia /> },
+              { path: 'vigencia', element: <Navigate to="/central/disponibles" replace /> },
               { path: 'cuadro-mando', element: <CuadroMando /> },
               { path: 'fotografias', element: <Fotografias /> },
               { path: 'usuarios', element: <Usuarios /> },

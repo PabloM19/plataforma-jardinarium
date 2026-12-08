@@ -1,4 +1,4 @@
-import { ArrowRight, Download, FileText, Inbox, Layers, Megaphone, PackageCheck, Sprout, Truck, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Download, Layers, Megaphone, Truck, Users, Wallet } from 'lucide-react';
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import {
@@ -11,9 +11,8 @@ import {
   indicadores,
   pedidosDelCuadro,
   resumenPorCampana,
-  type TipoActividad,
 } from '../../domain/cuadro-mando';
-import { formatFechaHora, formatNumero } from '../../domain/fechas';
+import { formatNumero } from '../../domain/fechas';
 import { useDemo } from '../../store/demo';
 import { useProveedores } from '../../store/hooks';
 import { AccionDemo } from '../../ui/AccionDemo';
@@ -21,6 +20,8 @@ import { Cabecera } from '../../ui/Cabecera';
 import { EstadoVacio } from '../../ui/EstadoVacio';
 import { Importe } from '../../ui/Importe';
 import { Anillo, BarrasApiladas, BarrasHorizontales, Leyenda, type Porcion, type Serie } from '../../ui/graficos';
+import { Indicador } from '../../ui/Indicador';
+import { ListaActividad } from '../../ui/ListaActividad';
 import { Tabla } from '../../ui/Tabla';
 import { useParamsUrl } from '../../ui/useParamsUrl';
 
@@ -40,13 +41,6 @@ const SERIES: Serie[] = [
   { id: 'planta', nombre: 'Planta viva', color: 'var(--color-marca)' },
 ];
 
-const ICONO_ACTIVIDAD: Record<TipoActividad, LucideIcon> = {
-  solicitud: Inbox,
-  tramitada: PackageCheck,
-  'pedido-proveedor': Truck,
-  'pedido-campana': Megaphone,
-  disponible: Sprout,
-};
 
 function Panel({ titulo, nota, children, testid }: { titulo: string; nota?: ReactNode; children: ReactNode; testid?: string }) {
   return (
@@ -55,19 +49,6 @@ function Panel({ titulo, nota, children, testid }: { titulo: string; nota?: Reac
       {nota && <div className="mt-0.5 text-sm text-texto-suave">{nota}</div>}
       <div className="mt-5">{children}</div>
     </section>
-  );
-}
-
-function Indicador({ icono: Icono, titulo, children, pie, oscuro = false, testid }: { icono: LucideIcon; titulo: string; children: ReactNode; pie?: ReactNode; oscuro?: boolean; testid: string }) {
-  return (
-    <div className={`relative overflow-hidden rounded-2xl border p-5 shadow-ambiental ${oscuro ? 'border-transparent bg-gradient-to-br from-marca-oscuro to-marca text-white' : 'border-borde bg-superficie'}`}>
-      <span aria-hidden="true" className={`absolute -right-5 -top-5 h-24 w-24 rounded-full ${oscuro ? 'bg-lima/20' : 'bg-planta-soft'}`} />
-      <div className={`relative flex items-center gap-2 text-sm font-medium ${oscuro ? 'text-white/80' : 'text-texto-suave'}`}>
-        <Icono size={16} aria-hidden="true" /> {titulo}
-      </div>
-      <div data-testid={testid} className={`cifras relative mt-2 whitespace-nowrap text-3xl font-bold leading-none md:text-4xl ${oscuro ? 'text-white' : 'text-marca-oscuro'}`}>{children}</div>
-      {pie && <div className={`relative mt-2 text-xs ${oscuro ? 'text-white/75' : 'text-texto-suave'}`}>{pie}</div>}
-    </div>
   );
 }
 
@@ -240,25 +221,7 @@ export function CuadroMando() {
             {actividad.length === 0 ? (
               <SinDatos texto="Aquí verás solicitudes, pedidos y actualizaciones según ocurran." />
             ) : (
-              <ol aria-label="Actividad reciente" className="relative space-y-4 before:absolute before:bottom-2 before:left-[15px] before:top-2 before:w-px before:bg-borde">
-                {actividad.map((e) => {
-                  const Icono = ICONO_ACTIVIDAD[e.tipo] ?? FileText;
-                  return (
-                    <li key={e.clave} data-testid="evento-actividad" data-tipo={e.tipo} className="relative flex gap-3">
-                      <span className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-full bg-planta-soft text-planta ring-4 ring-superficie">
-                        <Icono size={15} aria-hidden="true" />
-                      </span>
-                      <div className="min-w-0 flex-1 pt-0.5">
-                        <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-                          <span className="text-sm font-semibold text-texto">{e.titulo}</span>
-                          {e.importe !== undefined && <Importe cent={e.importe} className="text-sm font-semibold text-marca-oscuro" />}
-                        </div>
-                        <div className="cifras text-xs text-texto-suave">{formatFechaHora(e.el)} · {e.detalle}</div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
+              <ListaActividad eventos={actividad} />
             )}
           </Panel>
         )}

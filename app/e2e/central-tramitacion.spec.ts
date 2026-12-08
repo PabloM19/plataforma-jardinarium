@@ -169,7 +169,7 @@ test('Central: sin campos deshabilitados; el conteo de «Solicitudes por tramita
   await expect(page.locator('input:disabled')).toHaveCount(0);
   await expect(page.getByRole('search')).toHaveCount(0);
   const n = Number(await page.getByTestId('contador-solicitudes').textContent());
-  await expect(page.getByRole('list', { name: 'Solicitudes por tramitar' }).getByRole('link')).toHaveCount(Math.min(n, 5));
+  await expect(page.getByRole('list', { name: 'Solicitudes por tramitar' }).getByRole('link')).toHaveCount(Math.min(n, 2));
   await page.getByTestId('contador-solicitudes').click();
   await expect(page).toHaveURL(/\/central\/solicitudes\?estado=pendientes$/);
   await expect(page.getByTestId('solicitud-central')).toHaveCount(n);

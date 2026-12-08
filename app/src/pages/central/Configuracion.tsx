@@ -89,7 +89,7 @@ export function Configuracion() {
             <strong data-testid="recordatorio-destinatarios" className="cifras text-texto">{formatNumero(atrasados)}</strong> {atrasados === 1 ? 'vivero' : 'viveros'}.
           </p>
         </div>
-        <Link to="/central/vigencia" className="text-sm font-semibold text-marca hover:underline">Ver el control de vigencia</Link>
+        <Link to="/central/disponibles" className="text-sm font-semibold text-marca hover:underline">Ver disponibles</Link>
       </Tarjeta>
 
       <section aria-labelledby="t-envios" className="space-y-3">
