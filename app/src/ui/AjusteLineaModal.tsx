@@ -1,4 +1,5 @@
-import { useId, useState } from 'react';
+import { Minus, Plus } from 'lucide-react';
+import { useId, useState, type FormEvent } from 'react';
 import { formatEuros, totalLinea } from '../domain/dinero';
 import { formatNumero } from '../domain/fechas';
 import { nombreFormatoTipo, textoDisponible } from '../domain/cantidades';
@@ -41,9 +42,18 @@ export function AjusteLineaModal({ linea, solicitud, producto, onGuardar, onCerr
   const bloque = solicitud.bloques.find((b) => b.lineas.some((l) => l.productoId === linea.productoId));
   const sinMercancia = formatos === 0 && dejariaBloqueSinMercancia(solicitud, linea.productoId);
 
+  // Los botones parten de la cantidad actual si lo tecleado no es válido.
+  const base = formatos ?? linea.formatosActuales;
+  const mover = (delta: number) => {
+    setTexto(String(base + delta));
+    setTocado(true);
+    setConfirmaCero(false);
+    setError(null);
+  };
   const guardar = () => {
     setTocado(true);
-    if (formatos === null) return setError(errorCantidad);
+    // La cantidad no válida ya se explica junto al campo: no se repite el mensaje abajo.
+    if (formatos === null) return;
     if (sinCambio) return setError('Cambia la cantidad para poder guardar el ajuste.');
     if (!motivo.trim()) return setError('Escribe el motivo del ajuste: el socio lo verá en su solicitud.');
     // Dejar la línea en 0 equivale a no servirla: se pide una segunda confirmación (solo si se ha tecleado un 0).
@@ -55,6 +65,11 @@ export function AjusteLineaModal({ linea, solicitud, producto, onGuardar, onCerr
     }
   };
 
+  const enviar = (e: FormEvent) => {
+    e.preventDefault();
+    guardar();
+  };
+
   return (
     <Modal
       titulo="Ajustar línea"
@@ -62,10 +77,10 @@ export function AjusteLineaModal({ linea, solicitud, producto, onGuardar, onCerr
       onCerrar={onCerrar}
       pie={
         <>
-          <Boton variante="secundario" onClick={onCerrar}>
+          <Boton variante="secundario" className="min-h-11" onClick={onCerrar}>
             Cancelar
           </Boton>
-          <Boton onClick={guardar}>{confirmaCero && formatos === 0 ? 'Sí, dejar en 0' : 'Guardar ajuste'}</Boton>
+          <Boton className="min-h-11" onClick={guardar}>{confirmaCero && formatos === 0 ? 'Sí, dejar en 0' : 'Guardar ajuste'}</Boton>
         </>
       }
     >
@@ -83,29 +98,49 @@ export function AjusteLineaModal({ linea, solicitud, producto, onGuardar, onCerr
 
         <div>
           <div className="mb-1.5 text-sm font-semibold text-texto">Nueva cantidad</div>
-          <div className="flex items-center gap-2">
-            <input
-              data-autofoco
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              maxLength={12}
-              disabled={!producto}
-              aria-label={`Cantidad de ${linea.nombre} (${nombreDe(2)})`}
-              aria-invalid={tocado && errorCantidad ? true : undefined}
-              aria-describedby={tocado && errorCantidad ? idErrorCantidad : undefined}
-              value={texto}
-              onFocus={(e) => e.currentTarget.select()}
-              onChange={(e) => {
-                setTexto(e.target.value);
-                setTocado(true);
-                setConfirmaCero(false);
-                setError(null);
-              }}
-              className="cifras h-9 w-24 rounded-lg border border-borde-fuerte bg-white px-2 text-center text-sm font-semibold text-texto outline-none focus:border-marca focus:ring-4 focus:ring-marca/10 disabled:opacity-50"
-            />
+          <form onSubmit={enviar} className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex items-center rounded-lg border border-borde-fuerte bg-white">
+              <button
+                type="button"
+                aria-label="Quitar uno"
+                disabled={!producto || base <= 0}
+                onClick={() => mover(-1)}
+                className="grid h-11 w-11 place-items-center rounded-l-lg text-texto hover:bg-fondo disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Minus size={16} aria-hidden="true" />
+              </button>
+              <input
+                data-autofoco={producto ? true : undefined}
+                type="text"
+                inputMode="numeric"
+                autoComplete="off"
+                maxLength={12}
+                disabled={!producto}
+                aria-label={`Cantidad de ${linea.nombre} (${nombreDe(2)})`}
+                aria-invalid={tocado && errorCantidad ? true : undefined}
+                aria-describedby={tocado && errorCantidad ? idErrorCantidad : undefined}
+                value={texto}
+                onFocus={(e) => e.currentTarget.select()}
+                onChange={(e) => {
+                  setTexto(e.target.value);
+                  setTocado(true);
+                  setConfirmaCero(false);
+                  setError(null);
+                }}
+                className="cifras h-11 w-20 border-x border-borde bg-transparent px-2 text-center text-sm font-semibold text-texto outline-none focus:bg-planta-soft disabled:opacity-50"
+              />
+              <button
+                type="button"
+                aria-label="Añadir uno"
+                disabled={!producto || base >= linea.formatosSolicitados}
+                onClick={() => mover(1)}
+                className="grid h-11 w-11 place-items-center rounded-r-lg text-texto hover:bg-fondo disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Plus size={16} aria-hidden="true" />
+              </button>
+            </div>
             <span className="text-xs text-texto-suave">{nombreDe(2)} · máximo {formatNumero(linea.formatosSolicitados)} (lo solicitado)</span>
-          </div>
+          </form>
           {tocado && errorCantidad && (
             <div id={idErrorCantidad} role="alert" data-testid="error-cantidad" className="mt-1.5 rounded-md bg-error-soft px-2 py-1 text-xs text-error-texto">
               {errorCantidad}

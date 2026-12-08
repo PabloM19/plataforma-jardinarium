@@ -493,3 +493,44 @@ test('ajuste de Central: foco en el campo, cantidad estricta (entero, de 0 a lo 
   await dialogo.getByRole('button', { name: 'Guardar ajuste' }).click();
   await expect(dialogo.getByTestId('confirmar-cero')).toBeVisible();
 });
+
+test('ajuste de Central: botones − y +, Intro guarda y restaurar a lo solicitado deja de contar como ajustada', async ({ page }) => {
+  await entrarComo(page, 'central');
+  await page.goto('/central/solicitudes/sol-3'); // en revisión
+  const lista = page.getByTestId('linea-solicitud').first();
+  await page.getByRole('button', { name: /^Ajustar/ }).first().click();
+  const dialogo = page.getByRole('dialog', { name: 'Ajustar línea' });
+  const campo = dialogo.getByRole('textbox', { name: /Cantidad de/ });
+  const solicitado = Number(await campo.inputValue());
+  const menos = dialogo.getByRole('button', { name: 'Quitar uno' });
+  const mas = dialogo.getByRole('button', { name: 'Añadir uno' });
+  await expect(mas).toBeDisabled();
+  for (const el of [menos, mas, campo, dialogo.getByRole('button', { name: 'Guardar ajuste' })]) {
+    expect((await el.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  await menos.click();
+  await expect(campo).toHaveValue(String(solicitado - 1));
+  await campo.fill('abc'); // entrada no válida: los botones parten de la cantidad actual
+  await expect(menos).toBeEnabled();
+  await menos.click();
+  await expect(campo).toHaveValue(String(solicitado - 1));
+  await dialogo.getByLabel(/Motivo del ajuste/).fill('Ajuste de prueba');
+  await campo.press('Enter'); // Intro = Guardar ajuste
+  await expect(dialogo).toHaveCount(0);
+  await expect(lista).toContainText('Ajustada');
+  await expect(page.getByText('Con 1 ajuste de Central')).toBeVisible();
+  // Restaurar a lo solicitado.
+  await page.getByRole('button', { name: /^Ajustar/ }).first().click();
+  await dialogo.getByRole('button', { name: 'Añadir uno' }).click();
+  await dialogo.getByLabel(/Motivo del ajuste/).fill('Vuelve el stock');
+  await dialogo.getByRole('button', { name: 'Guardar ajuste' }).click();
+  await expect(dialogo).toHaveCount(0);
+  await expect(lista).not.toContainText('Ajustada');
+  await expect(page.getByText('Con 1 ajuste de Central')).toHaveCount(0);
+});
+
+test('«Reiniciar demo» abre con el foco en «Cancelar»', async ({ page }) => {
+  await entrarComo(page, 'central');
+  await page.getByRole('button', { name: 'Reiniciar demo' }).click();
+  await expect(page.getByRole('dialog', { name: '¿Reiniciar la demo?' }).getByRole('button', { name: 'Cancelar' })).toBeFocused();
+});

@@ -7,6 +7,7 @@ import { solicitudDeGarden, ultimaNota } from '../../domain/selectores';
 import {
   estadoPorte,
   faltaParaMinimoBloque,
+  lineaAjustada,
   lineaNoServida,
   pedidoMinimoAplicable,
   lineasAjustadas,
@@ -184,7 +185,7 @@ export function DetalleSolicitud() {
                     motivoAjuste={l.ajuste?.motivo}
                     noServida={lineaNoServida(l)}
                     total={totalLineaSolicitud(l)}
-                    extra={l.ajuste ? <Badge tono="aviso">{lineaNoServida(l) ? 'No servida' : 'Ajustada'}</Badge> : undefined}
+                    extra={lineaAjustada(l) ? <Badge tono="aviso">{lineaNoServida(l) ? 'No servida' : 'Ajustada'}</Badge> : undefined}
                   />
                 ))}
               </ul>

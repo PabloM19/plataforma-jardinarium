@@ -37,6 +37,20 @@ describe('shell y router con sesión real', () => {
     expect(screen.getByTestId('sidebar')).toHaveAttribute('data-rol', 'socio');
   });
 
+  it('el buscador ofrece proveedores y artículos en dos grupos, con teclado y la misma etiqueta que el marcador', async () => {
+    const u = userEvent.setup();
+    montar('/socio/pedido'); // en /socio el buscador va en el cuerpo, no en la cabecera
+    const campo = await screen.findByRole('combobox', { name: 'Producto, referencia, EAN o proveedor' });
+    expect(campo).toHaveAttribute('placeholder', 'Producto, referencia, EAN o proveedor');
+    await u.type(campo, 'fansa');
+    const lista = screen.getByRole('listbox', { name: 'Sugerencias' });
+    const proveedor = within(within(lista).getByRole('group', { name: 'Proveedores' })).getByRole('option');
+    expect(within(proveedor).getByRole('link')).toHaveAttribute('href', '/socio/proveedor/fansa-deroma');
+    expect(within(lista).getByRole('group', { name: 'Artículos' })).toBeInTheDocument();
+    await u.keyboard('{ArrowDown}');
+    expect(campo).toHaveAttribute('aria-activedescendant', proveedor.id);
+  });
+
   it('/central muestra el menú de Central (con su acento) y no el indicador de pedido', async () => {
     sesion('usr-central');
     montar('/central');
@@ -109,15 +123,16 @@ describe('/acceso', () => {
     sesion(null);
   });
 
-  it('«Rellenar» de un usuario de la demo completa el formulario y «Entrar» lleva a su inicio', async () => {
+  it('«Entrar como Cornellà» abre sesión sin teclear y lleva a su inicio; «Entrar como Central», a Central', async () => {
     const u = userEvent.setup();
     const router = montar('/acceso');
-    await u.click(await screen.findByRole('button', { name: /Rellenar con Jefe de sección de planta/ }));
-    expect(screen.getByLabelText('Correo electrónico')).toHaveValue('planta@gardencornella.example');
-    expect(screen.getByLabelText('Contraseña')).toHaveValue('demo');
-    await u.click(within(screen.getByRole('form', { name: 'Acceso con correo' })).getByRole('button', { name: /^Entrar/ }));
+    await u.click(await screen.findByRole('button', { name: /Entrar como Cornellà/ }));
     expect(useDemo.getState().estado.sesion?.usuarioId).toBe('usr-cornella');
     expect(router.state.location.pathname).toBe('/socio');
+    useDemo.getState().salir();
+    await router.navigate('/acceso');
+    await u.click(await screen.findByRole('button', { name: /Entrar como Central/ }));
+    expect(router.state.location.pathname).toBe('/central');
   });
   it('el formulario acepta cualquier contraseña (también vacía) y entra como Central', async () => {
     const u = userEvent.setup();
@@ -143,9 +158,18 @@ describe('/acceso', () => {
     const lista = screen.getByRole('list', { name: 'Usuarios de la demo' });
     expect(within(lista).getAllByRole('button')).toHaveLength(3);
     for (const texto of ['Responsable de compras', 'Jefe de sección de planta', 'Compras y tramitación', 'central@jardinarium.example']) {
-      expect(within(lista).getByText(texto)).toBeInTheDocument();
+      expect(within(lista).getByText(new RegExp(texto))).toBeInTheDocument();
     }
     expect(screen.queryByText(/Marta Ferrer|Jordi Vidal|Laia Soler/)).toBeNull();
+  });
+  it('el inicio del socio tiene un solo buscador (el de la cabecera solo está en el resto de rutas)', async () => {
+    sesion('usr-berroa');
+    const r = montar('/socio');
+    await screen.findByRole('heading', { name: 'Catálogo de compras' });
+    expect(screen.getAllByRole('search')).toHaveLength(1);
+    expect(screen.getByRole('combobox', { name: 'Producto, referencia, EAN o proveedor' })).toBeInTheDocument();
+    await r.navigate('/socio/pedido');
+    expect(await screen.findAllByRole('search')).toHaveLength(1);
   });
   it('«Cerrar sesión» del shell cierra la sesión y lleva a /acceso', async () => {
     sesion('usr-berroa');

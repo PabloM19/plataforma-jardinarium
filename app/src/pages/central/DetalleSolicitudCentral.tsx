@@ -8,6 +8,7 @@ import {
   estadoPorte,
   faltaParaMinimoBloque,
   chapaCierreSolicitud,
+  lineaAjustada,
   lineaNoServida,
   mostrarAvisoDisponible,
   pedidoMinimoAplicable,
@@ -219,7 +220,7 @@ export function DetalleSolicitudCentral() {
                       enlace={false}
                       extra={
                         <>
-                          {l.ajuste && <Badge tono="aviso">{lineaNoServida(l) ? 'No servida' : 'Ajustada'}</Badge>}
+                          {lineaAjustada(l) && <Badge tono="aviso">{lineaNoServida(l) ? 'No servida' : 'Ajustada'}</Badge>}
                           {disponible && <span className="text-xs text-texto-suave">{disponible}</span>}
                         </>
                       }

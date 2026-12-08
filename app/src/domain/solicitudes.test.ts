@@ -25,6 +25,7 @@ import {
   crearSolicitud,
   enviarCarrito,
   faltaParaMinimoBloque,
+  lineaAjustada,
   lineasAjustadas,
   resumenSolicitud,
   numeroSolicitud,
@@ -440,5 +441,23 @@ describe('rótulos de estado, cierre y aviso de disponible', () => {
     expect(mostrarAvisoDisponible({ estado: 'recibida' }, { formatosActuales: 2 })).toBe(true);
     expect(mostrarAvisoDisponible({ estado: 'tramitada' }, { formatosActuales: 1 })).toBe(false);
     expect(mostrarAvisoDisponible({ estado: 'en_revision' }, { formatosActuales: 0 })).toBe(false);
+  });
+});
+
+describe('línea ajustada: su cantidad actual difiere de la solicitada', () => {
+  const aj = (s: Solicitud, formatos: number, motivo: string) =>
+    ajustarLinea(s, base.productos, { productoId: 'fansa-deroma:DER-1001', formatos, motivo, el: EL, por: 'Laia' });
+  it.each([0, 1, 2])('reducir a %i cuenta como ajustada; restaurar a lo pedido deja de contar y conserva el historial', (reducida) => {
+    const s0 = cambiarEstado(solicitudBase(), 'en_revision', EL, 'Laia');
+    const pedida = s0.bloques[0]!.lineas[0]!.formatosSolicitados;
+    const reducidaS = aj(s0, reducida, 'Sin stock');
+    expect(lineaAjustada(reducidaS.bloques[0]!.lineas[0]!)).toBe(true);
+    expect(lineasAjustadas(reducidaS)).toBe(1);
+    expect(resumenTramitacion(reducidaS).ajustadas).toBe(1);
+    const restaurada = aj(reducidaS, pedida, 'Vuelve el stock');
+    expect(lineaAjustada(restaurada.bloques[0]!.lineas[0]!)).toBe(false);
+    expect(lineasAjustadas(restaurada)).toBe(0);
+    expect(resumenTramitacion(restaurada).ajustadas).toBe(0);
+    expect(restaurada.eventos.filter((e) => e.tipo === 'ajuste')).toHaveLength(2);
   });
 });

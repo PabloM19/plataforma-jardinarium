@@ -39,7 +39,7 @@ test('en solicitudes tramitadas no sale ningún aviso de pedido mínimo, ni en C
 test('el buscador global es un combobox con teclado: flechas, opción activa e Intro', async ({ page }) => {
   await entrarComo(page, 'berroa');
   await page.goto('/socio');
-  const buscador = page.getByRole('combobox', { name: /Buscar producto/ });
+  const buscador = page.getByRole('combobox', { name: /Producto, referencia, EAN o proveedor/ });
   await expect(buscador).toHaveAttribute('aria-expanded', 'false');
   await buscador.fill('balconera');
   await expect(buscador).toHaveAttribute('aria-expanded', 'true');

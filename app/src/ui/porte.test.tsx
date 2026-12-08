@@ -230,6 +230,48 @@ describe('modal de ajuste: cantidad estricta', () => {
     return { onGuardar, campo: screen.getByRole('textbox', { name: /Cantidad de/ }) };
   };
 
+  it('«−» y «+» parten de la cantidad actual, se desactivan en 0 y en lo solicitado, y Intro guarda', async () => {
+    const { onGuardar, campo } = abrir();
+    const menos = screen.getByRole('button', { name: 'Quitar uno' });
+    const mas = screen.getByRole('button', { name: 'Añadir uno' });
+    expect(mas).toBeDisabled();
+    await userEvent.click(menos);
+    expect(campo).toHaveValue('2');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, 'abc');
+    await userEvent.click(menos); // entrada no válida: parte de la cantidad actual (3)
+    expect(campo).toHaveValue('2');
+    await userEvent.click(menos);
+    await userEvent.click(menos);
+    expect(campo).toHaveValue('0');
+    expect(menos).toBeDisabled();
+    await userEvent.click(mas);
+    await userEvent.type(screen.getByLabelText(/Motivo del ajuste/), 'Sin stock');
+    await userEvent.type(campo, '{Enter}');
+    expect(onGuardar).toHaveBeenCalledWith(1, 'Sin stock');
+  });
+
+  it('Intro con un 0 pide la segunda confirmación y con una cantidad no válida solo se explica junto al campo', async () => {
+    const { onGuardar, campo } = abrir();
+    await userEvent.type(screen.getByLabelText(/Motivo del ajuste/), 'Sin stock');
+    await userEvent.clear(campo);
+    await userEvent.type(campo, 'x{Enter}');
+    expect(screen.getAllByText(/Escribe un número entero/)).toHaveLength(1);
+    await userEvent.clear(campo);
+    await userEvent.type(campo, '0{Enter}');
+    expect(screen.getByTestId('confirmar-cero')).toBeInTheDocument();
+    expect(onGuardar).not.toHaveBeenCalled();
+  });
+
+  it('sin artículo en el catálogo el campo y los botones están desactivados y nadie recibe el foco inicial', () => {
+    const s = solicitud([FANSA], 3);
+    render(<AjusteLineaModal linea={s.bloques[0]!.lineas[0]!} solicitud={s} producto={undefined} onGuardar={() => {}} onCerrar={() => {}} />);
+    expect(screen.getByRole('textbox', { name: /Cantidad de/ })).toBeDisabled();
+    expect(screen.getByRole('textbox', { name: /Cantidad de/ })).not.toHaveFocus();
+    expect(screen.getByRole('button', { name: 'Quitar uno' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Añadir uno' })).toBeDisabled();
+  });
+
   it('el foco inicial cae en el campo de cantidad, no en la X', () => {
     const { campo } = abrir();
     expect(campo).toHaveFocus();

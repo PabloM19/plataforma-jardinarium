@@ -1,6 +1,6 @@
 import { LogOut, Menu, PanelLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 import type { Rol } from '../domain/tipos';
 import { useDemo } from '../store/demo';
 import { useGarden, useUsuario } from '../store/hooks';
@@ -18,6 +18,9 @@ import { PanelGuion } from './PanelGuion';
  */
 export function Shell({ rol }: { rol: Rol }) {
   const modo = useDemo((s) => s.estado.modo);
+  // El inicio del socio lleva su propio buscador: la cabecera no repite el campo.
+  const { pathname } = useLocation();
+  const buscadorEnCabecera = pathname !== '/socio';
   const [plegado, setPlegado] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const central = rol === 'central';
@@ -101,7 +104,7 @@ export function Shell({ rol }: { rol: Rol }) {
             <Menu size={20} aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1">
-            <BuscadorGlobal rol={rol} />
+            {buscadorEnCabecera && <BuscadorGlobal rol={rol} />}
           </div>
           {central ? (
             <span className="hidden shrink-0 items-center gap-2 rounded-full bg-central-soft px-3 py-1.5 text-xs font-semibold text-central sm:inline-flex">
