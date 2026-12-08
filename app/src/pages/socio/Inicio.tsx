@@ -1,6 +1,7 @@
-import { ArrowRight, Leaf, Package, ScanBarcode, Sofa } from 'lucide-react';
+import { ArrowRight, Leaf, Megaphone, Package, ScanBarcode, Sofa, Sparkles } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
+import { CAMPANAS } from '../../data/campanas';
 import { AREAS } from '../../domain/areas';
 import { destacados, tarifasActualizadas } from '../../domain/catalogo-vista';
 import { formatFecha } from '../../domain/fechas';
@@ -68,6 +69,39 @@ export function Inicio() {
             </Link>
           </li>
         </ul>
+      </section>
+
+      <section aria-label="Campañas y novedades" className="grid gap-4 sm:grid-cols-2">
+        <Link
+          to="/socio/campanas"
+          data-testid="acceso-campanas"
+          className="group relative flex items-center gap-4 overflow-hidden rounded-2xl bg-marca-oscuro p-5 text-white shadow-ambiental transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-marca/20"
+        >
+          <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-lima/20" />
+          <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-lima text-marca-oscuro">
+            <Megaphone size={24} aria-hidden="true" />
+          </span>
+          <span className="relative min-w-0 flex-1">
+            <span className="block font-marca text-lg font-bold">Campañas</span>
+            <span className="block text-sm text-white/80">{CAMPANAS.length} campañas abiertas: elige formato y pide a la Central.</span>
+          </span>
+          <ArrowRight size={18} aria-hidden="true" className="relative shrink-0 transition group-hover:translate-x-1" />
+        </Link>
+        <Link
+          to="/socio/novedades"
+          data-testid="acceso-novedades"
+          className="group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental transition hover:-translate-y-0.5 hover:shadow-lg hover:shadow-marca/10"
+        >
+          <span aria-hidden="true" className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-lima/25" />
+          <span className="relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-planta-soft text-marca">
+            <Sparkles size={24} aria-hidden="true" />
+          </span>
+          <span className="relative min-w-0 flex-1">
+            <span className="block font-marca text-lg font-bold text-marca-oscuro">Novedades</span>
+            <span className="block text-sm text-texto-suave">Altas y cambios de precio de las últimas tarifas.</span>
+          </span>
+          <ArrowRight size={18} aria-hidden="true" className="relative shrink-0 text-marca transition group-hover:translate-x-1" />
+        </Link>
       </section>
 
       {tarifas.length > 0 && (

@@ -35,6 +35,7 @@ export function PedidosProveedores() {
     [estado, proveedores, desde, hasta, proveedorId, gardenId, area],
   );
   const resumen = resumenPedidos(lista);
+  const rangoInvertido = Boolean(desde && hasta && desde > hasta);
 
   return (
     <div className="space-y-6">
@@ -108,8 +109,12 @@ export function PedidosProveedores() {
 
       {lista.length === 0 ? (
         <EstadoVacio
-          titulo="No hay pedidos con estos filtros"
-          descripcion="Los pedidos aparecen al tramitar una solicitud. Prueba con otro periodo, proveedor o socio."
+          titulo={rangoInvertido ? 'La fecha «Desde» es posterior a «Hasta»' : 'No hay pedidos con estos filtros'}
+          descripcion={
+            rangoInvertido
+              ? 'Cambia las fechas para que «Desde» no sea posterior a «Hasta».'
+              : 'Los pedidos aparecen al tramitar una solicitud. Prueba con otro periodo, proveedor o socio.'
+          }
           accion={<Link to="/central/pedidos-proveedores" className="font-semibold text-marca underline">Quitar filtros</Link>}
         />
       ) : (

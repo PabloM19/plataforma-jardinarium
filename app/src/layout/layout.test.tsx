@@ -71,7 +71,7 @@ describe('shell y router con sesión real', () => {
     expect(menu).not.toHaveTextContent('Pronto');
     expect(within(menu).getAllByRole('link', { name: /Catálogos/ })).toHaveLength(1);
     const enlaces = within(menu).getAllByRole('link').map((a) => a.getAttribute('href')!);
-    expect(enlaces).toEqual(['/central', '/central/solicitudes', '/central/carritos', '/central/pedidos-proveedores', '/central/catalogos']);
+    expect(enlaces).toEqual(['/central', '/central/solicitudes', '/central/carritos', '/central/pedidos-proveedores', '/central/pedidos-campana', '/central/catalogos']);
     for (const href of enlaces) {
       const ultima = matchRoutes(rutas, href)?.at(-1);
       expect(ultima?.route.path, href).not.toBe('*');

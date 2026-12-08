@@ -7,7 +7,6 @@ import {
   historialPedido,
   numeroPedidoProveedor,
   pedidosAProveedor,
-  pedidosDeGarden,
   pedidosDeSolicitud,
   reenviarPedido,
   resumenPedidos,
@@ -77,13 +76,6 @@ describe('pedidos a proveedores (derivados de las solicitudes tramitadas)', () =
     // Tramitadas el 13/11 y el 03/12: ambos extremos incluidos.
     expect(pedidosAProveedor(estado, proveedores, { desde: '2026-11-13', hasta: '2026-11-13' })).toHaveLength(2);
     expect(pedidosAProveedor(estado, proveedores, { desde: '2026-12-04' })).toEqual([]);
-  });
-
-  it('un garden solo lee los pedidos de sus solicitudes', () => {
-    const berroa = pedidosDeGarden(estado, proveedores, 'berroa');
-    expect(berroa.length).toBeGreaterThan(0);
-    expect(berroa.every((p) => estado.solicitudes.find((s) => s.id === p.solicitudId)!.gardenId === 'berroa')).toBe(true);
-    expect(pedidosDeGarden(estado, proveedores, 'otro')).toEqual([]);
   });
 
   it('cambiarEstadoPedido solo va hacia delante y lanza si el pedido no existe', () => {

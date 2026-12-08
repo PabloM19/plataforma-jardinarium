@@ -6,7 +6,7 @@ import type { EstadoSolicitud } from '../domain/tipos';
  * criterio determinista y sus precios/totales se calculan al construir el estado.
  * Subir este número al cambiar el escenario fuerza el reinicio de lo persistido.
  */
-export const VERSION_ESCENARIO = 4;
+export const VERSION_ESCENARIO = 5;
 
 /** Dirección de envío FICTICIA de un garden (dato de escenario: la demo no usa direcciones reales). */
 export interface DireccionEnvio {
@@ -171,6 +171,37 @@ export const solicitudesHistoricas: PlantillaSolicitud[] = [
       { proveedorId: 'fiskars-gerber', indice: 4, formatos: 1 },
     ],
     nota: null,
+  },
+];
+
+export interface PlantillaPedidoCampana {
+  gardenId: string;
+  campanaId: string;
+  creadoEl: string;
+  lineas: { propuestaId: string; formato: string; cantidad: number }[];
+}
+
+/** Pedidos de campaña ya enviados. Sin importes: el precio de cada línea sale de `data/campanas.ts` al crearlos. */
+export const pedidosCampanaHistoricos: PlantillaPedidoCampana[] = [
+  {
+    gardenId: 'cornella',
+    campanaId: 'mesas-tematicas-2027',
+    creadoEl: '2026-11-19T10:05:00.000Z',
+    lineas: [
+      { propuestaId: 'MESA 03', formato: 'Mesa', cantidad: 2 },
+      { propuestaId: 'MESA 01', formato: 'Mesa', cantidad: 1 },
+      { propuestaId: 'MESA 02', formato: 'Mesa', cantidad: 1 },
+    ],
+  },
+  {
+    gardenId: 'cornella',
+    campanaId: 'cc-primavera-verano-2027',
+    creadoEl: '2026-12-04T09:40:00.000Z',
+    lineas: [
+      { propuestaId: 'FEB 01', formato: '1 CC', cantidad: 2 },
+      { propuestaId: 'FEB 07', formato: '1 CC', cantidad: 2 },
+      { propuestaId: 'FEB 04', formato: 'CC doble', cantidad: 1 },
+    ],
   },
 ];
 

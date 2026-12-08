@@ -1,4 +1,4 @@
-import { Home, Inbox, Library, ShoppingCart, Truck, type LucideIcon } from 'lucide-react';
+import { Home, Inbox, Library, Megaphone, ShoppingCart, Truck, type LucideIcon } from 'lucide-react';
 
 /** Qué contador lleva la entrada a la derecha (los calcula `domain/selectores`). */
 export type InsigniaMenu = 'pendientes' | 'catalogos';
@@ -30,6 +30,7 @@ export const GRUPOS_MENU_CENTRAL: GrupoMenu[] = [
       { to: '/central/solicitudes', etiqueta: 'Solicitudes', icono: Inbox, insignia: 'pendientes' },
       { to: '/central/carritos', etiqueta: 'Carritos guardados', icono: ShoppingCart },
       { to: '/central/pedidos-proveedores', etiqueta: 'Pedidos a proveedores', icono: Truck },
+      { to: '/central/pedidos-campana', etiqueta: 'Pedidos de campaña', icono: Megaphone },
     ],
   },
   {

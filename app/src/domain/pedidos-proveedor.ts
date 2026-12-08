@@ -127,11 +127,6 @@ export function pedidosAProveedor(estado: EstadoPedidos, proveedores: Proveedore
     .sort((a, b) => b.creadoEl.localeCompare(a.creadoEl) || b.numero.localeCompare(a.numero));
 }
 
-/** Pedidos de un garden (cualquiera de sus solicitudes): el socio solo lee lo suyo. */
-export function pedidosDeGarden(estado: EstadoPedidos, proveedores: Proveedores, gardenId: string): PedidoProveedor[] {
-  return pedidosAProveedor(estado, proveedores, { gardenId });
-}
-
 export interface ResumenPedidos {
   pedidos: number;
   socios: number;
