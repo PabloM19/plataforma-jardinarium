@@ -1,3 +1,4 @@
+import { formatEuros, totalLinea } from './dinero';
 import { formatFecha, formatNumero } from './fechas';
 import type { Producto } from './tipos';
 
@@ -24,6 +25,43 @@ export function unidadesDisponibles(p: ConFormato): number {
 export function maxFormatos(p: ConFormato): number {
   const disp = unidadesDisponibles(p);
   return disp === Infinity ? Infinity : Math.floor(disp / p.formato.unidades);
+}
+
+/** Formatos que aún se pueden añadir: el tope del artículo menos lo que ya hay en el pedido. */
+export function restoAnadible(p: ConFormato, enPedido = 0): number {
+  return Math.max(0, maxFormatos(p) - normalizarFormatos(enPedido));
+}
+
+/** Por qué no se puede añadir nada («Sin disponible» o máximo ya cubierto); null si se puede. */
+export function motivoSinCantidad(p: ConFormato, enPedido = 0): string | null {
+  if (maxFormatos(p) < 1) return 'Sin disponible';
+  if (restoAnadible(p, enPedido) < 1) return 'Ya tienes el máximo en tu pedido';
+  return null;
+}
+
+/** Cantidad con la que arrancan ficha y tarjeta: 1 formato si queda resto por añadir; si no, 0. */
+export function cantidadInicial(p: ConFormato, enPedido = 0): number {
+  return restoAnadible(p, enPedido) >= 1 ? 1 : 0;
+}
+
+/** Regla única para añadir: entero entre 1 y lo que queda por añadir del artículo. */
+export function puedeAnadir(formatos: number, p: ConFormato, enPedido = 0): boolean {
+  return Number.isInteger(formatos) && formatos >= 1 && formatos <= restoAnadible(p, enPedido);
+}
+
+/** Texto del botón de añadir: «Añadir 1 caja · 181,10 €», «Elige una cantidad», «Sin disponible» o el máximo ya cubierto. */
+export function textoAnadir(formatos: number, p: Pick<Producto, 'formato' | 'disponible' | 'equivalencias' | 'precioNeto'>, enPedido = 0): string {
+  const motivo = motivoSinCantidad(p, enPedido);
+  if (motivo) return motivo;
+  if (!puedeAnadir(formatos, p, enPedido)) return 'Elige una cantidad';
+  return `Añadir ${formatNumero(formatos)} ${nombreFormato(p, formatos)} · ${formatEuros(totalLinea(p.precioNeto, p.formato.unidades, formatos))}`;
+}
+
+/** Aviso tras añadir cuando entró menos de lo pedido (o nada); null si entró todo. */
+export function avisoRecorte(pedidos: number, anadidos: number, p: Pick<Producto, 'formato'>, avisoDominio: string | null): string | null {
+  if (anadidos >= pedidos) return avisoDominio;
+  const entro = anadidos > 0 ? `Solo se ha añadido ${formatNumero(anadidos)} ${nombreFormato(p, anadidos)}.` : 'No se ha añadido nada al pedido.';
+  return `${entro} ${avisoDominio ?? ''}`.trim();
 }
 
 /** «Disponible según vivero a DD/MM/AAAA. Central confirma al tramitar»; null si no hay dato. */

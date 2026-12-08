@@ -2,10 +2,12 @@ import { Check, LayoutGrid, Rows3, Search, ShoppingCart, Sparkles, X } from 'luc
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { buscar } from '../../domain/busqueda';
+import { cantidadInicial } from '../../domain/cantidades';
 import { avisoTarifaAntigua, etiquetaVersion, filtrarNovedades, familiasDeProveedor, importeSeleccion, textoCondiciones } from '../../domain/catalogo-vista';
 import { formatEuros } from '../../domain/dinero';
 import { PARAM_NOVEDADES } from '../../domain/guion';
 import { formatNumero } from '../../domain/fechas';
+import type { Producto } from '../../domain/tipos';
 import { useDemo } from '../../store/demo';
 import { useFormatosEnPedido, useProductos, useProveedores, useVersion } from '../../store/hooks';
 import { Aviso } from '../../ui/Aviso';
@@ -16,6 +18,7 @@ import { useHoy } from '../../ui/useAhora';
 import { useParamsUrl } from '../../ui/useParamsUrl';
 import { TablaPedidoRapido } from '../../ui/TablaPedidoRapido';
 import { TarjetaProducto } from '../../ui/TarjetaProducto';
+import { useCantidades } from '../../ui/useCantidades';
 
 const PAGINA_CUADRICULA = 24;
 const PAGINA_TABLA = 40;
@@ -54,7 +57,7 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
   const [texto, setTexto] = useState(q);
   const qDiferido = useDeferredValue(q);
 
-  const [cantidades, setCantidades] = useState<Record<string, number>>({});
+  const { cantidades, fijar, olvidar, vaciar } = useCantidades();
   const [mensaje, setMensaje] = useState<{ ok: string; avisos: string[] } | null>(null);
   const [mostrar, setMostrar] = useState({ clave: '', n: 0 });
 
@@ -75,12 +78,8 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
   const visibles = mostrar.clave === clave ? mostrar.n : pagina;
   const slice = resultados.slice(0, visibles);
 
-  const fijar = (id: string, n: number) =>
-    setCantidades((c) => {
-      const resto = { ...c };
-      delete resto[id];
-      return n > 0 ? { ...resto, [id]: n } : resto;
-    });
+  /** La tarjeta no guarda su cantidad inicial: así solo cuenta como seleccionada la que se ha tocado. */
+  const fijarTarjeta = (p: Producto, n: number) => (n === cantidadInicial(p, enPedido[p.id] ?? 0) ? olvidar(p.id) : fijar(p.id, n));
   const anadirUno = (id: string) => (formatos: number) => anadir(id, formatos);
 
   const seleccion = Object.entries(cantidades).filter(([, n]) => n > 0);
@@ -92,7 +91,7 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
       if (r.aviso) avisos.push(`«${productos[id]?.nombre}»: ${r.aviso}`);
     }
     setMensaje({ ok: `${seleccion.length} ${seleccion.length === 1 ? 'línea añadida' : 'líneas añadidas'} al pedido`, avisos });
-    setCantidades({});
+    vaciar();
   };
 
   const cond = textoCondiciones(proveedor);
@@ -238,8 +237,8 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
                 producto={p}
                 proveedorNombre={proveedor.nombre}
                 version={version}
-                cantidad={cantidades[p.id] ?? 0}
-                onCantidad={(n) => fijar(p.id, n)}
+                cantidad={cantidades[p.id] ?? cantidadInicial(p, enPedido[p.id] ?? 0)}
+                onCantidad={(n) => fijarTarjeta(p, n)}
                 onAnadir={anadirUno(p.id)}
                 enPedido={enPedido[p.id] ?? 0}
               />
@@ -264,7 +263,7 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
               <strong className="text-texto">{seleccion.length}</strong> {seleccion.length === 1 ? 'seleccionado' : 'seleccionados'}
             </span>
             <div className="flex items-center gap-2">
-              <Boton variante="fantasma" className="whitespace-nowrap px-3" onClick={() => setCantidades({})}>Vaciar</Boton>
+              <Boton variante="fantasma" className="whitespace-nowrap px-3" onClick={() => vaciar()}>Vaciar</Boton>
               <Boton className="whitespace-nowrap" onClick={anadirSeleccion}>
                 <ShoppingCart size={16} aria-hidden="true" />
                 {`Añadir selección (${formatEuros(importe)})`}

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { entrarComo } from './ayudas';
+import { entrarComo, escapar } from './ayudas';
 import { formatEuros, totalLinea } from '../src/domain/dinero';
 
 interface Articulo {
@@ -45,9 +45,104 @@ test('buscar una referencia real, abrir la ficha, fijar 2 cajas y añadir', asyn
   const importe = formatEuros(totalLinea(conCaja.precioNeto, conCaja.formato.unidades, 2));
   await expect(page.getByTestId('subtotal')).toHaveText(importe);
 
-  await page.getByRole('button', { name: 'Añadir al pedido' }).click();
+  await expect(page.getByRole('button', { name: `Añadir 2 cajas · ${importe}` })).toBeVisible();
+  await page.getByRole('button', { name: `Añadir 2 cajas · ${importe}` }).click();
   await expect(page.getByTestId('indicador-pedido')).toHaveText(`1 línea · ${importe}`);
   await expect(page.getByRole('link', { name: /Pedido: 1 línea/ })).toHaveAttribute('href', '/socio/pedido');
+});
+
+const bol = publicados.find((a) => a.proveedorId === 'fansa-deroma' && a.nombre === 'Bol Arrozal 32 cm.')!;
+const acer = publicados.find((a) => a.proveedorId === 'coplant' && a.nombre === 'Acer campestre 10L 150/175')!;
+const importeDe = (a: Articulo, formatos: number) => formatEuros(totalLinea(a.precioNeto, a.formato.unidades, formatos));
+const idProducto = (a: Articulo) => `/socio/producto/${encodeURIComponent(a.id)}`;
+
+test.describe('cantidad: lo que se ve es lo que se añade', () => {
+  test('la ficha arranca en 1 formato y el botón nombra lo mismo que el subtotal', async ({ page }) => {
+    await page.goto(idProducto(bol));
+    const campo = page.getByRole('textbox', { name: /Cantidad de/ });
+    await expect(campo).toHaveValue('1');
+    await expect(page.getByTestId('subtotal')).toHaveText(importeDe(bol, 1));
+    const boton = page.getByRole('button', { name: `Añadir 1 caja · ${importeDe(bol, 1)}` });
+    await expect(boton).toBeEnabled();
+    await boton.click();
+    await expect(page.getByTestId('indicador-pedido')).toHaveText(`1 línea · ${importeDe(bol, 1)}`);
+  });
+
+  test('con 0 el botón está deshabilitado y el pedido no cambia', async ({ page }) => {
+    await page.goto(idProducto(bol));
+    await page.getByRole('textbox', { name: /Cantidad de/ }).fill('0');
+    const boton = page.getByRole('button', { name: 'Elige una cantidad' });
+    await expect(boton).toBeDisabled();
+    await expect(page.getByTestId('subtotal')).toHaveText(formatEuros(0));
+    await expect(page.getByTestId('indicador-pedido')).toHaveCount(0);
+  });
+
+  test('con 2 cajas, campo, subtotal y botón muestran el mismo importe', async ({ page }) => {
+    await page.goto(idProducto(bol));
+    await page.getByRole('textbox', { name: /Cantidad de/ }).fill('2');
+    await expect(page.getByTestId('subtotal')).toHaveText(importeDe(bol, 2));
+    await page.getByRole('button', { name: `Añadir 2 cajas · ${importeDe(bol, 2)}` }).click();
+    await expect(page.getByTestId('indicador-pedido')).toHaveText(`1 línea · ${importeDe(bol, 2)}`);
+  });
+
+  for (const ruta of ['/socio/proveedor/fansa-deroma?q=' + bol.referencia, '/socio/buscar?q=arrozal']) {
+    test(`en la cuadrícula (${ruta}) «Añadir» sobre una tarjeta sin tocar suma exactamente 1 formato`, async ({ page }) => {
+      await page.goto(ruta);
+      const tarjeta = page.getByRole('article').filter({ hasText: `Ref. ${bol.referencia}` }).filter({ hasText: bol.nombre });
+      await expect(tarjeta.getByRole('textbox', { name: /Cantidad de/ })).toHaveValue('1');
+      await tarjeta.getByRole('button', { name: `Añadir 1 caja · ${importeDe(bol, 1)}` }).click();
+      await expect(page.getByTestId('indicador-pedido')).toHaveText(`1 línea · ${importeDe(bol, 1)}`);
+      await expect(tarjeta.getByText('En pedido: 1 caja')).toBeVisible();
+    });
+  }
+
+  test('unidad con tope 2: «Añadir 1 unidad» y el «+» se desactiva en 2', async ({ page }) => {
+    await page.goto(idProducto(acer));
+    await expect(page.getByRole('button', { name: `Añadir 1 unidad · ${importeDe(acer, 1)}` })).toBeVisible();
+    await page.getByRole('button', { name: /^Añadir una unidad$/ }).click();
+    await expect(page.getByRole('textbox', { name: /Cantidad de/ })).toHaveValue('2');
+    await expect(page.getByRole('button', { name: /^Añadir una unidad$/ })).toBeDisabled();
+    await expect(page.getByRole('button', { name: `Añadir 2 unidades · ${importeDe(acer, 2)}` })).toBeVisible();
+  });
+
+  test('a 390 px la ficha no desborda y el botón queda dentro del viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(idProducto(bol));
+    await page.waitForSelector('main');
+    const boton = page.getByRole('button', { name: /^Añadir 1 caja · / });
+    await page.waitForTimeout(500);
+    const { sw } = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth }));
+    expect(sw).toBeLessThanOrEqual(390);
+    const caja = (await boton.boundingBox())!;
+    expect(caja.x).toBeGreaterThanOrEqual(0);
+    expect(caja.x + caja.width).toBeLessThanOrEqual(390);
+    // Sin hacer scroll: el botón está en la primera pantalla.
+    expect(caja.y + caja.height).toBeLessThanOrEqual(844);
+  });
+
+  test('con el tope ya cubierto por el pedido, ficha, cuadrícula y tabla lo dicen y no añaden nada', async ({ page }) => {
+    const MAXIMO = 'Ya tienes el máximo en tu pedido';
+    await page.goto(idProducto(acer));
+    await page.getByRole('button', { name: /^Añadir una unidad$/ }).click();
+    await page.getByRole('button', { name: `Añadir 2 unidades · ${importeDe(acer, 2)}` }).click();
+    await expect(page.getByTestId('indicador-pedido')).toHaveText(`1 línea · ${importeDe(acer, 2)}`);
+
+    // Ficha: al volver a abrirla, deshabilitada con el motivo.
+    await page.goto(idProducto(acer));
+    await expect(page.getByRole('button', { name: MAXIMO })).toBeDisabled();
+    await expect(page.getByRole('textbox', { name: /Cantidad de/ })).toBeDisabled();
+
+    // Cuadrícula y tabla: igual, y el pedido no cambia.
+    await page.goto(`/socio/proveedor/coplant?q=${encodeURIComponent(acer.referencia)}`);
+    const tarjeta = page.getByRole('article').filter({ hasText: `Ref. ${acer.referencia}` }).filter({ hasText: acer.nombre });
+    await expect(tarjeta.getByRole('button', { name: MAXIMO })).toBeDisabled();
+    await expect(tarjeta.getByRole('textbox', { name: /Cantidad de/ })).toBeDisabled();
+    await page.goto(`/socio/proveedor/coplant?vista=tabla&q=${encodeURIComponent(acer.referencia)}`);
+    const campo = page.getByRole('textbox', { name: new RegExp(`Cantidad de ${escapar(acer.nombre)}`) });
+    await expect(campo).toBeDisabled();
+    await expect(page.getByRole('checkbox', { name: `Seleccionar ${acer.nombre}` })).toBeDisabled();
+    await expect(page.getByTestId('indicador-pedido')).toHaveText(`1 línea · ${importeDe(acer, 2)}`);
+  });
 });
 
 test('tabla de pedido rápido: el tope baja la cantidad con aviso y los filtros sobreviven al cambio de vista', async ({ page }) => {

@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { formatEuros, formatPrecio, totalLinea } from '../domain/dinero';
+import { formatPrecio, textoPrecioFormato } from '../domain/dinero';
 import { formatNumero } from '../domain/fechas';
 import type { Cent } from '../domain/tipos';
 import { ImagenProducto } from './ImagenProducto';
@@ -63,7 +63,8 @@ export function FilaLinea({
         <div className="line-clamp-2 text-sm font-semibold leading-snug text-texto">{titulo}</div>
         <div className="cifras text-xs text-texto-suave">Ref. {referencia} · {formatoEtiqueta}</div>
         <div className="cifras text-xs text-texto-suave">
-          {formatEuros(totalLinea(precioNetoUnidad, unidadesPorFormato, 1))} / formato · {formatPrecio(precioNetoUnidad)} por unidad
+          {textoPrecioFormato(precioNetoUnidad, { unidades: unidadesPorFormato, etiqueta: formatoEtiqueta })}
+          {unidadesPorFormato > 1 && ` · ${formatPrecio(precioNetoUnidad)} por unidad`}
         </div>
         {extra && <div className="mt-1 flex flex-wrap items-center gap-2">{extra}</div>}
         {ajustada && motivoAjuste && (

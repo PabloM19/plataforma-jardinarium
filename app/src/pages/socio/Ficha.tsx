@@ -1,7 +1,7 @@
 import { ArrowLeft, Check, Info, ShoppingCart, Truck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { equivalenciaCompleta, maxFormatos, nombreFormato, referenciaLogistica, textoDisponible, unidadesDisponibles } from '../../domain/cantidades';
+import { avisoRecorte, cantidadInicial, equivalenciaCompleta, nombreFormato, puedeAnadir, referenciaLogistica, restoAnadible, textoAnadir, textoDisponible, unidadesDisponibles } from '../../domain/cantidades';
 import { etiquetaVersion } from '../../domain/catalogo-vista';
 import { formatEuros, textoPrecioFormato, totalLinea } from '../../domain/dinero';
 import { formatUnidades } from '../../domain/fechas';
@@ -39,7 +39,9 @@ function FichaProducto({ productoId }: { productoId: string }) {
   const anadir = useDemo((s) => s.anadirAlCarrito);
   const navigate = useNavigate();
   const { key } = useLocation();
-  const [formatos, setFormatos] = useState(0);
+  const [formatosBrutos, setFormatos] = useState(() => cantidadInicial(p, enPedido));
+  // Nunca se muestra más de lo que queda por añadir (el pedido puede cambiar desde otra pantalla).
+  const formatos = Math.min(formatosBrutos, restoAnadible(p, enPedido));
   const [foto, setFoto] = useState(0);
   const [hecho, setHecho] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -47,7 +49,6 @@ function FichaProducto({ productoId }: { productoId: string }) {
   useEffect(() => () => window.clearTimeout(temporizador.current), []);
 
   const disp = unidadesDisponibles(p);
-  const sinStock = maxFormatos(p) < 1;
   const subtotal = totalLinea(p.precioNeto, p.formato.unidades, formatos);
   const ruta = `/socio/proveedor/${p.proveedorId}`;
   // «Antes», «ahora» y PVP se comparan en la misma base que el precio principal: por formato de compra.
@@ -61,10 +62,11 @@ function FichaProducto({ productoId }: { productoId: string }) {
   ];
 
   const enviar = () => {
-    const r = anadir(p.id, formatos > 0 ? formatos : 1);
-    setAviso(r.aviso);
-    setFormatos(0);
-    setHecho(true);
+    if (!puedeAnadir(formatos, p, enPedido)) return;
+    const r = anadir(p.id, formatos);
+    setAviso(avisoRecorte(formatos, r.anadidos, p, r.aviso));
+    setFormatos(cantidadInicial(p, enPedido + r.anadidos));
+    setHecho(r.anadidos > 0);
     window.clearTimeout(temporizador.current);
     temporizador.current = window.setTimeout(() => setHecho(false), 1800);
   };
@@ -115,7 +117,8 @@ function FichaProducto({ productoId }: { productoId: string }) {
           )}
         </div>
 
-        <div className="space-y-5">
+        {/* Por debajo de 1.024 px la compra va antes que la foto: el botón queda en la primera pantalla. */}
+        <div className="space-y-5 max-lg:order-first">
           <section className="rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental md:p-6">
             <div className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-marca">
               {proveedor?.nombre}
@@ -129,7 +132,7 @@ function FichaProducto({ productoId }: { productoId: string }) {
             </div>
             {version && version.numero > 1 && <div className="mt-1 text-[11px] text-texto-suave">Tarifa cargada en la demo · datos simulados</div>}
 
-            <div className="mt-5 grid gap-3 rounded-xl bg-fondo p-4 text-sm sm:grid-cols-2">
+            <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl bg-fondo p-3 text-sm sm:p-4">
               <div>
                 <div className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Formato de compra</div>
                 <div className="font-semibold">{p.formato.etiqueta}</div>
@@ -147,11 +150,11 @@ function FichaProducto({ productoId }: { productoId: string }) {
               </p>
             )}
 
-            <div className="mt-5 border-t border-borde pt-5">
+            <div className="mt-4 border-t border-borde pt-4 sm:mt-5 sm:pt-5">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-texto-suave">Cantidad</div>
-                  <CampoCantidad producto={p} valor={formatos} onChange={setFormatos} />
+                  <CampoCantidad producto={p} valor={formatos} onChange={setFormatos} enPedido={enPedido} />
                 </div>
                 <div className="text-right">
                   <div className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Subtotal</div>
@@ -162,14 +165,14 @@ function FichaProducto({ productoId }: { productoId: string }) {
               </div>
               <button
                 type="button"
-                disabled={sinStock}
+                disabled={!puedeAnadir(formatos, p, enPedido)}
                 onClick={enviar}
                 className={`mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
                   hecho ? 'bg-lima text-marca-oscuro' : 'bg-marca text-white hover:bg-marca-oscuro'
                 }`}
               >
                 {hecho ? <Check size={18} aria-hidden="true" /> : <ShoppingCart size={18} aria-hidden="true" />}
-                {hecho ? 'Añadido al pedido' : 'Añadir al pedido'}
+                {hecho ? 'Añadido al pedido' : textoAnadir(formatos, p, enPedido)}
               </button>
               {aviso && <div className="mt-3"><Aviso tono="aviso">{aviso}</Aviso></div>}
               {enPedido > 0 && (

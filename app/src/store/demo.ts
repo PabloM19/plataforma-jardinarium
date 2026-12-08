@@ -60,7 +60,7 @@ export interface StoreDemo {
   setVistaCarrito: (vista: EstadoDemo['vistaCarrito']) => void;
 
   // Socio (el garden sale de la sesión)
-  anadirAlCarrito: (productoId: string, formatos: number) => { aviso: string | null };
+  anadirAlCarrito: (productoId: string, formatos: number) => { aviso: string | null; anadidos: number };
   fijarFormatos: (productoId: string, formatos: number) => { aviso: string | null };
   quitarDelCarrito: (productoId: string) => void;
   vaciarCarrito: () => void;
@@ -180,12 +180,14 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
           anadirAlCarrito: (productoId, formatos) => {
             const { gardenId } = socio();
             let aviso: string | null = null;
+            let anadidos = 0;
             muta((e) => {
               const r = anadirAlCarrito(carritoActual(e, gardenId), producto(productoId), formatos);
               aviso = r.aviso;
+              anadidos = r.anadidos ?? 0;
               return { ...e, carritos: { ...e.carritos, [gardenId]: r.carrito } };
             });
-            return { aviso };
+            return { aviso, anadidos };
           },
           fijarFormatos: (productoId, formatos) => {
             const { gardenId } = socio();

@@ -25,6 +25,22 @@ describe('carrito', () => {
     expect(b.carrito[0]?.formatos).toBe(36);
     expect(b.aviso).toContain('Central confirma al tramitar');
   });
+  it('añadir con menos de 1 formato deja el carrito intacto y avisa «Elige una cantidad»', () => {
+    const p = P('fansa-deroma:DER-1001');
+    const previo = anadirAlCarrito([], p, 2).carrito;
+    for (const n of [0, -3, Number.NaN, 0.9]) {
+      expect(anadirAlCarrito([], p, n)).toEqual({ carrito: [], aviso: 'Elige una cantidad', anadidos: 0 });
+      expect(anadirAlCarrito(previo, p, n)).toEqual({ carrito: previo, aviso: 'Elige una cantidad', anadidos: 0 });
+    }
+  });
+  it('anadidos cuenta lo que entró de verdad: recortado por el tope, entra menos; con el tope cubierto, 0', () => {
+    const cop = P('coplant:COP-3003'); // 36 cajas
+    expect(anadirAlCarrito([], cop, 30).anadidos).toBe(30);
+    const a = anadirAlCarrito([], cop, 30).carrito;
+    expect(anadirAlCarrito(a, cop, 10).anadidos).toBe(6);
+    const lleno = anadirAlCarrito(a, cop, 10).carrito;
+    expect(anadirAlCarrito(lleno, cop, 1).anadidos).toBe(0);
+  });
   it('fijar a 0 elimina la línea y quitar la elimina', () => {
     const p = P('fansa-deroma:DER-1001');
     const a = anadirAlCarrito([], p, 2).carrito;
