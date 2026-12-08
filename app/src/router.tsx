@@ -16,6 +16,7 @@ import { Busqueda } from './pages/socio/Busqueda';
 import { CatalogoProveedor } from './pages/socio/CatalogoProveedor';
 import { DetalleSolicitud } from './pages/socio/DetalleSolicitud';
 import { Directorio } from './pages/socio/Directorio';
+import { Escaner } from './pages/socio/Escaner';
 import { Ficha } from './pages/socio/Ficha';
 import { Inicio } from './pages/socio/Inicio';
 import { Pedido } from './pages/socio/Pedido';
@@ -44,6 +45,7 @@ export const rutas: RouteObject[] = [
               { path: 'deco', element: <Directorio area="deco" /> },
               { path: 'planta', element: <Directorio area="planta" /> },
               { path: 'proveedor/:proveedorId', element: <CatalogoProveedor /> },
+              { path: 'escaner', element: <Escaner /> },
               { path: 'buscar', element: <Busqueda /> },
               { path: 'producto/:productoId', element: <Ficha /> },
               { path: 'pedido', element: <Pedido /> },

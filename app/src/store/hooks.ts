@@ -2,7 +2,8 @@ import { useMemo } from 'react';
 import { gardens, usuarioPorId } from '../data/escenario-demo';
 import { agruparPorProveedor, subtotalCarrito, totalCarrito } from '../domain/carrito';
 import { versionVigente } from '../domain/catalogo';
-import type { LineaCarrito, VersionCatalogo } from '../domain/tipos';
+import { vistaBorrador } from '../domain/escaner';
+import type { LineaBorrador, LineaCarrito, VersionCatalogo } from '../domain/tipos';
 import { selectProductos, useDemo } from './demo';
 
 export function useProductos() {
@@ -42,4 +43,14 @@ export function useVersion(proveedorId: string): VersionCatalogo | null {
 export function useFormatosEnPedido(): Record<string, number> {
   const carrito = useCarrito();
   return useMemo(() => Object.fromEntries(carrito.map((l) => [l.productoId, l.formatos])), [carrito]);
+}
+
+const BORRADOR_VACIO: LineaBorrador[] = [];
+/** Borrador del escáner del garden en sesión (vacío para Central) con sus líneas y su importe desde `domain/`. */
+export function useBorradorEscaner() {
+  const gardenId = useUsuario()?.gardenId;
+  const borrador = useDemo((s) => (gardenId ? s.estado.borradoresEscaner[gardenId] : undefined) ?? BORRADOR_VACIO);
+  const productos = useProductos();
+  const proveedores = useProveedores();
+  return useMemo(() => vistaBorrador(borrador, productos, proveedores), [borrador, productos, proveedores]);
 }

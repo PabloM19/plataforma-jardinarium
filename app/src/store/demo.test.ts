@@ -262,3 +262,72 @@ describe('store: recorrido socio ↔ Central', () => {
     expect(linea.precioAlAnadir).toBe(0.5);
   });
 });
+
+describe('store: pedido por escáner', () => {
+  function preparado() {
+    const s = nuevo();
+    s.getState().iniciar(semillaMinima);
+    s.getState().entrar('usr-berroa');
+    return s;
+  }
+  it('leer suma 1 formato al borrador del garden y pasar lo lleva al pedido y lo vacía', () => {
+    const s = preparado();
+    s.getState().leerCodigo('der-1001');
+    const r = s.getState().leerCodigo('DER-1001');
+    expect(r.resultado.tipo).toBe('unico');
+    expect(s.getState().estado.borradoresEscaner.berroa).toEqual([{ productoId: 'fansa-deroma:DER-1001', formatos: 2 }]);
+    expect(s.getState().estado.carritos.berroa).toEqual([]);
+    s.getState().pasarBorradorAPedido();
+    expect(s.getState().estado.carritos.berroa!.map((l) => [l.productoId, l.formatos])).toEqual([['fansa-deroma:DER-1001', 2]]);
+    expect(s.getState().estado.borradoresEscaner.berroa).toEqual([]);
+  });
+  it('un código de vivero o inexistente no toca el borrador', () => {
+    const s = preparado();
+    expect(s.getState().leerCodigo('COP-3001').resultado.tipo).toBe('fuera_de_area');
+    expect(s.getState().leerCodigo('zzzz').resultado.tipo).toBe('ninguno');
+    expect(s.getState().estado.borradoresEscaner.berroa).toEqual([]);
+  });
+  it('el borrador es por garden y se reinicia con reiniciar()', () => {
+    const s = preparado();
+    s.getState().leerCodigo('DER-1001');
+    s.getState().entrar('usr-cornella');
+    expect(s.getState().estado.borradoresEscaner.cornella).toEqual([]);
+    s.getState().leerCodigo('FIS-2001');
+    expect(s.getState().estado.borradoresEscaner.berroa).toHaveLength(1);
+    s.getState().vaciarBorrador();
+    expect(s.getState().estado.borradoresEscaner.cornella).toEqual([]);
+    expect(s.getState().estado.borradoresEscaner.berroa).toHaveLength(1);
+    s.getState().entrar('usr-berroa');
+    s.getState().reiniciar();
+    expect(Object.values(s.getState().estado.borradoresEscaner).every((b) => b.length === 0)).toBe(true);
+  });
+  it('con perfil de Central o sin sesión, las acciones fallan y no tocan ningún borrador', () => {
+    const s = preparado();
+    s.getState().leerCodigo('DER-1001');
+    const antes = s.getState().estado.borradoresEscaner;
+    s.getState().entrar('usr-central');
+    for (const f of [
+      () => s.getState().leerCodigo('DER-1002'),
+      () => s.getState().fijarBorrador('fansa-deroma:DER-1001', 5),
+      () => s.getState().quitarDeBorrador('fansa-deroma:DER-1001'),
+      () => s.getState().vaciarBorrador(),
+      () => s.getState().pasarBorradorAPedido(),
+    ])
+      expect(f).toThrow();
+    s.getState().salir();
+    expect(() => s.getState().leerCodigo('DER-1002')).toThrow();
+    expect(s.getState().estado.borradoresEscaner).toEqual(antes);
+  });
+  it('fijar a otra cantidad, quitar y elegir entre varios', () => {
+    const s = preparado();
+    s.getState().leerCodigo('DER-1001');
+    s.getState().fijarBorrador('fansa-deroma:DER-1001', 4);
+    expect(s.getState().estado.borradoresEscaner.berroa![0]!.formatos).toBe(4);
+    s.getState().quitarDeBorrador('fansa-deroma:DER-1001');
+    expect(s.getState().estado.borradoresEscaner.berroa).toEqual([]);
+    // Un id que no casa con el código no se acepta como elección.
+    const r = s.getState().leerCodigo('DER-1001', 'fiskars-gerber:FIS-2001');
+    expect(r.resultado.tipo).toBe('unico');
+    expect(s.getState().estado.borradoresEscaner.berroa!.map((l) => l.productoId)).toEqual(['fansa-deroma:DER-1001']);
+  });
+});
