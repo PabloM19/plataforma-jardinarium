@@ -192,16 +192,16 @@ export function lineasComparacion(fila: FilaLote, producto: Producto): LineaComp
 }
 
 /**
- * Panel «Original»: simula de dónde se leyó la fila (celda de hoja, página de PDF o foto) y la compara con lo
+ * Panel «Ejemplo de origen simulado»: simula de dónde se leyó la fila (celda de hoja, página de PDF o foto) y la compara con lo
  * vigente y lo propuesto. Es una simulación: no se lee el contenido real de ningún archivo.
  */
 export function PanelOriginal({ fila, producto, archivo, proveedorNombre }: Props) {
   const tipo = archivo?.tipo ?? 'hoja';
   const v = variacionPrecio(fila);
   return (
-    <section aria-label="Original" data-testid="panel-original" className="space-y-4">
+    <section aria-label="Ejemplo de origen simulado" data-testid="panel-original" className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="font-sans text-xs font-bold uppercase tracking-wider text-central">Original</h3>
+        <h3 className="font-sans text-xs font-bold uppercase tracking-wider text-central">Ejemplo de origen simulado</h3>
         <span className="cifras truncate rounded-full bg-central-soft px-2.5 py-0.5 text-xs font-semibold text-central">{fila.origen.ubicacion}</span>
       </div>
       {tipo === 'pdf' ? (
@@ -212,7 +212,7 @@ export function PanelOriginal({ fila, producto, archivo, proveedorNombre }: Prop
         <HojaSimulada fila={fila} producto={producto} archivo={archivo} />
       )}
       <p className="text-xs text-texto-suave">
-        Valor leído en <strong className="text-texto">{archivo?.nombre ?? 'el archivo'}</strong>: <span className="cifras font-semibold text-texto">«{fila.origen.valorLeido}»</span>
+        Valor de ejemplo en <strong className="text-texto">{archivo?.nombre ?? 'el archivo'}</strong>: <span className="cifras font-semibold text-texto">«{fila.origen.valorLeido}»</span>
       </p>
       <div className="overflow-hidden rounded-xl border border-borde">
         <table className="w-full text-left text-xs">
@@ -243,7 +243,7 @@ export function PanelOriginal({ fila, producto, archivo, proveedorNombre }: Prop
           </tbody>
         </table>
       </div>
-      {fila.correccion && <p className="rounded-lg bg-info-soft px-3 py-2 text-xs text-info-texto">Se publicará con tu corrección en lugar del valor leído.</p>}
+      {fila.correccion && <p className="rounded-lg bg-info-soft px-3 py-2 text-xs text-info-texto">Se publicará con tu corrección en lugar del valor de ejemplo.</p>}
     </section>
   );
 }

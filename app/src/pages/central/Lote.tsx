@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { Link, useParams } from 'react-router';
 import { useDemo } from '../../store/demo';
 import { useProveedores } from '../../store/hooks';
@@ -13,6 +14,16 @@ export function PaginaLote() {
   const { loteId = '' } = useParams();
   const lote = useDemo((s) => s.estado.lotes.find((l) => l.id === loteId) ?? null);
   const proveedores = useProveedores();
+
+  // Al pasar de una fase a otra (procesando → revisión → publicado) la pantalla cambia de contenido: se vuelve arriba y se enfoca el título.
+  const estado = lote?.estado;
+  const anterior = useRef(estado);
+  useEffect(() => {
+    if (anterior.current === estado) return;
+    anterior.current = estado;
+    if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
+  }, [estado]);
 
   if (!lote) {
     return (

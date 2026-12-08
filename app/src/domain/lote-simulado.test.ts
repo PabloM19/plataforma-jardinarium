@@ -7,6 +7,7 @@ import {
   generarFilas,
   iniciarRevision,
   loteListoParaRevisar,
+  pestanaInicial,
   procesarArchivos,
   progresoArchivo,
   recuentosLote,
@@ -112,5 +113,27 @@ describe('lote simulado: generarFilas (sin parches por proveedor)', () => {
     const r = iniciarRevision(l, ps, 'planta', ms(T0, 60000));
     expect(r.estado).toBe('en_revision');
     expect(r.filas.length).toBeGreaterThan(0);
+  });
+});
+
+describe('pestaña inicial de la revisión', () => {
+  const lote = (proveedorId: string) =>
+    iniciarRevision(
+      crearLote({ id: `l-${proveedorId}`, proveedorId, tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 't.xlsx', tamano: 1 }], el: T0, por: 'x' }),
+      productosVigentes(base, {}),
+      base.proveedores[proveedorId]!.vertical,
+      ms(T0, 3_600_000),
+    );
+
+  it('abre en «incidencias» mientras quede alguna sin decidir y en «todas» cuando ninguna está pendiente', () => {
+    for (const id of ['fansa-deroma', 'coplant', 'fiskars-gerber']) {
+      const l = lote(id);
+      const r = recuentosLote(l.filas);
+      expect(r.incidenciasPendientes).toBe(r.incidencias);
+      expect(pestanaInicial(l.filas)).toBe(r.incidencias > 0 ? 'incidencias' : 'todas');
+      const decididas = l.filas.map((f) => (f.incidencia ? { ...f, decision: 'excluida' as const } : f));
+      expect(recuentosLote(decididas).incidenciasPendientes).toBe(0);
+      expect(pestanaInicial(decididas)).toBe('todas');
+    }
   });
 });

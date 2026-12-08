@@ -1,5 +1,8 @@
 import { Navigate, Link, Outlet } from 'react-router';
 import type { Rol } from '../domain/tipos';
+import { gardenGuion, usuarios } from '../data/escenario-demo';
+import { usuarioDelPerfil } from '../domain/guion';
+import { useDemo } from '../store/demo';
 import { useUsuario } from '../store/hooks';
 import { clasesBoton } from '../ui/Boton';
 
@@ -12,10 +15,14 @@ interface Props {
 /** Protege `/socio/*` y `/central/*` con la sesión real: sin sesión, a `/acceso`; con otro perfil, aviso. */
 export function GuardaRol({ rol, sesion }: Props) {
   const usuario = useUsuario();
+  const modo = useDemo((s) => s.estado.modo);
+  const entrar = useDemo((s) => s.entrar);
   const actual: Rol | null = sesion === undefined ? (usuario?.rol ?? null) : sesion;
   if (actual === null) return <Navigate to="/acceso" replace />;
   if (actual !== rol) {
     const inicio = actual === 'central' ? '/central' : '/socio';
+    // En modo guiado se puede cambiar al perfil de esta sección sin salir de la página.
+    const destino = modo === 'guiado' ? usuarioDelPerfil(rol === 'central' ? 'central' : 'socio', usuarios, gardenGuion) : undefined;
     return (
       <div className="grid min-h-[60vh] place-items-center p-6">
         <div className="flex max-w-md flex-col items-center gap-3 rounded-2xl border border-borde bg-superficie p-8 text-center shadow-ambiental">
@@ -27,6 +34,11 @@ export function GuardaRol({ rol, sesion }: Props) {
           <Link className={clasesBoton('primario', 'mt-1')} to={inicio}>
             Ir a mi inicio
           </Link>
+          {destino && (
+            <button type="button" onClick={() => entrar(destino.id)} className={clasesBoton('secundario')}>
+              Cambiar a {destino.etiqueta}
+            </button>
+          )}
         </div>
       </div>
     );

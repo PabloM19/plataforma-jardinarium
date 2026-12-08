@@ -20,7 +20,6 @@ test('Berroa envía una solicitud: en Central el contador sube en 1 y la solicit
   await entrarComo(page, 'central');
   const inicial = await contador(page);
   expect(inicial).toBe(2); // 1 recibida (Cornellà) + 1 en revisión (Berroa) del escenario
-  const recibidasAntes = await contador(page, 'contador-recibidas');
 
   const { numero } = await berroaEnvia(page, 'Entrega por la mañana');
 
@@ -28,12 +27,15 @@ test('Berroa envía una solicitud: en Central el contador sube en 1 y la solicit
   await page.getByRole('combobox', { name: 'Perfil de la demo' }).selectOption({ label: 'Central' });
   await expect(page).toHaveURL(/\/central$/);
   await expect(page.getByTestId('contador-solicitudes')).toHaveText(String(inicial + 1));
-  await expect(page.getByTestId('contador-recibidas')).toHaveText(String(recibidasAntes + 1));
   await expect(page.getByTestId('menu-pendientes')).toHaveText(String(inicial + 1));
 
   await page.getByRole('link', { name: 'Abrir la bandeja' }).click();
   const primera = page.getByTestId('solicitud-central').first();
   await expect(primera).toContainText(numero);
+  // El número recién enviado se encuentra escribiéndolo en el filtro de la bandeja.
+  await page.getByRole('searchbox', { name: 'Buscar por número, garden o proveedor' }).fill(numero);
+  await expect(page.getByTestId('solicitud-central')).toHaveCount(1);
+  await page.getByRole('searchbox', { name: 'Buscar por número, garden o proveedor' }).fill('');
   await expect(primera).toContainText('Berroa Garden');
   await expect(primera).toHaveAttribute('data-estado', 'recibida');
   await expect(primera.getByText('Recibida')).toBeVisible();
@@ -49,7 +51,7 @@ test('la bandeja filtra por estado y garden', async ({ page }) => {
   await expect(page.getByTestId('solicitud-central')).toHaveCount(1);
   await page.getByRole('button', { name: /^Todas/ }).click();
   await expect(page).not.toHaveURL(/estado=/);
-  await page.getByLabel('Garden').selectOption({ label: 'Berroa Garden' });
+  await page.getByLabel(/^Garden/).selectOption({ label: 'Berroa Garden' });
   await expect(page.getByTestId('solicitud-central')).toHaveCount(3);
   await page.getByRole('button', { name: /^Tramitadas/ }).click();
   await expect(page.getByTestId('solicitud-central')).toHaveCount(2);
@@ -158,6 +160,53 @@ test('Central solo ve las transiciones válidas según el estado', async ({ page
   // Inexistente
   await page.goto('/central/solicitudes/sol-99');
   await expect(page.getByRole('heading', { name: 'Solicitud no encontrada' })).toBeVisible();
+});
+
+const BUSCADOR = 'Buscar por número, garden o proveedor';
+
+test('Central: sin campos deshabilitados; el conteo de «Solicitudes por tramitar» coincide con la bandeja filtrada', async ({ page }) => {
+  await entrarComo(page, 'central');
+  await expect(page.locator('input:disabled')).toHaveCount(0);
+  await expect(page.getByRole('search')).toHaveCount(0);
+  const n = Number(await page.getByTestId('contador-solicitudes').textContent());
+  await expect(page.getByRole('list', { name: 'Solicitudes por tramitar' }).getByRole('link')).toHaveCount(Math.min(n, 5));
+  await page.getByTestId('contador-solicitudes').click();
+  await expect(page).toHaveURL(/\/central\/solicitudes\?estado=pendientes$/);
+  await expect(page.getByTestId('solicitud-central')).toHaveCount(n);
+  for (const fila of await page.getByTestId('solicitud-central').all()) await expect(fila).not.toHaveAttribute('data-estado', 'tramitada');
+  await expect(page.getByRole('button', { name: /^Por tramitar/ })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('la bandeja encuentra la solicitud por número, garden y proveedor, y volver desde el detalle conserva los filtros', async ({ page }) => {
+  await berroaEnvia(page);
+  await page.getByRole('combobox', { name: 'Perfil de la demo' }).selectOption({ label: 'Central' });
+  await page.goto('/central/solicitudes');
+  const buscador = page.getByRole('searchbox', { name: BUSCADOR });
+  const total = await page.getByTestId('solicitud-central').count();
+  await buscador.fill('SOL-2026-0006'); // partiendo del reinicio, la primera que envía Berroa
+  await expect(page.getByTestId('solicitud-central')).toHaveCount(1);
+  await buscador.fill('0006');
+  await expect(page.getByTestId('solicitud-central')).toHaveCount(1);
+  await buscador.fill('cornella');
+  expect(await page.getByTestId('solicitud-central').count()).toBeLessThan(total);
+  await buscador.fill('coplant');
+  await expect(page.getByTestId('solicitud-central').first()).toContainText('COPLANT');
+  await buscador.fill('zzzz-sin-resultados');
+  await expect(page.getByRole('heading', { name: 'No hay solicitudes con estos filtros' })).toBeVisible();
+
+  await buscador.fill('berroa');
+  await page.getByRole('button', { name: /^Por tramitar/ }).click();
+  await expect(page).toHaveURL(/estado=pendientes/);
+  await expect(page.getByRole('button', { name: /^Por tramitar/ })).toHaveAttribute('aria-pressed', 'true');
+  const filas = await page.getByTestId('solicitud-central').count();
+  await page.getByTestId('solicitud-central').first().getByRole('link').click();
+  await expect(page).toHaveURL(/\/central\/solicitudes\/sol-/);
+  await page.reload(); // el origen viaja en el historial y sobrevive a recargar
+  await page.getByRole('main').getByRole('link', { name: 'Solicitudes', exact: true }).click();
+  await expect(page).toHaveURL(/estado=pendientes/);
+  await expect(page).toHaveURL(/q=berroa/);
+  await expect(page.getByRole('searchbox', { name: BUSCADOR })).toHaveValue('berroa');
+  await expect(page.getByTestId('solicitud-central')).toHaveCount(filas);
 });
 
 test('modo libre: sin selector de rol; entrar como Central lleva a /central y /socio avisa de otro perfil', async ({ page }) => {

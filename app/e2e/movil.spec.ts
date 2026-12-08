@@ -107,6 +107,21 @@ test('la barra de demo cabe a 390 px: el origen de los datos se abre con su bot�
   await sinScrollHorizontal(page);
 });
 
+for (const ancho of [375, 360]) {
+  test(`la barra de demo cabe a ${ancho} px sin scroll horizontal y su último botón queda dentro`, async ({ page }) => {
+    await page.setViewportSize({ width: ancho, height: ALTO });
+    await entrarComo(page, 'berroa');
+    const barra = page.getByTestId('barra-demo');
+    await expect(barra).toBeVisible(PLAZO);
+    const { scrollWidth } = await page.evaluate(() => ({ scrollWidth: document.documentElement.scrollWidth }));
+    expect(scrollWidth).toBeLessThanOrEqual(ancho);
+    const derecha = await barra.evaluate((el) => Math.max(...[...el.querySelectorAll('button, select')].map((b) => b.getBoundingClientRect().right)));
+    expect(derecha).toBeLessThanOrEqual(ancho);
+    const contenedor = await barra.evaluate((el) => (el.querySelector('.ml-auto') as HTMLElement).getBoundingClientRect().right);
+    expect(contenedor).toBeLessThanOrEqual(ancho);
+  });
+}
+
 test('el guion cabe a 390 px: plegado por defecto, se despliega con sus 4 pasos y no desborda', async ({ page }) => {
   await entrarComo(page, 'central');
   const panel = page.getByTestId('panel-guion');
@@ -155,8 +170,12 @@ test('/central/lotes/:id: sin scroll horizontal y el CTA («Revisar», «Publica
   await expect(revisar).toBeEnabled(PLAZO);
   await ctaVisible(page, revisar);
   await revisar.click();
-  await page.getByRole('button', { name: /Aceptar todas las filas sin incidencia/ }).click();
-  const publicar = page.getByRole('button', { name: 'Publicar', exact: true });
+  // Al pasar de procesamiento a revisión, la pantalla vuelve arriba y el título es visible.
+  await expect(page.getByRole('tab', { name: /^Incidencias/ })).toBeVisible(PLAZO);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport();
+  await page.getByRole('button', { name: /^Aceptar \d+ filas sin incidencias$/ }).click();
+  const publicar = page.getByRole('button', { name: 'Revisar publicación' });
   await expect(publicar).toBeVisible(PLAZO);
   await sinScrollHorizontal(page);
   await ctaVisible(page, publicar);

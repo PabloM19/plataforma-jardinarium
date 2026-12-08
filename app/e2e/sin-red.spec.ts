@@ -76,9 +76,9 @@ test('el recorrido de Central sin red: revisión y publicación sin huecos', asy
   await sinHuecos(page, 'revisión del lote');
   // Las fotos de las filas que genera la carga simulada del guion están en local.
   expect(await page.locator('main img[src^="/img/demo/"], main img[src^="/img/productos/"]').count()).toBeGreaterThan(0);
-  await page.getByRole('button', { name: /Aceptar todas las filas sin incidencia/ }).click();
-  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
-  await page.getByRole('dialog', { name: /Publicar la versión v2/ }).getByRole('button', { name: 'Confirmar publicación' }).click();
+  await page.getByRole('button', { name: /^Aceptar \d+ filas sin incidencias$/ }).click();
+  await page.getByRole('button', { name: 'Revisar publicación' }).click();
+  await page.getByRole('dialog', { name: 'Publicar tarifa v2' }).getByRole('button', { name: 'Publicar v2' }).click();
   await expect(page.getByTestId('version-publicada')).toBeVisible();
   await sinHuecos(page, 'publicación');
   await page.goto(`/central/catalogos/${GUION}`);

@@ -1,4 +1,4 @@
-import { destacados, totalPublicados, etiquetaVersion, textoCondiciones, familiasDeProveedor, importeSeleccion, recuentoPorProveedor } from './catalogo-vista';
+import { destacados, totalPublicados, etiquetaVersion, textoCondiciones, familiasDeProveedor, importeSeleccion, recuentoPorProveedor, textoAceptarMasivo, textoPieRevision, textoRecuentoLote, textosPublicacion } from './catalogo-vista';
 import { aCentimos, formatEuros, totalLinea } from './dinero';
 import { baseMinima } from './fixtures';
 
@@ -63,5 +63,37 @@ describe('cifras visibles del catálogo', () => {
     const conTodos = { [caro.id]: { ...caro, destacado: true, disponible: null } };
     expect(destacados(conTodos, 5, totalLinea(caro.precioNeto, caro.formato.unidades, 1))).toHaveLength(1);
     expect(destacados(conTodos, 5, totalLinea(caro.precioNeto, caro.formato.unidades, 1) - 1)).toHaveLength(0);
+  });
+});
+
+describe('textos de publicación y revisión', () => {
+  const d = (x: Partial<import('./catalogo').DesglosePublicacion>) => ({ altas: 0, cambios: 0, mantienenPrecio: 0, altasSinPublicar: 0, pendientes: 0, excluidas: 0, ...x });
+
+  it('lote limpio: todo aceptado, sin frase de pendientes ni desglose', () => {
+    expect(textosPublicacion(d({ altas: 3, cambios: 247 }), 3)).toEqual({
+      titulo: 'Publicar tarifa v3',
+      boton: 'Publicar v3',
+      incluye: 'La tarifa v3 incluye 3 altas y 247 cambios de precio.',
+      pendientes: null,
+      desglose: [],
+    });
+  });
+  it('un cambio y un alta excluidos: se explican sin hablar de pendientes', () => {
+    const t = textosPublicacion(d({ altas: 1, cambios: 5, mantienenPrecio: 1, altasSinPublicar: 1, excluidas: 2 }), 2);
+    expect(t.pendientes).toBeNull();
+    expect(t.desglose).toEqual(['1 referencia mantiene su precio', '1 alta queda sin publicar']);
+  });
+  it('solo cambios pendientes: la frase no menciona las altas; en singular', () => {
+    const t = textosPublicacion(d({ cambios: 2, mantienenPrecio: 1, pendientes: 1 }), 2);
+    expect(t.pendientes).toBe('Queda 1 fila pendiente. Las referencias existentes mantienen su precio vigente.');
+    expect(t.incluye).toBe('La tarifa v2 incluye 2 cambios de precio.');
+  });
+  it('frase de la carga, botón de aceptación y pie de la revisión', () => {
+    expect(textoRecuentoLote(250, 3, 247)).toBe('250 filas · 3 altas y 247 cambios de precio');
+    expect(textoAceptarMasivo(247, 0)).toBe('Aceptar 247 filas sin incidencias');
+    expect(textoAceptarMasivo(0, 247)).toBe('247 filas aceptadas');
+    expect(textoAceptarMasivo(0, 1)).toBe('1 fila aceptada');
+    expect(textoPieRevision(247, 3, 0)).toBe('247 listas para publicar · 3 pendientes');
+    expect(textoPieRevision(1, 1, 2)).toBe('1 lista para publicar · 1 pendiente · 2 excluidas');
   });
 });

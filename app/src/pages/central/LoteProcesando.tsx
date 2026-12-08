@@ -101,7 +101,7 @@ export function LoteProcesando({ lote, proveedorNombre }: { lote: Lote; proveedo
               <Trash2 size={15} aria-hidden="true" /> Descartar carga
             </Boton>
           </div>
-          <p className="text-xs text-texto-suave">Puedes salir de esta pantalla: el procesamiento continúa y la carga sigue en «Catálogos por revisar». <Link to="/central/catalogos" className="font-semibold text-marca underline">Ir a catálogos</Link></p>
+          <p className="text-xs text-texto-suave">Puedes salir de esta pantalla: el procesamiento continúa y la carga sigue en «Tarifas por revisar». <Link to="/central/catalogos" className="font-semibold text-marca underline">Ir a catálogos</Link></p>
         </aside>
       </div>
 

@@ -6,7 +6,8 @@ import { etiquetaVersion } from '../../domain/catalogo-vista';
 import { formatEuros, textoPrecioFormato, totalLinea } from '../../domain/dinero';
 import { formatUnidades } from '../../domain/fechas';
 import { useDemo } from '../../store/demo';
-import { useFormatosEnPedido, useProductos, useProveedores, useVersion } from '../../store/hooks';
+import { useFormatosEnPedido, useGarden, useProductos, useProveedores, useVersion } from '../../store/hooks';
+import { useVistaPrevia } from '../../store/vista-previa';
 import { Aviso } from '../../ui/Aviso';
 import { BadgesProducto } from '../../ui/BadgesProducto';
 import { Cabecera } from '../../ui/Cabecera';
@@ -39,6 +40,8 @@ function FichaProducto({ productoId }: { productoId: string }) {
   const anadir = useDemo((s) => s.anadirAlCarrito);
   const navigate = useNavigate();
   const { key } = useLocation();
+  const vistaPrevia = useVistaPrevia();
+  const garden = useGarden();
   const [formatosBrutos, setFormatos] = useState(() => cantidadInicial(p, enPedido));
   // Nunca se muestra más de lo que queda por añadir (el pedido puede cambiar desde otra pantalla).
   const formatos = Math.min(formatosBrutos, restoAnadible(p, enPedido));
@@ -74,6 +77,14 @@ function FichaProducto({ productoId }: { productoId: string }) {
 
   return (
     <div>
+      {vistaPrevia && (
+        <div data-testid="vista-previa" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-borde bg-info-soft px-4 py-3 text-sm text-info-texto">
+          <span className="font-semibold">Vista del socio{garden ? ` · ${garden.nombre}` : ''}</span>
+          <button type="button" onClick={vistaPrevia.volver} className={clasesBoton('secundario', 'px-3 py-1.5 text-xs')}>
+            <ArrowLeft size={14} aria-hidden="true" /> Volver a la publicación
+          </button>
+        </div>
+      )}
       <Cabecera
         titulo={p.nombre}
         migas={[

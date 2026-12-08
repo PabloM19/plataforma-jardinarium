@@ -288,8 +288,10 @@ test.describe('inicio del socio con un solo buscador', () => {
   test('Cornellà no ve en su inicio ninguna solicitud de Berroa', async ({ page }) => {
     await page.goto('/socio');
     const propias = (await page.getByRole('link', { name: /^SOL-/ }).allTextContents()).map((t) => /SOL-\d+-\d+/.exec(t)![0]);
+    expect(propias.length).toBeGreaterThan(0); // sin solicitudes propias, el aislamiento pasaría por vacío
     await entrarComo(page, 'cornella');
     const deCornella = (await page.getByRole('link', { name: /^SOL-/ }).allTextContents()).map((t) => /SOL-\d+-\d+/.exec(t)![0]);
+    expect(deCornella.length).toBeGreaterThan(0);
     for (const n of deCornella) expect(propias).not.toContain(n);
   });
 

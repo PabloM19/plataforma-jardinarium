@@ -1,6 +1,6 @@
 import { ArrowLeft, Check, ClipboardCheck, PackageCheck, Pencil, Send, Truck } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { gardenPorId } from '../../data/escenario-demo';
 import { textoDisponible } from '../../domain/cantidades';
 import { formatFecha, formatFechaHora } from '../../domain/fechas';
@@ -49,9 +49,23 @@ const TEXTO_ACCION: Record<Estado, string> = {
   tramitada: 'Marcar como Tramitada',
 };
 
+/** Filtros de la bandeja con los que se llegó (en `location.state`, que el navegador conserva al recargar). */
+function rutaBandeja(state: unknown): string {
+  const desde = typeof state === 'object' && state !== null && 'desde' in state && typeof state.desde === 'string' ? state.desde : '';
+  const origen = new URLSearchParams(desde.slice(0, 300));
+  const p = new URLSearchParams();
+  for (const clave of ['estado', 'garden', 'q']) {
+    const v = origen.get(clave);
+    if (v) p.set(clave, v);
+  }
+  const consulta = p.toString();
+  return consulta ? `/central/solicitudes?${consulta}` : '/central/solicitudes';
+}
+
 /** Tramitación de una solicitud: estado, ajuste de líneas con motivo, nota al socio y seguimiento. */
 export function DetalleSolicitudCentral() {
   const { id = '' } = useParams();
+  const bandeja = rutaBandeja(useLocation().state);
   const solicitudes = useDemo((s) => s.estado.solicitudes);
   const cambiarEstado = useDemo((s) => s.cambiarEstadoSolicitud);
   const ajustar = useDemo((s) => s.ajustarLineaSolicitud);
@@ -67,11 +81,11 @@ export function DetalleSolicitudCentral() {
   if (!s) {
     return (
       <div>
-        <Migas migas={[{ etiqueta: 'Inicio', to: '/central' }, { etiqueta: 'Solicitudes de compra', to: '/central/solicitudes' }, { etiqueta: 'Detalle' }]} />
+        <Migas migas={[{ etiqueta: 'Inicio', to: '/central' }, { etiqueta: 'Solicitudes de compra', to: bandeja }, { etiqueta: 'Detalle' }]} />
         <EstadoVacio
           titulo="Solicitud no encontrada"
           descripcion="No existe ninguna solicitud con ese enlace."
-          accion={<Link to="/central/solicitudes" className={clasesBoton('secundario')}>Ir a las solicitudes</Link>}
+          accion={<Link to={bandeja} className={clasesBoton('secundario')}>Ir a las solicitudes</Link>}
         />
       </div>
     );
@@ -106,7 +120,7 @@ export function DetalleSolicitudCentral() {
     <div>
       <Cabecera
         titulo={s.numero}
-        migas={[{ etiqueta: 'Inicio', to: '/central' }, { etiqueta: 'Solicitudes de compra', to: '/central/solicitudes' }, { etiqueta: s.numero }]}
+        migas={[{ etiqueta: 'Inicio', to: '/central' }, { etiqueta: 'Solicitudes de compra', to: bandeja }, { etiqueta: s.numero }]}
         descripcion={
           <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
             <EstadoYPorte solicitud={s} />
@@ -116,7 +130,7 @@ export function DetalleSolicitudCentral() {
         }
         acciones={
           <>
-            <Link to="/central/solicitudes" className={clasesBoton('fantasma')}>
+            <Link to={bandeja} className={clasesBoton('fantasma')}>
               <ArrowLeft size={15} aria-hidden="true" /> Solicitudes
             </Link>
             {siguiente ? (

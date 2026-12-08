@@ -60,6 +60,31 @@ describe('shell y router con sesión real', () => {
     expect(screen.getByTestId('sidebar')).toHaveAttribute('data-rol', 'central');
   });
 
+  it('Central no tiene campos de búsqueda deshabilitados y su inicio trae las dos listas de trabajo', async () => {
+    sesion('usr-central');
+    const { container } = render(<RouterProvider router={createMemoryRouter(rutas, { initialEntries: ['/central'] })} />);
+    expect(await screen.findByRole('heading', { name: 'Solicitudes por tramitar' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tarifas por revisar' })).toBeInTheDocument();
+    expect(container.querySelectorAll('input:disabled')).toHaveLength(0);
+    expect(screen.getByTestId('contador-solicitudes')).toHaveAttribute('href', '/central/solicitudes?estado=pendientes');
+    expect(screen.getByRole('link', { name: 'Nueva carga' })).toBeInTheDocument();
+  });
+
+  it('la bandeja de Central filtra por número, garden o proveedor desde el campo de búsqueda', async () => {
+    sesion('usr-central');
+    const u = userEvent.setup();
+    montar('/central/solicitudes');
+    const campo = await screen.findByRole('searchbox', { name: 'Buscar por número, garden o proveedor' });
+    const total = screen.getAllByTestId('solicitud-central').length;
+    await u.type(campo, 'SOL-2026-0003');
+    expect(screen.getAllByTestId('solicitud-central')).toHaveLength(1);
+    await u.clear(campo);
+    await u.type(campo, 'zzzz');
+    expect(screen.queryAllByTestId('solicitud-central')).toHaveLength(0);
+    await u.clear(campo);
+    expect(screen.getAllByTestId('solicitud-central')).toHaveLength(total);
+  });
+
   it('una ruta desconocida muestra «No encontrado»', async () => {
     montar('/socio/inexistente');
     expect(await screen.findByText('No encontrado')).toBeInTheDocument();
@@ -90,6 +115,21 @@ describe('guardas por sesión', () => {
     const r1 = montar('/socio/pedido');
     expect(await screen.findByRole('heading', { name: 'Accede al portal' })).toBeInTheDocument();
     expect(r1.state.location.pathname).toBe('/acceso');
+  });
+  it('en modo guiado, el aviso de otro perfil ofrece cambiar al de la sección y se queda en ella; en libre no', async () => {
+    sesion('usr-berroa', 'guiado');
+    const u = userEvent.setup();
+    const r = montar('/central/solicitudes');
+    await u.click(await screen.findByRole('button', { name: 'Cambiar a Central' }));
+    expect(useDemo.getState().estado.sesion?.usuarioId).toBe('usr-central');
+    expect(await screen.findByRole('heading', { name: 'Solicitudes de compra' })).toBeInTheDocument();
+    expect(r.state.location.pathname).toBe('/central/solicitudes');
+  });
+  it('en modo libre el aviso de otro perfil no ofrece cambiar de perfil', async () => {
+    sesion('usr-berroa', 'libre');
+    montar('/central/solicitudes');
+    expect(await screen.findByText('Esta sección es de otro perfil')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Cambiar a/ })).toBeNull();
   });
   it('sin sesión, /central también lleva a /acceso', async () => {
     sesion(null);
@@ -170,6 +210,9 @@ describe('/acceso', () => {
     expect(screen.getByRole('combobox', { name: 'Producto, referencia, EAN o proveedor' })).toBeInTheDocument();
     await r.navigate('/socio/pedido');
     expect(await screen.findAllByRole('search')).toHaveLength(1);
+    await r.navigate('/socio/'); // con barra final sigue siendo el inicio
+    await screen.findByRole('heading', { name: 'Catálogo de compras' });
+    expect(screen.getAllByRole('search')).toHaveLength(1);
   });
   it('«Cerrar sesión» del shell cierra la sesión y lleva a /acceso', async () => {
     sesion('usr-berroa');

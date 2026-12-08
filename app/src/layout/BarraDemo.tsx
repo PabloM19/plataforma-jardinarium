@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp, Info, RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
+import { useVistaPrevia } from '../store/vista-previa';
 import { usuarios } from '../data/escenario-demo';
 import { formatFecha } from '../domain/fechas';
 import { useDemo } from '../store/demo';
@@ -41,9 +42,12 @@ export function BarraDemo() {
     return () => window.removeEventListener('keydown', alPulsar);
   }, [verOrigen]);
 
+  // Si se mira la ficha de una publicación como socio, volver a Central devuelve a esa publicación.
+  const vistaPrevia = useVistaPrevia();
   const cambiarPerfil = (id: string) => {
     entrar(id);
-    navigate(usuarios.find((u) => u.id === id)?.rol === 'central' ? '/central' : '/socio');
+    const central = usuarios.find((u) => u.id === id)?.rol === 'central';
+    navigate(central ? (vistaPrevia ? `/central/lotes/${encodeURIComponent(vistaPrevia.loteId)}` : '/central') : '/socio');
   };
   const confirmar = () => {
     reiniciar();
@@ -81,7 +85,7 @@ export function BarraDemo() {
 
   return (
     <>
-      <div data-testid="barra-demo" data-modo={modo} data-plegada="false" role="region" aria-label="Barra de demo" className="sticky top-0 z-50 flex h-9 shrink-0 items-center gap-2 bg-marca-oscuro px-2 text-[12px] text-white/85 shadow-[0_1px_0_rgba(255,255,255,0.08)] sm:gap-3 sm:px-4">
+      <div data-testid="barra-demo" data-modo={modo} data-plegada="false" role="region" aria-label="Barra de demo" className="sticky top-0 z-50 flex h-9 shrink-0 items-center gap-1 bg-marca-oscuro px-1.5 text-[12px] text-white/85 shadow-[0_1px_0_rgba(255,255,255,0.08)] sm:gap-3 sm:px-4">
         <span className="hidden shrink-0 items-center gap-1.5 font-semibold text-white xl:inline-flex">
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-lima" />
           Demo
@@ -112,7 +116,7 @@ export function BarraDemo() {
           </div>
         )}
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-3">
           <div role="group" aria-label="Modo de la demo" className="inline-flex rounded-md bg-white/10 p-0.5">
             {(
               [
@@ -139,7 +143,7 @@ export function BarraDemo() {
                 aria-label="Perfil de la demo"
                 value={usuarioId}
                 onChange={(e) => cambiarPerfil(e.target.value)}
-                className="h-6 max-w-[5.5rem] rounded-md border-0 bg-white/10 py-0 pl-2 pr-1 text-[12px] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-lima sm:max-w-none [&>option]:bg-white [&>option]:text-texto"
+                className="h-6 max-w-[5.5rem] rounded-md border-0 bg-white/10 py-0 pl-1.5 pr-0.5 text-[12px] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-lima sm:max-w-none [&>option]:bg-white [&>option]:text-texto"
               >
                 {usuarioId === '' && (
                   <option value="" disabled>
@@ -160,10 +164,10 @@ export function BarraDemo() {
             onClick={() => setConfirmando(true)}
             aria-label="Reiniciar demo"
             title="Reiniciar demo"
-            className="inline-flex h-6 items-center gap-1.5 rounded-md px-1 font-semibold text-white/85 hover:bg-white/10 hover:text-white sm:px-2"
+            className="inline-flex h-6 items-center gap-1 rounded-md px-1 font-semibold text-white/85 hover:bg-white/10 hover:text-white sm:gap-1.5 sm:px-2"
           >
             <RotateCcw size={13} aria-hidden="true" />
-            <span className="sm:hidden">Reiniciar</span>
+            <span className="hidden min-[380px]:inline sm:hidden">Reiniciar</span>
             <span className="hidden sm:inline">Reiniciar demo</span>
           </button>
           {botonPlegar}
