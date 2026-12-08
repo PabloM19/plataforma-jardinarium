@@ -1,10 +1,10 @@
-import { Camera, CalendarClock, FileSpreadsheet, FileText, Globe, History, Leaf, RefreshCw, type LucideIcon } from 'lucide-react';
+import { Camera, CalendarClock, CheckCircle2, Clock, FileSpreadsheet, FileText, Globe, History, Leaf, RefreshCw, TimerOff, type LucideIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { DISPONIBLES_VIVERO, ROTULO_DATO_PORTAL, type DisponibleVivero, type FormatoOrigen } from '../../data/disponibles-vivero';
 import { recuentoPorProveedor } from '../../domain/catalogo-vista';
 import { formatFecha, formatNumero } from '../../domain/fechas';
-import { estadoVigencia, PLAZO_VIGENCIA_DIAS } from '../../domain/vigencia';
+import { antiguedadDias, AVISO_VIGENCIA_DIAS, estadoVigencia, filasVigencia, PLAZO_VIGENCIA_DIAS, resumenVigencia, type EstadoVigencia } from '../../domain/vigencia';
 import { useDemo } from '../../store/demo';
 import { useProductos, useProveedores } from '../../store/hooks';
 import { ActualizarDisponibleModal } from '../../ui/ActualizarDisponibleModal';
@@ -15,6 +15,34 @@ import { Cabecera } from '../../ui/Cabecera';
 import { NotaDemo } from '../../ui/NotaDemo';
 import { Tarjeta } from '../../ui/Tarjeta';
 import { useHoy } from '../../ui/useAhora';
+
+const BARRA: Record<EstadoVigencia, string> = { actualizado: 'bg-exito', vence_pronto: 'bg-aviso', fuera_de_plazo: 'bg-error' };
+
+function Indicador({ icono: Icono, titulo, valor, tono, testid }: { icono: LucideIcon; titulo: string; valor: number; tono: string; testid: string }) {
+  return (
+    <div className="flex items-center gap-4 rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
+      <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tono}`}><Icono size={24} aria-hidden="true" /></span>
+      <div>
+        <div data-testid={testid} className="cifras text-3xl font-bold leading-none text-marca-oscuro">{formatNumero(valor)}</div>
+        <div className="mt-1 text-sm text-texto-suave">{titulo}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Antigüedad del disponible frente al plazo: «hace N días · plazo 7» y una barrita que se llena con los días. */
+function Antiguedad({ dias, estado }: { dias: number; estado: EstadoVigencia }) {
+  return (
+    <div data-testid="antiguedad-disponible" className="flex items-center gap-3 text-sm text-texto-suave">
+      <span className="cifras whitespace-nowrap">
+        {dias === 0 ? 'hoy' : `hace ${dias} ${dias === 1 ? 'día' : 'días'}`} · plazo {PLAZO_VIGENCIA_DIAS}
+      </span>
+      <span aria-hidden="true" className="h-1.5 min-w-10 flex-1 overflow-hidden rounded-full bg-fondo">
+        <span className={`block h-full rounded-full ${BARRA[estado]}`} style={{ width: `${Math.min(100, (dias / PLAZO_VIGENCIA_DIAS) * 100)}%` }} />
+      </span>
+    </div>
+  );
+}
 
 const ICONO: Record<FormatoOrigen, LucideIcon> = { Web: Globe, JSON: Leaf, XLS: FileSpreadsheet, PDF: FileText };
 
@@ -46,6 +74,7 @@ function TarjetaDisponible({ origen, articulos, actualizadoEl, ahora, onActualiz
           </div>
           <BadgeVigencia estado={estadoVigencia(actualizadoEl, ahora)} />
         </div>
+        <Antiguedad dias={antiguedadDias(actualizadoEl, ahora)} estado={estadoVigencia(actualizadoEl, ahora)} />
         <dl className="grid grid-cols-2 gap-3 text-sm">
           {articulos !== null && (
             <div className="rounded-xl bg-fondo px-3 py-2.5">
@@ -82,6 +111,7 @@ export function Disponibles() {
   const ahora = useHoy();
   const [abierto, setAbierto] = useState<string | null>(null);
   const origen = DISPONIBLES_VIVERO.find((d) => d.id === abierto);
+  const r = resumenVigencia(filasVigencia({ disponiblesActualizadosEl: fechas }, ahora));
   const fechaDe = (d: DisponibleVivero) => fechas[d.id] ?? d.actualizadoEl;
 
   return (
@@ -89,9 +119,13 @@ export function Disponibles() {
       <Cabecera
         titulo="Disponibles de vivero"
         migas={[{ etiqueta: 'Inicio', to: '/central' }, { etiqueta: 'Disponibles' }]}
-        descripcion={`Los ${DISPONIBLES_VIVERO.length} orígenes de disponible de Planta Viva. Cada uno se actualiza a su manera y es vigente ${PLAZO_VIGENCIA_DIAS} días.`}
-        acciones={<Link to="/central/vigencia" className="text-sm font-semibold text-marca hover:underline">Ver el control de vigencia</Link>}
+        descripcion={`Los ${DISPONIBLES_VIVERO.length} orígenes de disponible de Planta Viva. Cada uno se actualiza a su manera. Un disponible es vigente ${PLAZO_VIGENCIA_DIAS} días desde su última actualización; «Vence pronto» avisa cuando quedan ${AVISO_VIGENCIA_DIAS} días o menos.`}
       />
+      <section aria-label="Resumen de vigencia" className="grid gap-4 sm:grid-cols-3">
+        <Indicador icono={CheckCircle2} titulo="Al día" valor={r.alDia} tono="bg-exito-soft text-exito" testid="vigencia-al-dia" />
+        <Indicador icono={Clock} titulo="Vencen pronto" valor={r.vencenPronto} tono="bg-aviso-soft text-aviso" testid="vigencia-pronto" />
+        <Indicador icono={TimerOff} titulo="Fuera de plazo" valor={r.fueraDePlazo} tono="bg-error-soft text-error" testid="vigencia-fuera" />
+      </section>
       <NotaDemo>
         Fotos pendientes y fechas de partida: {ROTULO_DATO_PORTAL}. La actualización es simulada: no se lee el contenido de los archivos.
       </NotaDemo>

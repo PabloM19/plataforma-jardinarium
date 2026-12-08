@@ -14,18 +14,23 @@ test.beforeEach(async ({ page }) => {
 const aCent = (texto: string) => Math.round(Number(texto.replace(/[^\d,]/g, '').replace(',', '.')) * 100);
 const menu = (page: Page) => page.getByRole('navigation', { name: 'Menú de Central' });
 
-test('el menú de Central se agrupa, tiene un solo «Catálogos» y ningún enlace lleva a «No encontrado»', async ({ page }) => {
+test('el menú de Central tiene cinco entradas, un solo «Catálogos» y ningún enlace del menú ni de las pestañas lleva a «No encontrado»', async ({ page }) => {
   await entrarComo(page, 'central');
-  await expect(menu(page).getByRole('group', { name: 'Pedidos' })).toBeVisible();
-  await expect(menu(page).getByRole('group', { name: 'Catálogos y disponibles' })).toBeVisible();
+  await expect(menu(page).getByRole('group')).toHaveCount(0);
   await expect(menu(page)).not.toContainText('Pronto');
   await expect(menu(page).getByRole('link', { name: /Catálogos/ })).toHaveCount(1);
   const destinos = await menu(page).getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
-  expect(destinos.length).toBeGreaterThanOrEqual(5);
+  expect(destinos).toHaveLength(5);
   for (const href of destinos) {
     await page.goto(href);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     await expect(page.getByText('No encontrado')).toHaveCount(0);
+    const pestanas = await page.getByRole('navigation', { name: /^Pestañas de/ }).getByRole('link').evaluateAll((as) => as.map((a) => a.getAttribute('href')!));
+    for (const pestana of pestanas) {
+      await page.goto(pestana);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await expect(page.getByText('No encontrado')).toHaveCount(0);
+    }
   }
 });
 
@@ -72,7 +77,8 @@ test('pedidos a proveedores: tantos como calcula el dominio, con el importe del 
   const esperados = pedidosAProveedor(estado, proveedores);
   expect(esperados).toHaveLength(5);
   await entrarComo(page, 'central');
-  await menu(page).getByRole('link', { name: 'Pedidos a proveedores' }).click();
+  await menu(page).getByRole('link', { name: 'Pedidos' }).click();
+  await page.getByRole('navigation', { name: 'Pestañas de Pedidos' }).getByRole('link', { name: 'A proveedores' }).click();
   await expect(page).toHaveURL(/\/central\/pedidos-proveedores$/);
   await expect(page.getByTestId('fila-pedido-proveedor')).toHaveCount(esperados.length);
   await expect(page.getByTestId('total-pedidos')).toHaveText(String(esperados.length));

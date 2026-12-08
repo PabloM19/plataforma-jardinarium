@@ -53,7 +53,8 @@ test('Berroa pide en una campaña, ve su CAM-… y Central lo ve con el mismo im
   await expect(suyo.getByTestId('a-confirmar-campana')).toContainText('1 a confirmar');
 
   await entrarComo(page, 'central');
-  await page.getByRole('link', { name: 'Pedidos de campaña' }).click();
+  await page.getByRole('navigation', { name: 'Menú de Central' }).getByRole('link', { name: 'Pedidos' }).click();
+  await page.getByRole('navigation', { name: 'Pestañas de Pedidos' }).getByRole('link', { name: 'De campaña' }).click();
   await expect(page.getByTestId('total-pedidos-campana')).toHaveText(String(previos + 1));
   const fila = page.locator(`[data-pedido="${num}"]`);
   await expect(fila).toContainText('Berroa Garden');

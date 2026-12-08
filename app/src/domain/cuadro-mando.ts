@@ -175,7 +175,8 @@ export function actividadReciente(estado: DatosCuadro, proveedores: Proveedores,
   }
   for (const d of DISPONIBLES_VIVERO) {
     const el = estado.disponiblesActualizadosEl[d.id];
-    if (el) eventos.push({ clave: `dis-${d.id}`, el, tipo: 'disponible', titulo: `Disponible de ${d.nombre} actualizado`, detalle: d.actualizacion });
+    // Solo los disponibles actualizados durante la demo: la fecha de partida del portal no es actividad de la red.
+    if (el && el !== d.actualizadoEl) eventos.push({ clave: `dis-${d.id}`, el, tipo: 'disponible', titulo: `Disponible de ${d.nombre} actualizado`, detalle: d.actualizacion });
   }
   return eventos.sort((a, b) => b.el.localeCompare(a.el) || a.clave.localeCompare(b.clave)).slice(0, limite);
 }
