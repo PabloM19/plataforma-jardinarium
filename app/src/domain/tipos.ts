@@ -195,6 +195,8 @@ export interface EstadoDemo {
   carritosActualizadosEl: Record<string, string>;
   /** Pedidos de campaña enviados por los gardens, en orden de envío. */
   pedidosCampana: PedidoCampana[];
+  /** Última actualización del disponible de cada vivero (ISO), por id de origen. */
+  disponiblesActualizadosEl: Record<string, string>;
 }
 
 /** Catálogo base derivado de la semilla (no persistido). */

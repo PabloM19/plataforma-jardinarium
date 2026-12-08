@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown, FilePlus2, Inbox, Library } from 'lucide-react';
+import { ArrowRight, BarChart3, ChevronDown, FilePlus2, Inbox, Library } from 'lucide-react';
 import { Link } from 'react-router';
 import { gardenPorId } from '../../data/escenario-demo';
 import { MAPA_PORTAL, rutaSinConsulta } from '../../data/mapa-portal';
@@ -119,6 +119,23 @@ export function InicioCentral() {
           </div>
         </article>
       </section>
+
+      <Link
+        to="/central/cuadro-mando"
+        data-testid="acceso-cuadro-mando"
+        className="group flex flex-wrap items-center gap-4 rounded-2xl border border-transparent bg-gradient-to-r from-marca-oscuro to-marca p-5 text-white shadow-ambiental transition hover:shadow-lg hover:shadow-marca/20"
+      >
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/15 text-lima">
+          <BarChart3 size={22} aria-hidden="true" />
+        </span>
+        <span className="min-w-0 flex-1 basis-56">
+          <span className="block text-lg font-semibold">Cuadro de mando</span>
+          <span className="block text-sm text-white/80">Importes, socios, proveedores y campañas de un vistazo.</span>
+        </span>
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-lima">
+          Abrir <ArrowRight size={16} aria-hidden="true" className="transition group-hover:translate-x-1" />
+        </span>
+      </Link>
 
       {estado.modo === 'guiado' && (
         <details data-testid="mapa-portal" className="group rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">

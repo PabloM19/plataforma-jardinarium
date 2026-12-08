@@ -1,4 +1,4 @@
-import { Home, Inbox, Library, Megaphone, ShoppingCart, Truck, type LucideIcon } from 'lucide-react';
+import { BarChart3, Home, Inbox, Library, Megaphone, Sprout, ShoppingCart, TimerReset, Truck, type LucideIcon } from 'lucide-react';
 
 /** Qué contador lleva la entrada a la derecha (los calcula `domain/selectores`). */
 export type InsigniaMenu = 'pendientes' | 'catalogos';
@@ -36,6 +36,15 @@ export const GRUPOS_MENU_CENTRAL: GrupoMenu[] = [
   {
     id: 'catalogos',
     titulo: 'Catálogos y disponibles',
-    entradas: [{ to: '/central/catalogos', etiqueta: 'Catálogos', icono: Library, insignia: 'catalogos' }],
+    entradas: [
+      { to: '/central/catalogos', etiqueta: 'Catálogos', icono: Library, insignia: 'catalogos' },
+      { to: '/central/disponibles', etiqueta: 'Disponibles', icono: Sprout },
+      { to: '/central/vigencia', etiqueta: 'Control de vigencia', icono: TimerReset },
+    ],
+  },
+  {
+    id: 'actividad',
+    titulo: 'Actividad',
+    entradas: [{ to: '/central/cuadro-mando', etiqueta: 'Cuadro de mando', icono: BarChart3 }],
   },
 ];

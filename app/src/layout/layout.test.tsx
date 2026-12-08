@@ -62,16 +62,17 @@ describe('shell y router con sesión real', () => {
     expect(screen.getByTestId('sidebar')).toHaveAttribute('data-rol', 'central');
   });
 
-  it('el menú de Central agrupa Pedidos y Catálogos y disponibles, solo enlaza a rutas que existen y un único enlace dice «Catálogos»', async () => {
+  it('el menú de Central agrupa Pedidos, Catálogos y disponibles y Actividad, solo enlaza a rutas que existen y un único enlace dice «Catálogos»', async () => {
     sesion('usr-central');
     montar('/central');
     const menu = await screen.findByRole('navigation', { name: 'Menú de Central' });
     expect(within(menu).getByRole('group', { name: 'Pedidos' })).toBeInTheDocument();
     expect(within(menu).getByRole('group', { name: 'Catálogos y disponibles' })).toBeInTheDocument();
+    expect(within(menu).getByRole('group', { name: 'Actividad' })).toBeInTheDocument();
     expect(menu).not.toHaveTextContent('Pronto');
     expect(within(menu).getAllByRole('link', { name: /Catálogos/ })).toHaveLength(1);
     const enlaces = within(menu).getAllByRole('link').map((a) => a.getAttribute('href')!);
-    expect(enlaces).toEqual(['/central', '/central/solicitudes', '/central/carritos', '/central/pedidos-proveedores', '/central/pedidos-campana', '/central/catalogos']);
+    expect(enlaces).toEqual(['/central', '/central/solicitudes', '/central/carritos', '/central/pedidos-proveedores', '/central/pedidos-campana', '/central/catalogos', '/central/disponibles', '/central/vigencia', '/central/cuadro-mando']);
     for (const href of enlaces) {
       const ultima = matchRoutes(rutas, href)?.at(-1);
       expect(ultima?.route.path, href).not.toBe('*');
@@ -89,7 +90,7 @@ describe('shell y router con sesión real', () => {
     montar('/central');
     await u.click(await screen.findByRole('button', { name: 'Plegar menú lateral' }));
     const separadores = within(screen.getByRole('navigation', { name: 'Menú de Central' })).getAllByRole('separator');
-    expect(separadores.map((x) => x.getAttribute('title'))).toEqual(['Pedidos', 'Catálogos y disponibles']);
+    expect(separadores.map((x) => x.getAttribute('title'))).toEqual(['Pedidos', 'Catálogos y disponibles', 'Actividad']);
   });
   it('en modo guiado el inicio de Central trae «Dónde está cada pantalla del portal actual» y en libre no', async () => {
     sesion('usr-central', 'guiado');

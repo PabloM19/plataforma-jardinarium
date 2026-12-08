@@ -1,10 +1,11 @@
-import { ArrowRight, CalendarClock, Info, ScanBarcode } from 'lucide-react';
+import { ArrowRight, CalendarClock, Info, ScanBarcode, Sprout } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import type { SemillaProveedor } from '../../data/esquema-semilla';
 import { areaDeProveedor, areaPorId, type AreaId } from '../../domain/areas';
 import { etiquetaVersionCorta, recuentoPorProveedor, tarifaAntigua, textoActualizacion, textoCondiciones } from '../../domain/catalogo-vista';
-import { formatNumero } from '../../domain/fechas';
+import { formatFecha, formatNumero } from '../../domain/fechas';
+import { useDemo } from '../../store/demo';
 import { useProductos, useProveedores, useVersion } from '../../store/hooks';
 import { useHoy } from '../../ui/useAhora';
 import { Badge } from '../../ui/Badge';
@@ -14,6 +15,7 @@ import { EstadoVacio } from '../../ui/EstadoVacio';
 
 function TarjetaProveedor({ proveedor, articulos }: { proveedor: SemillaProveedor; articulos: number }) {
   const version = useVersion(proveedor.id);
+  const disponibleEl = useDemo((s) => s.estado.disponiblesActualizadosEl[proveedor.id]);
   const antigua = tarifaAntigua(version, useHoy()).desactualizada;
   const cond = textoCondiciones(proveedor);
   const disponible = proveedor.conArticulos;
@@ -43,6 +45,12 @@ function TarjetaProveedor({ proveedor, articulos }: { proveedor: SemillaProveedo
           {textoActualizacion(version)}
         </span>
       </div>
+      {disponibleEl && (
+        <div data-testid="disponible-actualizado-socio" className="mt-2 flex items-center gap-2 text-sm font-semibold text-planta">
+          <Sprout size={15} aria-hidden="true" className="shrink-0" />
+          <span className="cifras">Disponible actualizado el {formatFecha(disponibleEl)}</span>
+        </div>
+      )}
       {disponible && (
         <div className="mt-4 rounded-xl bg-fondo px-3 py-2.5 text-xs text-texto-suave">
           <div className="mb-0.5 flex items-center gap-1 font-semibold uppercase tracking-wide text-texto">
