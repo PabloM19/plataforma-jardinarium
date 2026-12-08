@@ -20,10 +20,10 @@ Para la reunión del 10/12/2026, 14:00. Qué pulsar y qué se ve, paso a paso. L
 3. **Elige el modo en la barra oscura.**
    - «Guiado»: aparece el «Guion de la demo» (4 pasos, con «Ir» en cada uno) y el desplegable «Perfil» para saltar de usuario sin pasar por el acceso. El guion arranca plegado: pulsa el chevrón (Desplegar el guion) para ver los cuatro pasos. Los pasos se marcan solos cuando haces la acción.
    - «Libre»: sin guion ni desplegable. Para cambiar de usuario, pulsa «Cerrar sesión» (icono de salida en el pie del menú lateral) y entra de nuevo desde la pantalla de acceso.
-   - Esta guía sirve para los dos. Donde dice «cambia a», en guiado usa el desplegable «Perfil»; en libre, «Cerrar sesión» y el botón «Entrar como» del perfil que toque.
-4. **Entra desde la pantalla de acceso.** Hay tres botones, un clic cada uno, con el correo a la vista:
+   - Esta guía sirve para los dos. Donde dice «cambia a», en guiado usa el desplegable «Perfil»; en libre, «Cerrar sesión» y «Entrar en la demo» y el botón «Entrar como» del perfil que toque.
+4. **Entra desde la pantalla de acceso.** La pantalla es un acceso limpio («Acceder al portal»). Pulsa «Entrar en la demo» y se despliegan tres botones, un clic cada uno. Los usuarios se identifican por organización y cargo, nunca por nombre de persona:
 
-| Botón | Quién es | Correo | Qué ve |
+| Botón (dentro de «Entrar en la demo») | Quién es | Correo del formulario | Qué ve |
 |---|---|---|---|
 | «Entrar como Central» | Compras y tramitación, Central de compras | `central@jardinarium.example` | Solicitudes de todos los gardens y las tarifas de los proveedores |
 | «Entrar como Berroa» | Responsable de compras, Berroa Garden | `compras@berroagarden.example` | El catálogo y solo las solicitudes de Berroa |
@@ -63,7 +63,7 @@ Opcional en guiado, desde esta pantalla: «Ver como socio (Berroa Garden)» abre
 
 ### Parte 2 · Berroa ve el precio nuevo y pide
 
-1. Cambia a Berroa (el botón «Entrar como Berroa» en libre; en guiado, el desplegable «Perfil» → «Berroa Garden»). Llegas a «Catálogo de compras»: un único buscador, las áreas «Brico», «Deco» y «Planta Viva», «Pedido por escáner» y «Tarifas actualizadas» (FANSA - DEROMA sale con v2).
+1. Cambia a Berroa («Entrar en la demo» → «Entrar como Berroa» en libre; en guiado, el desplegable «Perfil» → «Berroa Garden»). Llegas a «Catálogo de compras»: un único buscador, las áreas «Brico», «Deco» y «Planta Viva», «Pedido por escáner» y «Tarifas actualizadas» (FANSA - DEROMA sale con v2).
 2. Abre el catálogo de FANSA, por cualquiera de estos caminos:
    - guiado: «Ir» del paso 3 (lo abre ya filtrado a las novedades);
    - escribe FANSA en el buscador «Producto, referencia, EAN o proveedor» y elige «FANSA - DEROMA» en el grupo «Proveedores»;
@@ -208,10 +208,10 @@ Qué decir: el importe es siempre mercancía neta sin porte, con la misma defini
 Qué enseña: las pantallas de gestión del portal actual, con datos de demo. Son de lectura: las acciones que el portal real tiene («Añadir usuario», «Guardar», «Enviar prueba», «Cambiar contraseña», «Completar fotos que faltan») explican con «En la demo no se ejecuta…» qué harían en la implantación.
 
 1. Como Central, abre «Catálogos» en el menú y la pestaña «Fotografías». En «Catálogos de proveedor» hay una tarjeta por proveedor con su barra de artículos con foto y sin foto; pulsa una (por ejemplo COPLANT, que tiene artículos sin foto) y debajo salen los primeros artículos sin foto, con el emblema de la marca en lugar de la imagen. En «Disponibles de vivero», las fotos pendientes de cada vivero (dato del portal a 08/12/2026). Pulsa «Completar fotos que faltan».
-2. Abre «Administración» en el menú: se abre en «Usuarios» (las pestañas de arriba son «Usuarios», «Correo» y «Rendimiento»). Dentro hay tres pestañas de perfil: «Administradores» (3 personas de demo), «Proveedores» (los 7 de la demo, con su área, nº de artículos y tarifa vigente) y «Socios» (los 2 gardens, con solicitudes, pedidos de campaña y última actividad). En la pestaña «Socios», escribe «cornell» en «Buscar por nombre»: queda Cornellà. «Añadir usuario» no se ejecuta.
+2. Abre «Administración» en el menú: se abre en «Usuarios» (las pestañas de arriba son «Usuarios», «Correo» y «Rendimiento»). Dentro hay tres pestañas de perfil: «Administradores» (3 cargos de demo: «Compras y tramitación», «Dirección de compras» y «Administración del portal»), «Proveedores» (los 7 de la demo, con su área, nº de artículos y tarifa vigente) y «Socios» (los 2 gardens, con solicitudes, pedidos de campaña y última actividad). En la pestaña «Socios», escribe «cornell» en «Buscar por nombre»: queda Cornellà. «Añadir usuario» no se ejecuta.
 3. Abre la pestaña «Correo» (la pantalla «Configuración»): «Remitente» y «Servidor de correo» con valores de ejemplo (`.example`, puerto 587, STARTTLS), el recordatorio semanal de disponibles atrasados (con cuántos viveros lo recibirían hoy y un enlace a «Disponibles») y «Últimos envíos», una fila por solicitud, pedido a proveedor y pedido de campaña. «Aceptado» significa que el servidor aceptó el envío, no que llegara a la bandeja.
 4. Abre la pestaña «Rendimiento»: «Esta visita» mide de verdad, con el navegador, el primer byte, el DOM y la carga («Sin medición» si el navegador no da el dato), y «Fotografías optimizadas» cuenta las fotos con copia local. Es una medición local de esta visita, no el rendimiento general del portal.
-5. Pulsa tu nombre en el bloque del usuario, al pie del menú («Mi cuenta»): ficha del usuario en sesión (Laia Soler, `central@jardinarium.example`) con «Cambiar contraseña» y «Guardar cambios», que no se ejecutan.
+5. Pulsa el bloque del usuario, al pie del menú («Mi cuenta»): ficha del usuario en sesión (cargo «Compras y tramitación», organización «Jardinarium · Central de compras», `central@jardinarium.example`) con «Cambiar contraseña» y «Guardar cambios», que no se ejecutan.
 
 Qué decir: cada pantalla del portal actual tiene su sitio en la demo. Lo que queda fuera (el importador «Sustituir catálogo completo» / «Actualizar únicamente precios», la edición de artículo y las altas reales de usuario) está en «Catálogos», en la línea «Fuera de esta demo», y en el desplegable del inicio de Central en modo guiado, con su motivo.
 

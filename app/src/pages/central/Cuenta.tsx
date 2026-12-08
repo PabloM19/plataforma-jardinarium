@@ -1,5 +1,5 @@
 import { KeyRound } from 'lucide-react';
-import { gardenPorId } from '../../data/escenario-demo';
+import { organizacionDe } from '../../data/escenario-demo';
 import { useUsuario } from '../../store/hooks';
 import { AccionDemo } from '../../ui/AccionDemo';
 import { Avatar } from '../../ui/Avatar';
@@ -12,9 +12,8 @@ import { Tarjeta } from '../../ui/Tarjeta';
 export function Cuenta() {
   const usuario = useUsuario();
   if (!usuario) return null;
-  const organizacion = usuario.gardenId ? (gardenPorId(usuario.gardenId)?.nombre ?? '') : 'Jardinarium · Central de compras';
+  const organizacion = organizacionDe(usuario);
   const campos = [
-    { clave: 'Nombre', valor: usuario.nombre },
     { clave: 'Cargo', valor: usuario.cargo },
     { clave: 'Correo', valor: usuario.email },
     { clave: 'Organización', valor: organizacion },
@@ -25,9 +24,10 @@ export function Cuenta() {
       <NotaDemo>Usuario de demo con datos ficticios. La demo no guarda cambios de cuenta.</NotaDemo>
       <Tarjeta data-testid="ficha-cuenta" className="max-w-3xl space-y-5">
         <div className="flex items-center gap-4">
-          <Avatar nombre={usuario.nombre} className="h-16 w-16 text-xl" />
+          <Avatar nombre={organizacion} className="h-16 w-16 text-xl" />
           <div className="min-w-0">
-            <div className="truncate text-xl font-bold text-marca-oscuro">{usuario.nombre}</div>
+            <div className="truncate text-xl font-bold text-marca-oscuro">{usuario.cargo}</div>
+            <div className="truncate text-sm text-texto-suave">{organizacion}</div>
             <div className="mt-1"><Badge tono="lima">Central</Badge></div>
           </div>
         </div>

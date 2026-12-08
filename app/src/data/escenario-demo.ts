@@ -22,14 +22,13 @@ export interface Garden {
 }
 export interface UsuarioDemo {
   id: string;
-  nombre: string; // ficticio
   rol: 'socio' | 'central';
   gardenId: string | null;
   /** Correo ficticio (dominio .example) para el formulario de acceso de la demo. */
   email: string;
   /** Etiqueta corta del perfil (selector de la barra de demo y botones de acceso). */
   etiqueta: string;
-  /** Cargo ficticio, solo para dar contexto en la pantalla de acceso. */
+  /** Cargo del usuario en su organización (los usuarios se identifican por organización y cargo, no por nombre). */
   cargo: string;
 }
 
@@ -50,9 +49,9 @@ export const gardens: Garden[] = [
 ];
 
 export const usuarios: UsuarioDemo[] = [
-  { id: 'usr-berroa', nombre: 'Marta Ferrer', etiqueta: 'Berroa', rol: 'socio', gardenId: 'berroa', email: 'compras@berroagarden.example', cargo: 'Responsable de compras' },
-  { id: 'usr-cornella', nombre: 'Jordi Vidal', etiqueta: 'Cornellà', rol: 'socio', gardenId: 'cornella', email: 'planta@gardencornella.example', cargo: 'Jefe de sección de planta' },
-  { id: 'usr-central', nombre: 'Laia Soler', etiqueta: 'Central', rol: 'central', gardenId: null, email: 'central@jardinarium.example', cargo: 'Compras y tramitación' },
+  { id: 'usr-berroa', etiqueta: 'Berroa', rol: 'socio', gardenId: 'berroa', email: 'compras@berroagarden.example', cargo: 'Responsable de compras' },
+  { id: 'usr-cornella', etiqueta: 'Cornellà', rol: 'socio', gardenId: 'cornella', email: 'planta@gardencornella.example', cargo: 'Jefe de sección de planta' },
+  { id: 'usr-central', etiqueta: 'Central', rol: 'central', gardenId: null, email: 'central@jardinarium.example', cargo: 'Compras y tramitación' },
 ];
 
 /**
@@ -243,6 +242,14 @@ export function aplicarCondicionesDemo(proveedores: SemillaProveedor[]): Semilla
   });
 }
 
+/** Organización del usuario: su garden, o la Central de compras. */
+export function organizacionDe(u: UsuarioDemo): string {
+  return u.gardenId ? (gardenPorId(u.gardenId)?.nombre ?? '') : 'Jardinarium · Central de compras';
+}
+/** Cómo consta el usuario en los historiales («por …»): su garden, o «Central de compras». */
+export function actorDe(u: UsuarioDemo): string {
+  return u.gardenId ? (gardenPorId(u.gardenId)?.nombre ?? u.gardenId) : 'Central de compras';
+}
 export function usuarioPorId(id: string): UsuarioDemo | undefined {
   return usuarios.find((u) => u.id === id);
 }

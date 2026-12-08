@@ -9,6 +9,7 @@ import { useDemo } from '../store/demo';
 import { useProductos, useProveedores } from '../store/hooks';
 import { ImagenProducto } from '../ui/ImagenProducto';
 import { rutaProducto } from '../ui/TarjetaProducto';
+import { Desplegable } from '../ui/Desplegable';
 
 const MAX_SUGERENCIAS = 6;
 const MAX_PROVEEDORES = 3;
@@ -163,17 +164,14 @@ export function BuscadorCatalogo({ variante }: { variante: VarianteBuscador }) {
         </div>
         {grande && (
           <div className="mt-2 flex gap-2">
-            <select
-              aria-label="Ámbito de la búsqueda"
-              value={ambito}
-              onChange={(e) => setAmbito(e.target.value === 'todas' ? 'todas' : AREAS.find((a) => a.id === e.target.value)?.id ?? 'todas')}
-              className="h-11 min-w-0 flex-1 rounded-xl border border-borde bg-white px-3 text-sm outline-none focus:border-marca focus:ring-4 focus:ring-marca/10 sm:flex-none"
-            >
-              <option value="todas">Todo el catálogo</option>
-              {AREAS.map((a) => (
-                <option key={a.id} value={a.id}>{a.nombre}</option>
-              ))}
-            </select>
+            <Desplegable
+              etiqueta="Ámbito de la búsqueda"
+              valor={ambito}
+              onCambio={(v) => setAmbito(v === 'todas' ? 'todas' : AREAS.find((a) => a.id === v)?.id ?? 'todas')}
+              opciones={[{ valor: 'todas', etiqueta: 'Todo el catálogo' }, ...AREAS.map((a) => ({ valor: a.id, etiqueta: a.nombre }))]}
+              className="min-w-0 flex-1 sm:flex-none sm:w-56"
+              claseBoton="h-11"
+            />
             <button type="submit" className="h-11 shrink-0 rounded-xl bg-marca px-6 text-sm font-bold text-white transition hover:bg-marca-oscuro">
               Buscar
             </button>

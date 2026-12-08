@@ -80,15 +80,15 @@ describe('pedidos a proveedores (derivados de las solicitudes tramitadas)', () =
 
   it('cambiarEstadoPedido solo va hacia delante y lanza si el pedido no existe', () => {
     const n = 'PED-2026-0005-1';
-    const e1 = cambiarEstadoPedido(estado, proveedores, n, 'confirmado', '2026-12-05T10:00:00.000Z', 'Laia');
+    const e1 = cambiarEstadoPedido(estado, proveedores, n, 'confirmado', '2026-12-05T10:00:00.000Z', 'Central de compras');
     expect(pedidosAProveedor(e1, proveedores).find((p) => p.numero === n)!.estado).toBe('confirmado');
-    const e2 = cambiarEstadoPedido(e1, proveedores, n, 'servido', '2026-12-06T10:00:00.000Z', 'Laia');
+    const e2 = cambiarEstadoPedido(e1, proveedores, n, 'servido', '2026-12-06T10:00:00.000Z', 'Central de compras');
     expect(pedidosAProveedor(e2, proveedores).find((p) => p.numero === n)!.estado).toBe('servido');
-    expect(() => cambiarEstadoPedido(e2, proveedores, n, 'enviado', 'x', 'Laia')).toThrow(/Transición/);
-    expect(() => cambiarEstadoPedido(e1, proveedores, n, 'confirmado', 'x', 'Laia')).toThrow(/Transición/);
-    expect(() => cambiarEstadoPedido(estado, proveedores, 'PED-9999-0001-1', 'servido', 'x', 'Laia')).toThrow(/no encontrado/);
+    expect(() => cambiarEstadoPedido(e2, proveedores, n, 'enviado', 'x', 'Central de compras')).toThrow(/Transición/);
+    expect(() => cambiarEstadoPedido(e1, proveedores, n, 'confirmado', 'x', 'Central de compras')).toThrow(/Transición/);
+    expect(() => cambiarEstadoPedido(estado, proveedores, 'PED-9999-0001-1', 'servido', 'x', 'Central de compras')).toThrow(/no encontrado/);
     // El de una solicitud sin tramitar no existe.
-    expect(() => cambiarEstadoPedido(estado, proveedores, 'PED-2026-0003-1', 'servido', 'x', 'Laia')).toThrow(/no encontrado/);
+    expect(() => cambiarEstadoPedido(estado, proveedores, 'PED-2026-0003-1', 'servido', 'x', 'Central de compras')).toThrow(/no encontrado/);
     // El estado original no se muta.
     expect(estado.seguimientoPedidos[n]).toBeUndefined();
   });
@@ -96,12 +96,12 @@ describe('pedidos a proveedores (derivados de las solicitudes tramitadas)', () =
   it('reenviarPedido anota un evento sin cambiar el estado y lanza si el pedido no existe', () => {
     const n = 'PED-2026-0002-2';
     const antes = pedidosAProveedor(estado, proveedores).find((p) => p.numero === n)!;
-    const e = reenviarPedido(estado, proveedores, n, '2026-12-05T10:00:00.000Z', 'Laia');
+    const e = reenviarPedido(estado, proveedores, n, '2026-12-05T10:00:00.000Z', 'Central de compras');
     const despues = pedidosAProveedor(e, proveedores).find((p) => p.numero === n)!;
     expect(despues.estado).toBe(antes.estado);
     expect(despues.eventos).toHaveLength(antes.eventos.length + 1);
-    expect(despues.eventos.at(-1)).toMatchObject({ tipo: 'reenvio', por: 'Laia' });
-    expect(() => reenviarPedido(estado, proveedores, 'PED-0-0', 'x', 'Laia')).toThrow(/no encontrado/);
+    expect(despues.eventos.at(-1)).toMatchObject({ tipo: 'reenvio', por: 'Central de compras' });
+    expect(() => reenviarPedido(estado, proveedores, 'PED-0-0', 'x', 'Central de compras')).toThrow(/no encontrado/);
   });
 
   it('el historial empieza por el envío al proveedor en la fecha de tramitación', () => {

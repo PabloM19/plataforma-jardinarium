@@ -46,7 +46,7 @@ describe('lote simulado: archivos', () => {
     expect(vacio.error).toBe('El archivo está vacío');
   });
   it('«Revisar» solo se activa tras retirar el erróneo y con todo procesado; sustituir reintenta', () => {
-    const l = crearLote({ id: 'l1', proveedorId: 'fansa-deroma', tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 't.xlsx', tamano: 10 }, { nombre: 't.pdf', tamano: 10 }, { nombre: 'x.exe', tamano: 10 }], el: T0, por: 'Laia' });
+    const l = crearLote({ id: 'l1', proveedorId: 'fansa-deroma', tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 't.xlsx', tamano: 10 }, { nombre: 't.pdf', tamano: 10 }, { nombre: 'x.exe', tamano: 10 }], el: T0, por: 'Central de compras' });
     const fin = ms(T0, 60000);
     expect(loteListoParaRevisar(l, fin)).toBe(false); // el .exe sigue en error
     const sin = retirarArchivo(l, l.archivos[2]!.id);

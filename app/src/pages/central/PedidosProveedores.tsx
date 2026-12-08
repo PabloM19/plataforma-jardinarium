@@ -14,6 +14,7 @@ import { Importe } from '../../ui/Importe';
 import { NotaDemo } from '../../ui/NotaDemo';
 import { Tabla } from '../../ui/Tabla';
 import { useParamsUrl } from '../../ui/useParamsUrl';
+import { Desplegable } from '../../ui/Desplegable';
 
 const CAMPO = 'h-10 rounded-xl border border-borde bg-superficie px-3 text-sm font-medium text-texto shadow-ambiental outline-none focus:border-marca focus:ring-4 focus:ring-marca/10';
 
@@ -59,24 +60,22 @@ export function PedidosProveedores() {
           Hasta
           <input type="date" value={hasta ?? ''} onChange={(e) => cambiarParams({ hasta: e.target.value })} className={CAMPO} />
         </label>
-        <label className="flex flex-col gap-1 text-sm text-texto-suave">
-          Proveedor
-          <select value={proveedorId ?? 'todos'} onChange={(e) => cambiarParams({ proveedor: e.target.value })} className={CAMPO}>
-            <option value="todos">Todos los proveedores</option>
-            {conArticulos.map((p) => (
-              <option key={p.id} value={p.id}>{p.nombre}</option>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col gap-1 text-sm text-texto-suave">
-          Socio
-          <select value={gardenId ?? 'todos'} onChange={(e) => cambiarParams({ garden: e.target.value })} className={CAMPO}>
-            <option value="todos">Todos los socios</option>
-            {gardens.map((g) => (
-              <option key={g.id} value={g.id}>{g.nombre}</option>
-            ))}
-          </select>
-        </label>
+        <Desplegable
+          etiqueta="Proveedor"
+          etiquetaVisible
+          valor={proveedorId ?? 'todos'}
+          onCambio={(v) => cambiarParams({ proveedor: v })}
+          opciones={[{ valor: 'todos', etiqueta: 'Todos los proveedores' }, ...conArticulos.map((p) => ({ valor: p.id, etiqueta: p.nombre }))]}
+          className="w-full sm:w-60"
+        />
+        <Desplegable
+          etiqueta="Socio"
+          etiquetaVisible
+          valor={gardenId ?? 'todos'}
+          onCambio={(v) => cambiarParams({ garden: v })}
+          opciones={[{ valor: 'todos', etiqueta: 'Todos los socios' }, ...gardens.map((g) => ({ valor: g.id, etiqueta: g.nombre }))]}
+          className="w-full sm:w-60"
+        />
         <div role="group" aria-label="Área" className="inline-flex rounded-xl border border-borde bg-white p-0.5">
           {[{ id: 'todas' as const, nombre: 'Todas' }, ...AREAS].map((a) => (
             <button

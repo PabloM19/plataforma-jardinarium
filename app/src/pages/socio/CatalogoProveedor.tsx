@@ -20,6 +20,7 @@ import { useParamsUrl } from '../../ui/useParamsUrl';
 import { TablaPedidoRapido } from '../../ui/TablaPedidoRapido';
 import { TarjetaProducto } from '../../ui/TarjetaProducto';
 import { useCantidades } from '../../ui/useCantidades';
+import { Desplegable } from '../../ui/Desplegable';
 
 const PAGINA_CUADRICULA = 24;
 const PAGINA_TABLA = 40;
@@ -148,19 +149,16 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
             className="h-10 w-full rounded-xl border border-borde bg-white pl-9 pr-3 text-sm outline-none focus:border-marca focus:ring-4 focus:ring-marca/10"
           />
         </div>
-        <select
-          aria-label="Familia"
-          value={familia}
-          onChange={(e) => cambiarParam({ familia: e.target.value || null })}
-          className="h-10 max-w-full rounded-xl border border-borde bg-white px-3 text-sm outline-none focus:border-marca focus:ring-4 focus:ring-marca/10"
-        >
-          <option value="">Todas las familias ({formatNumero(total)})</option>
-          {familias.map((f) => (
-            <option key={f.familia} value={f.familia}>
-              {f.familia} ({formatNumero(f.total)})
-            </option>
-          ))}
-        </select>
+        <Desplegable
+          etiqueta="Familia"
+          valor={familia}
+          onCambio={(v) => cambiarParam({ familia: v || null })}
+          opciones={[
+            { valor: '', etiqueta: `Todas las familias (${formatNumero(total)})` },
+            ...familias.map((f) => ({ valor: f.familia, etiqueta: `${f.familia} (${formatNumero(f.total)})` })),
+          ]}
+          className="w-full sm:w-72"
+        />
         {(novedades.length > 0 || soloNovedades) && (
           <button
             type="button"

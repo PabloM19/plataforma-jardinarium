@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { formatEuros } from '../src/domain/dinero';
 import { pedidosAProveedor, resumenPedidos } from '../src/domain/pedidos-proveedor';
-import { anadirAlPedido, articuloConDisponible, enviarPedido, entrarComo, estadoDePartida, sinDesbordeA390, tramitar } from './ayudas';
+import { elegirOpcion, anadirAlPedido, articuloConDisponible, enviarPedido, entrarComo, estadoDePartida, sinDesbordeA390, tramitar } from './ayudas';
 
 const articulo = articuloConDisponible('fansa-deroma', 1);
 const otro = articuloConDisponible('fiskars-gerber', 1);
@@ -86,7 +86,7 @@ test('pedidos a proveedores: tantos como calcula el dominio, con el importe del 
   const filas = await page.getByTestId('importe-pedido').allTextContents();
   expect(filas.reduce((a, t) => a + aCent(t), 0)).toBe(aCent((await page.getByTestId('importe-resumen').textContent())!));
   // Los filtros viven en la URL y reducen lista y resumen.
-  await page.getByLabel('Socio').selectOption({ label: 'Jardinarium Garden Cornellà' });
+  await elegirOpcion(page, 'Socio', 'Jardinarium Garden Cornellà');
   await expect(page).toHaveURL(/garden=cornella/);
   const deCornella = pedidosAProveedor(estado, proveedores, { gardenId: 'cornella' });
   await expect(page.getByTestId('fila-pedido-proveedor')).toHaveCount(deCornella.length);
@@ -130,7 +130,7 @@ test('«Guardar estado» exige la casilla; marcada, el pedido pasa a «Confirmad
   await page.goto('/central/pedidos-proveedores/PED-2026-0005-1');
   const estado = page.getByRole('main').getByTestId('estado-pedido').first();
   await expect(estado).toHaveText('Enviado al proveedor');
-  await page.getByRole('combobox', { name: 'Estado del pedido' }).selectOption({ label: 'Confirmado por el proveedor' });
+  await elegirOpcion(page, 'Estado del pedido', 'Confirmado por el proveedor');
   await page.getByRole('button', { name: 'Guardar estado' }).click();
   await expect(page.getByRole('alert')).toContainText('Confirmo el cambio de estado');
   await expect(estado).toHaveText('Enviado al proveedor');

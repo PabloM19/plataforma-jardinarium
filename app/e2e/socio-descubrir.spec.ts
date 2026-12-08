@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { entrarComo, escapar } from './ayudas';
+import { desplegable, elegirOpcion, entrarComo, escapar } from './ayudas';
 import { formatEuros, totalLinea } from '../src/domain/dinero';
 
 interface Articulo {
@@ -147,7 +147,7 @@ test.describe('cantidad: lo que se ve es lo que se añade', () => {
 
 test('tabla de pedido rápido: el tope baja la cantidad con aviso y los filtros sobreviven al cambio de vista', async ({ page }) => {
   await page.goto('/socio/proveedor/coplant?vista=tabla');
-  await page.getByLabel('Familia').selectOption(tope3.familia);
+  await elegirOpcion(page, 'Familia', new RegExp(`^${escapar(tope3.familia)} \\(`));
   await page.getByRole('searchbox', { name: /Filtrar el catálogo/ }).fill(tope3.referencia);
   await expect(page).toHaveURL(/familia=/);
 
@@ -158,7 +158,7 @@ test('tabla de pedido rápido: el tope baja la cantidad con aviso y los filtros 
 
   await page.getByRole('button', { name: 'Cuadrícula' }).click();
   await expect(page).toHaveURL(/familia=/);
-  await expect(page.getByLabel('Familia')).toHaveValue(tope3.familia);
+  await expect(desplegable(page, 'Familia')).toContainText(tope3.familia);
   await page.getByRole('button', { name: 'Tabla' }).click();
   await expect(page).toHaveURL(/familia=/);
   await expect(page).toHaveURL(/vista=tabla/);

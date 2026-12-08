@@ -23,7 +23,7 @@ function publicarTodos(estado: EstadoDemo, base: ReturnType<typeof construirBase
     );
     lote = aceptarSinIncidencia(lote);
     for (const f of lote.filas.filter((x) => x.incidencia === 'variacion_precio')) lote = decidirFila(lote, f.id, 'aceptada', null, ps);
-    e = publicarLote({ ...e, lotes: [...e.lotes, lote] }, ps, id, 'Laia', T1);
+    e = publicarLote({ ...e, lotes: [...e.lotes, lote] }, ps, id, 'Central de compras', T1);
   }
   return e;
 }

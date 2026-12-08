@@ -23,8 +23,8 @@ const COP = 'coplant:COP-3001';
 
 function solicitud(ids: string[], formatos = 1): Solicitud {
   const carrito = ids.reduce((c, id) => anadirAlCarrito(c, prod(id, base), formatos).carrito, [] as ReturnType<typeof anadirAlCarrito>['carrito']);
-  const s = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'Marta', contador: 0 });
-  return cambiarEstado(s, 'en_revision', EL, 'Laia');
+  const s = crearSolicitud({ carrito, productos: base.productos, proveedores: base.proveedores, versiones: {}, gardenId: 'berroa', nota: null, el: EL, por: 'Berroa Garden', contador: 0 });
+  return cambiarEstado(s, 'en_revision', EL, 'Central de compras');
 }
 
 describe('modal de confirmar porte', () => {
@@ -101,7 +101,7 @@ function HostModal() {
 
 describe('modal de confirmar tramitación', () => {
   it('lista líneas no servidas, el porte pendiente y el importe parcial que da el dominio', () => {
-    const s = ajustarLinea(solicitud([FANSA, COP]), base.productos, { productoId: FANSA, formatos: 0, motivo: 'Sin existencias', el: EL, por: 'Laia' });
+    const s = ajustarLinea(solicitud([FANSA, COP]), base.productos, { productoId: FANSA, formatos: 0, motivo: 'Sin existencias', el: EL, por: 'Central de compras' });
     render(<ConfirmarTramitacionModal solicitud={s} onConfirmar={() => {}} onCerrar={() => {}} />);
     const r = screen.getByTestId('resumen-tramitacion');
     expect(r).toHaveTextContent('1 de 2 líneas servidas');
@@ -119,7 +119,7 @@ describe('modal de confirmar tramitación', () => {
     expect(screen.getByTestId('resumen-tramitacion')).toHaveTextContent('Total sin IVA');
     expect(screen.getByTestId('resumen-tramitacion')).not.toHaveTextContent('pendiente');
     unmount();
-    const a0 = ajustarLinea(limpia, base.productos, { productoId: FANSA, formatos: 0, motivo: 'Sin existencias', el: EL, por: 'Laia' });
+    const a0 = ajustarLinea(limpia, base.productos, { productoId: FANSA, formatos: 0, motivo: 'Sin existencias', el: EL, por: 'Central de compras' });
     render(<ConfirmarTramitacionModal solicitud={a0} onConfirmar={() => {}} onCerrar={() => {}} />);
     expect(screen.getByTestId('resumen-tramitacion')).toHaveTextContent('Ninguna línea servida');
   });
@@ -141,7 +141,7 @@ describe('estado y porte en pantalla', () => {
     const s = solicitud([COP]);
     const { rerender } = render(<EstadoYPorte solicitud={s} />);
     expect(screen.getByTestId('estado-solicitud')).toHaveTextContent('En revisión · porte de COPLANT pendiente');
-    const confirmada = confirmarPorte(s, { proveedorId: 'coplant', importe: 3500, el: EL, por: 'Laia' });
+    const confirmada = confirmarPorte(s, { proveedorId: 'coplant', importe: 3500, el: EL, por: 'Central de compras' });
     rerender(<EstadoYPorte solicitud={confirmada} />);
     expect(screen.getByTestId('estado-solicitud')).toHaveTextContent(/^En revisión$/);
   });
@@ -150,7 +150,7 @@ describe('estado y porte en pantalla', () => {
     const s = solicitud([COP]);
     const { rerender } = render(<ResumenImportes resumen={resumenSolicitud(s)} />);
     expect(screen.getByTestId('etiqueta-total')).toHaveTextContent('Importe parcial sin IVA');
-    const confirmada = confirmarPorte(s, { proveedorId: 'coplant', importe: 3500, el: EL, por: 'Laia' });
+    const confirmada = confirmarPorte(s, { proveedorId: 'coplant', importe: 3500, el: EL, por: 'Central de compras' });
     rerender(<ResumenImportes resumen={resumenSolicitud(confirmada)} />);
     expect(screen.getByTestId('etiqueta-total')).toHaveTextContent('Total sin IVA');
     expect(screen.getByTestId('total-importes')).toHaveTextContent(formatEuros(totalSolicitud(confirmada)));
@@ -183,7 +183,7 @@ describe('estado y porte en pantalla', () => {
 
   it('LineaTiempo pinta el evento de porte como «Porte confirmado»', () => {
     const texto = `Porte de COPLANT confirmado: ${formatEuros(3500)}`;
-    render(<LineaTiempo eventos={[{ tipo: 'porte', el: EL, por: 'Laia', texto }]} />);
+    render(<LineaTiempo eventos={[{ tipo: 'porte', el: EL, por: 'Central de compras', texto }]} />);
     expect(screen.getByTestId('evento')).toHaveTextContent('Porte confirmado');
     expect(screen.getByTestId('evento')).toHaveTextContent(texto);
   });
@@ -220,7 +220,7 @@ describe('importe de la solicitud en listas e inicios', () => {
     const s = solicitud([COP]);
     const { rerender } = render(<ImporteSolicitud solicitud={s} />);
     expect(screen.getByTestId('rotulo-importe')).toHaveTextContent('Importe parcial sin IVA');
-    const confirmada = confirmarPorte(s, { proveedorId: 'coplant', importe: 3500, el: EL, por: 'Laia' });
+    const confirmada = confirmarPorte(s, { proveedorId: 'coplant', importe: 3500, el: EL, por: 'Central de compras' });
     rerender(<ImporteSolicitud solicitud={confirmada} />);
     expect(screen.queryByTestId('rotulo-importe')).toBeNull();
     rerender(<ImporteSolicitud solicitud={confirmada} rotuloSiempre />);

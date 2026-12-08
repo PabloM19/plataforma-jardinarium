@@ -66,9 +66,9 @@ describe('componentes de pedido y solicitud', () => {
 
   it('LineaTiempo pinta un elemento por evento, en orden', () => {
     const eventos: EventoSolicitud[] = [
-      { tipo: 'creada', el: '2026-11-26T10:10:00.000Z', por: 'Marta' },
-      { tipo: 'estado', estado: 'en_revision', el: '2026-11-27T08:30:00.000Z', por: 'Laia' },
-      { tipo: 'ajuste', el: '2026-11-27T09:00:00.000Z', por: 'Laia', texto: 'Maceta: 3 → 2 (Sin stock)' },
+      { tipo: 'creada', el: '2026-11-26T10:10:00.000Z', por: 'Berroa Garden' },
+      { tipo: 'estado', estado: 'en_revision', el: '2026-11-27T08:30:00.000Z', por: 'Central de compras' },
+      { tipo: 'ajuste', el: '2026-11-27T09:00:00.000Z', por: 'Central de compras', texto: 'Maceta: 3 → 2 (Sin stock)' },
     ];
     render(<LineaTiempo eventos={eventos} />);
     const items = screen.getAllByTestId('evento');

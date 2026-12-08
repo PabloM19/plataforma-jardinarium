@@ -92,7 +92,7 @@ export function Revision() {
                 <span>Central de compras de Jardinarium</span>
               </div>
               <div className="text-xs text-texto-suave">
-                Solicita: {usuario?.nombre} · {lineas} {lineas === 1 ? 'línea' : 'líneas'} · {bloques.length} {bloques.length === 1 ? 'proveedor' : 'proveedores'}
+                Solicita: {usuario?.cargo} · {lineas} {lineas === 1 ? 'línea' : 'líneas'} · {bloques.length} {bloques.length === 1 ? 'proveedor' : 'proveedores'}
               </div>
             </div>
           </section>

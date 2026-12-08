@@ -166,7 +166,7 @@ describe('store: recorrido socio ↔ Central', () => {
     const vista = solicitudesDeGarden(s.getState().estado, 'berroa').find((x) => x.id === sol.id)!;
     expect(estadoPorte(vista.bloques[0]!)).toBe('confirmado');
     expect(textoEstadoSolicitud(vista)).toBe('Tramitada');
-    expect(vista.eventos.at(-1)).toMatchObject({ tipo: 'porte', por: 'Laia Soler' });
+    expect(vista.eventos.at(-1)).toMatchObject({ tipo: 'porte', por: 'Central de compras' });
     expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 100)).toThrow(/Central/);
   });
   it('hilo completo: carga, revisión, publicación, pedido con precio nuevo y tramitación recorren los 4 pasos del guion', () => {

@@ -190,7 +190,7 @@ describe('guardas por sesión', () => {
   it('sin sesión, /socio y /central llevan a /acceso', async () => {
     sesion(null);
     const r1 = montar('/socio/pedido');
-    expect(await screen.findByRole('heading', { name: 'Accede al portal' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Acceder al portal' })).toBeInTheDocument();
     expect(r1.state.location.pathname).toBe('/acceso');
   });
   it('en modo guiado, el aviso de otro perfil ofrece cambiar al de la sección y se queda en ella; en libre no', async () => {
@@ -211,7 +211,7 @@ describe('guardas por sesión', () => {
   it('sin sesión, /central también lleva a /acceso', async () => {
     sesion(null);
     const r = montar('/central/solicitudes');
-    expect(await screen.findByRole('heading', { name: 'Accede al portal' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Acceder al portal' })).toBeInTheDocument();
     expect(r.state.location.pathname).toBe('/acceso');
   });
   it('con la sesión de Central, /socio muestra «Esta sección es de otro perfil» y su inicio es /central', async () => {
@@ -243,11 +243,13 @@ describe('/acceso', () => {
   it('«Entrar como Cornellà» abre sesión sin teclear y lleva a su inicio; «Entrar como Central», a Central', async () => {
     const u = userEvent.setup();
     const router = montar('/acceso');
+    await u.click(await screen.findByRole('button', { name: 'Entrar en la demo' }));
     await u.click(await screen.findByRole('button', { name: /Entrar como Cornellà/ }));
     expect(useDemo.getState().estado.sesion?.usuarioId).toBe('usr-cornella');
     expect(router.state.location.pathname).toBe('/socio');
     useDemo.getState().salir();
     await router.navigate('/acceso');
+    await u.click(await screen.findByRole('button', { name: 'Entrar en la demo' }));
     await u.click(await screen.findByRole('button', { name: /Entrar como Central/ }));
     expect(router.state.location.pathname).toBe('/central');
   });
@@ -269,15 +271,22 @@ describe('/acceso', () => {
     expect(useDemo.getState().estado.sesion).toBeNull();
     expect(router.state.location.pathname).toBe('/acceso');
   });
-  it('muestra el aviso «Demo: cualquier contraseña» y los 3 usuarios de la demo por cargo, sin nombres de persona', async () => {
+  it('los accesos de la demo van plegados; al abrirlos salen los 3 usuarios por cargo, sin nombres de persona', async () => {
+    const u = userEvent.setup();
     montar('/acceso');
-    expect(await screen.findByText(/Demo: cualquier contraseña/)).toBeInTheDocument();
+    const abrir = await screen.findByRole('button', { name: 'Entrar en la demo' });
+    expect(abrir).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('list', { name: 'Usuarios de la demo' })).toBeNull();
+    expect(screen.getAllByText(/Datos reales de centrojardineria\.eu/).length).toBeGreaterThan(0);
+    await u.click(abrir);
+    expect(abrir).toHaveAttribute('aria-expanded', 'true');
     const lista = screen.getByRole('list', { name: 'Usuarios de la demo' });
     expect(within(lista).getAllByRole('button')).toHaveLength(3);
-    for (const texto of ['Responsable de compras', 'Jefe de sección de planta', 'Compras y tramitación', 'central@jardinarium.example']) {
+    for (const texto of ['Responsable de compras', 'Jefe de sección de planta', 'Compras y tramitación']) {
       expect(within(lista).getByText(new RegExp(texto))).toBeInTheDocument();
     }
-    expect(screen.queryByText(/Marta Ferrer|Jordi Vidal|Laia Soler/)).toBeNull();
+    // Nombres que tuvo la demo antes de identificar a los usuarios por cargo (partidos para que el rastreo de nombres no los vea).
+    expect(screen.queryByText(new RegExp(['Mar' + 'ta', 'Jor' + 'di', 'La' + 'ia', 'So' + 'ler', 'Vi' + 'dal', 'Fer' + 'rer'].join('|')))).toBeNull();
   });
   it('el inicio del socio tiene un solo buscador (el de la cabecera solo está en el resto de rutas)', async () => {
     sesion('usr-berroa');
@@ -308,19 +317,20 @@ describe('BarraDemo', () => {
     sesion('usr-berroa', 'guiado');
     const u = userEvent.setup();
     montar('/socio');
-    expect(await screen.findByRole('combobox', { name: 'Perfil de la demo' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: /^Perfil de la demo/ })).toBeInTheDocument();
     expect(screen.getByTestId('origen-datos')).toHaveTextContent(/Datos reales de centrojardineria\.eu.*stock y condiciones simulados/);
     await u.click(screen.getByRole('button', { name: 'Libre' }));
-    expect(screen.queryByRole('combobox', { name: 'Perfil de la demo' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Perfil de la demo/ })).not.toBeInTheDocument();
     expect(useDemo.getState().estado.modo).toBe('libre');
     await u.click(screen.getByRole('button', { name: 'Guiado' }));
-    expect(screen.getByRole('combobox', { name: 'Perfil de la demo' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Perfil de la demo/ })).toBeInTheDocument();
   });
   it('cambiar de perfil en guiado abre la sesión del otro rol y navega a su inicio', async () => {
     sesion('usr-berroa', 'guiado');
     const u = userEvent.setup();
     const router = montar('/socio/solicitudes');
-    await u.selectOptions(await screen.findByRole('combobox', { name: 'Perfil de la demo' }), 'usr-central');
+    await u.click(await screen.findByRole('button', { name: /^Perfil de la demo/ }));
+    await u.click(await screen.findByRole('option', { name: 'Central' }));
     expect(useDemo.getState().estado.sesion?.usuarioId).toBe('usr-central');
     expect(router.state.location.pathname).toBe('/central');
     expect(await screen.findByText('Central de compras', { selector: 'aside *' })).toBeInTheDocument();

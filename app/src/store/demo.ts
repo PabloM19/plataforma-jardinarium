@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { cargarSemillaPortal } from '../data/cargar-semilla';
 import { DISPONIBLES_VIVERO } from '../data/disponibles-vivero';
-import { usuarioPorId } from '../data/escenario-demo';
+import { actorDe, usuarioPorId } from '../data/escenario-demo';
 import type { SemillaPortal } from '../data/esquema-semilla';
 import {
   anadirAlCarrito,
@@ -255,7 +255,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
               gardenId,
               nota,
               el: reloj(),
-              por: u.nombre,
+              por: actorDe(u),
               preciosRevisados,
             });
             set({ estado: r.estado });
@@ -347,25 +347,25 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
           cambiarEstadoSolicitud: (id, nuevo) => {
             const u = central();
             const el = reloj();
-            cambiarSolicitud(id, (s) => cambiarEstado(s, nuevo, el, u.nombre));
+            cambiarSolicitud(id, (s) => cambiarEstado(s, nuevo, el, actorDe(u)));
           },
           ajustarLineaSolicitud: (id, productoId, formatos, motivo) => {
             const u = central();
             const el = reloj();
             const ps = productos();
-            cambiarSolicitud(id, (s) => ajustarLinea(s, ps, { productoId, formatos, motivo, el, por: u.nombre }));
+            cambiarSolicitud(id, (s) => ajustarLinea(s, ps, { productoId, formatos, motivo, el, por: actorDe(u) }));
           },
           confirmarPorteSolicitud: (id, proveedorId, importe) => {
             const u = central();
             const el = reloj();
-            cambiarSolicitud(id, (s) => confirmarPorte(s, { proveedorId, importe, el, por: u.nombre }));
+            cambiarSolicitud(id, (s) => confirmarPorte(s, { proveedorId, importe, el, por: actorDe(u) }));
           },
           anadirNotaSolicitud: (id, texto) => {
             const u = usuario();
             const el = reloj();
             cambiarSolicitud(id, (s) => {
               if (u.rol === 'socio' && s.gardenId !== u.gardenId) throw new Error('Solicitud no encontrada');
-              return anadirNota(s, texto, el, u.nombre);
+              return anadirNota(s, texto, el, actorDe(u));
             });
           },
           crearLote: (p) => {
@@ -374,7 +374,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             const e = get().estado;
             if (!e.catalogos[p.proveedorId]) throw new Error('El proveedor no tiene catálogo vigente');
             exigirSinLoteEnCurso(e.lotes, p.proveedorId);
-            const lote = crearLote({ ...p, id: `lote-${e.lotes.length + 1}`, el, por: u.nombre });
+            const lote = crearLote({ ...p, id: `lote-${e.lotes.length + 1}`, el, por: actorDe(u) });
             muta((x) => ({ ...x, lotes: [...x.lotes, lote] }));
             return lote;
           },
@@ -411,13 +411,13 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             const u = central();
             const el = reloj();
             const b = baseOError();
-            muta((e) => cambiarEstadoPedidoDominio(e, b.proveedores, numero, nuevo, el, u.nombre));
+            muta((e) => cambiarEstadoPedidoDominio(e, b.proveedores, numero, nuevo, el, actorDe(u)));
           },
           reenviarPedido: (numero) => {
             const u = central();
             const el = reloj();
             const b = baseOError();
-            muta((e) => reenviarPedidoDominio(e, b.proveedores, numero, el, u.nombre));
+            muta((e) => reenviarPedidoDominio(e, b.proveedores, numero, el, actorDe(u)));
           },
           actualizarDisponible: (origenId) => {
             central();
@@ -429,7 +429,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             const u = central();
             const ps = productos();
             const el = reloj();
-            muta((e) => publicarLoteDominio(e, ps, loteId, u.nombre, el));
+            muta((e) => publicarLoteDominio(e, ps, loteId, actorDe(u), el));
           },
         };
       },

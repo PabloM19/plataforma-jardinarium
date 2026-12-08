@@ -7,6 +7,7 @@ import { formatFecha } from '../domain/fechas';
 import { useDemo } from '../store/demo';
 import { useInterfaz } from '../store/interfaz';
 import { Boton } from '../ui/Boton';
+import { Desplegable } from '../ui/Desplegable';
 import { Modal } from '../ui/Modal';
 import { useMovil } from './useMovil';
 
@@ -137,26 +138,20 @@ export function BarraDemo() {
           </div>
 
           {modo === 'guiado' && (
-            <label className="inline-flex items-center gap-1.5">
-              <span className="hidden text-white/60 md:inline">Perfil</span>
-              <select
-                aria-label="Perfil de la demo"
-                value={usuarioId}
-                onChange={(e) => cambiarPerfil(e.target.value)}
-                className="h-6 max-w-[5.5rem] rounded-md border-0 bg-white/10 py-0 pl-1.5 pr-0.5 text-[12px] font-semibold text-white outline-none focus-visible:ring-2 focus-visible:ring-lima sm:max-w-none [&>option]:bg-white [&>option]:text-texto"
-              >
-                {usuarioId === '' && (
-                  <option value="" disabled>
-                    Elegir…
-                  </option>
-                )}
-                {usuarios.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {(movil ? u.etiqueta : ETIQUETA_PERFIL[u.id]) ?? u.nombre}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div className="inline-flex items-center gap-1.5">
+              <span aria-hidden="true" className="hidden text-white/60 md:inline">Perfil</span>
+              <Desplegable
+                etiqueta="Perfil de la demo"
+                variante="oscuro"
+                valor={usuarioId}
+                onCambio={cambiarPerfil}
+                marcador="Elegir…"
+                opciones={usuarios.map((u) => ({ valor: u.id, etiqueta: (movil ? u.etiqueta : ETIQUETA_PERFIL[u.id]) ?? u.etiqueta }))}
+                anchoLista={176}
+                className="w-[5.75rem] sm:w-auto"
+                claseBoton="sm:min-w-[7.5rem]"
+              />
+            </div>
           )}
 
           <button

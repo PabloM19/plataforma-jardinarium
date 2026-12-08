@@ -10,14 +10,14 @@ const EL = '2026-12-05T10:00:00.000Z';
 
 function enRevision(): Solicitud {
   const s = estadoMinimo().solicitudes.find((x) => x.estado === 'recibida')!;
-  return cambiarEstado(s, 'en_revision', EL, 'Laia');
+  return cambiarEstado(s, 'en_revision', EL, 'Central de compras');
 }
 
 describe('ajustarLinea: la misma cantidad se rechaza en el dominio', () => {
   it('rechaza un ajuste a la cantidad actual, también tras un ajuste previo, y admite uno distinto', () => {
     const s = enRevision();
     const l = s.bloques[0]!.lineas[0]!;
-    const ajuste = (formatos: number, sol: Solicitud) => ajustarLinea(sol, base.productos, { productoId: l.productoId, formatos, motivo: 'Sin stock', el: EL, por: 'Laia' });
+    const ajuste = (formatos: number, sol: Solicitud) => ajustarLinea(sol, base.productos, { productoId: l.productoId, formatos, motivo: 'Sin stock', el: EL, por: 'Central de compras' });
     expect(() => ajuste(l.formatosActuales, s)).toThrow(/no cambia la cantidad/);
     const menos = ajuste(l.formatosActuales - 1, s);
     expect(menos.bloques[0]!.lineas[0]!.formatosActuales).toBe(l.formatosActuales - 1);

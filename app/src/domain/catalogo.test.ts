@@ -13,7 +13,7 @@ const T0 = '2026-12-05T10:00:00.000Z';
 const T1 = '2026-12-05T10:01:00.000Z';
 
 function loteEnRevision(estado: EstadoDemo, proveedorId = 'fansa-deroma'): { estado: EstadoDemo; lote: Lote } {
-  const l0 = crearLote({ id: 'lote-1', proveedorId, tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 'tarifa.xlsx', tamano: 100 }], el: T0, por: 'Laia' });
+  const l0 = crearLote({ id: 'lote-1', proveedorId, tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 'tarifa.xlsx', tamano: 100 }], el: T0, por: 'Central de compras' });
   const lote = iniciarRevision(l0, productosVigentes(base, estado.overrides), base.proveedores[proveedorId]!.vertical, '2026-12-05T11:00:00.000Z');
   return { estado: { ...estado, lotes: [...estado.lotes, lote] }, lote };
 }
@@ -42,7 +42,7 @@ describe('catálogo y publicación', () => {
     const cambios = lote.filas.filter((f) => f.tipo === 'cambio');
     const limpia = cambios.find((f) => f.incidencia === null)!;
     const l2 = decidirFila(lote, limpia.id, 'aceptada');
-    const e2 = publicarLote(reemplazar(estado, l2), base.productos, 'lote-1', 'Laia', T1);
+    const e2 = publicarLote(reemplazar(estado, l2), base.productos, 'lote-1', 'Central de compras', T1);
     const vigentes = productosVigentes(base, e2.overrides);
     expect(vigentes[limpia.productoId]?.precioNeto).toBe(limpia.propuesto.precioNeto);
     expect(vigentes[limpia.productoId]?.precioAnterior).toBe(base.productos[limpia.productoId]?.precioNeto);
@@ -56,10 +56,10 @@ describe('catálogo y publicación', () => {
     let l = aceptarSinIncidencia(lote);
     const dup = l.filas.find((f) => f.incidencia === 'identificador_duplicado')!;
     l = decidirFila(l, dup.id, 'excluida');
-    const e2 = publicarLote(reemplazar(estado, l), base.productos, 'lote-1', 'Laia', T1);
+    const e2 = publicarLote(reemplazar(estado, l), base.productos, 'lote-1', 'Central de compras', T1);
     const v = versionVigente(e2.catalogos, 'fansa-deroma')!;
     expect(v.numero).toBe(2);
-    expect(v).toMatchObject({ publicadaEl: T1, publicadaPor: 'Laia', loteId: 'lote-1' });
+    expect(v).toMatchObject({ publicadaEl: T1, publicadaPor: 'Central de compras', loteId: 'lote-1' });
     expect(v.resumen.altas + v.resumen.cambios + v.resumen.pendientes + v.resumen.excluidas).toBe(l.filas.length);
     expect(v.resumen.cambios).toBe(l.filas.filter((f) => f.tipo === 'cambio' && f.incidencia === null).length);
     expect(v.resumen.excluidas).toBe(1);
@@ -85,7 +85,7 @@ describe('catálogo y publicación', () => {
     let l = lote;
     const inc = l.filas.find((f) => f.incidencia === 'formato_incompleto')!;
     l = decidirFila(l, inc.id, 'corregida', { formato: { ...base.productos[inc.productoId]!.formato } });
-    const e2 = publicarLote(reemplazar(estado, l), base.productos, 'lote-1', 'Laia', T1);
+    const e2 = publicarLote(reemplazar(estado, l), base.productos, 'lote-1', 'Central de compras', T1);
     const p = productosVigentes(base, e2.overrides)[inc.productoId]!;
     expect(p.publicado).toBe(true);
     expect(p.altaEnVersion).toBe(2);
@@ -103,7 +103,7 @@ describe('catálogo y publicación', () => {
     const e0 = estadoMinimo();
     const p = prod('fansa-deroma:DER-1001', base);
     const conCarrito: EstadoDemo = { ...e0, carritos: { ...e0.carritos, berroa: anadirAlCarrito([], p, 3).carrito } };
-    const env = enviarCarrito(conCarrito, { productos: base.productos, proveedores: base.proveedores, gardenId: 'berroa', nota: null, el: T0, por: 'Marta' });
+    const env = enviarCarrito(conCarrito, { productos: base.productos, proveedores: base.proveedores, gardenId: 'berroa', nota: null, el: T0, por: 'Berroa Garden' });
     const totalAntes = totalSolicitud(env.solicitud);
     const { estado: conLote, lote } = loteEnRevision(env.estado);
     // El primer cambio limpio del ciclo es +5 %: se acepta y se publica.
@@ -111,7 +111,7 @@ describe('catálogo y publicación', () => {
     // Se fuerza que el cambio afecte a DER-1001 con +5 %.
     const forzada = { ...lote, filas: lote.filas.map((f) => (f.id === cambio.id ? { ...f, productoId: p.id, incidencia: null, propuesto: { precioNeto: Math.round(p.precioNeto * 1.05 * 1e4) / 1e4 } } : f)) };
     const l2 = decidirFila(forzada, cambio.id, 'aceptada');
-    const e2 = publicarLote(reemplazar(conLote, l2), base.productos, 'lote-1', 'Laia', T1);
+    const e2 = publicarLote(reemplazar(conLote, l2), base.productos, 'lote-1', 'Central de compras', T1);
     const nuevo = productosVigentes(base, e2.overrides)[p.id]!;
     expect(nuevo.precioNeto).toBeCloseTo(p.precioNeto * 1.05, 3);
     expect(nuevo.cambioPrecioEnVersion).toBe(2);
