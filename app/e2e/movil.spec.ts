@@ -134,14 +134,22 @@ test('el guion cabe a 390 px: plegado por defecto, se despliega con sus 4 pasos 
   await ctaVisible(page, page.getByRole('button', { name: /Ir al paso 4/ }));
 });
 
-test('/socio/pedido: sin scroll horizontal y «Revisar y enviar» queda dentro del viewport', async ({ page }) => {
+test('pedido, revisión y acuse: sin scroll horizontal y su CTA queda dentro del viewport', async ({ page }) => {
   const articulo = articuloConDisponible(GUION, 3);
   await entrarComo(page, 'berroa');
   await anadirAlPedido(page, articulo.id, 2);
   await page.goto('/socio/pedido');
   await expect(page.getByTestId('linea-pedido')).toHaveCount(1, PLAZO);
   await sinScrollHorizontal(page);
-  await ctaVisible(page, page.getByRole('button', { name: /Revisar y enviar/ }));
+  await ctaVisible(page, page.getByRole('button', { name: 'Revisar solicitud' }));
+  await page.getByRole('button', { name: 'Revisar solicitud' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Revisar solicitud' })).toBeVisible();
+  await sinScrollHorizontal(page);
+  await ctaVisible(page, page.getByRole('button', { name: 'Enviar solicitud a Jardinarium' }));
+  await page.getByRole('button', { name: 'Enviar solicitud a Jardinarium' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Solicitud recibida' })).toBeVisible();
+  await sinScrollHorizontal(page);
+  await ctaVisible(page, page.getByRole('link', { name: 'Ver seguimiento' }));
 });
 
 test('/socio/proveedor/:id?vista=tabla: sin scroll horizontal y «Añadir selección» queda dentro del viewport', async ({ page }) => {

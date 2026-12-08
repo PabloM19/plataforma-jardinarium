@@ -13,7 +13,7 @@ import { useAhora } from '../../ui/useAhora';
 import { versionVigente } from '../../domain/catalogo';
 import { loteEnCurso } from '../../domain/lote-simulado';
 
-const COLUMNAS = 'lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_130px_minmax(0,1.5fr)_150px] lg:items-center lg:gap-4';
+const COLUMNAS = 'xl:grid xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_130px_minmax(0,1.5fr)_150px] xl:items-center xl:gap-4';
 
 /** Catálogos por proveedor: versión vigente, carga en curso y acceso a «Nueva carga». */
 export function Catalogos() {
@@ -66,7 +66,7 @@ export function Catalogos() {
                     <Badge tono={p.vertical === 'brico' ? 'neutro' : 'exito'}>{p.vertical === 'brico' ? 'Brico/Deco' : 'Planta Viva'}</Badge>
                   </div>
                 </div>
-                <div className="mt-3 text-sm lg:mt-0">
+                <div className="mt-3 text-sm xl:mt-0">
                   {p.conArticulos ? (
                     <>
                       <div className="font-semibold text-texto">{etiquetaVersionCorta(version)}</div>
@@ -77,8 +77,8 @@ export function Catalogos() {
                     <span className="text-texto-suave">Sin catálogo vigente en la demo</span>
                   )}
                 </div>
-                <div className="cifras whitespace-nowrap text-sm text-texto lg:text-right">{p.conArticulos ? `${formatNumero(publicados[p.id] ?? 0)} artículos` : '—'}</div>
-                <div className="mt-2 lg:mt-0">
+                <div className="cifras whitespace-nowrap text-sm text-texto xl:text-right">{p.conArticulos ? `${formatNumero(publicados[p.id] ?? 0)} artículos` : '—'}</div>
+                <div className="mt-2 xl:mt-0">
                   {lote ? (
                     <Link to={`/central/lotes/${lote.id}`} className="inline-block" aria-label={`Abrir la carga en curso de ${p.nombre}`}>
                       <EtiquetaLote lote={lote} ahora={ahora} />
@@ -87,7 +87,7 @@ export function Catalogos() {
                     <span className="text-xs text-texto-suave">{p.conArticulos ? 'Ninguna' : '—'}</span>
                   )}
                 </div>
-                <div className="mt-3 flex lg:mt-0 lg:justify-end">
+                <div className="mt-3 flex xl:mt-0 xl:justify-end">
                   {!p.conArticulos ? null : lote ? (
                     <Link to={`/central/lotes/${lote.id}`} className={clasesBoton('secundario', 'px-3 py-1.5 text-xs')}>
                       <Radio size={14} aria-hidden="true" /> Continuar<span className="sr-only"> la carga de {p.nombre}</span>

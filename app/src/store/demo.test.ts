@@ -219,7 +219,12 @@ describe('store: recorrido socio ↔ Central', () => {
     const carrito = s.getState().estado.carritos.berroa!;
     const lineas = tramitada.bloques.flatMap((b) => b.lineas);
     expect(carrito.map((l) => l.productoId).sort()).toEqual(lineas.map((l) => l.productoId).sort());
-    expect(r.avisos).toEqual([]);
+    // Solo avisa de las líneas que Central ajustó (se añade la cantidad tramitada, no la solicitada).
+    const ajustadas = lineas.filter((l) => l.formatosActuales !== l.formatosSolicitados && l.formatosActuales > 0);
+    expect(ajustadas.length).toBeGreaterThan(0);
+    expect(r.avisos).toEqual(
+      ajustadas.map((l) => `${l.nombre}: se añade la cantidad tramitada (${l.formatosActuales}), no la solicitada (${l.formatosSolicitados}).`),
+    );
     const ps = selectProductos(s.getState());
     for (const l of carrito) expect(l.precioAlAnadir).toBe(ps[l.productoId]!.precioNeto);
   });

@@ -16,7 +16,7 @@ import { ajustarLinea, anadirNota, cambiarEstado, confirmarPorte, enviarCarrito 
 import type { BaseCatalogo, EstadoDemo, LineaCarrito, Producto } from './tipos';
 
 /** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
-export const ESQUEMA_ESTADO = 3;
+export const ESQUEMA_ESTADO = 4;
 
 export function construirBaseDemo(semilla: SemillaPortal): BaseCatalogo {
   return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}`);
@@ -32,7 +32,6 @@ export function estadoVacio(esquema = ESQUEMA_ESTADO, modo: EstadoDemo['modo'] =
     overrides: {},
     catalogos: {},
     carritos: {},
-    vistaCarrito: 'proveedor',
     solicitudes: [],
     contadorSolicitudes: 0,
     lotes: [],

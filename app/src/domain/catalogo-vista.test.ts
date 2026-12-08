@@ -91,6 +91,8 @@ describe('textos de publicación y revisión', () => {
   it('frase de la carga, botón de aceptación y pie de la revisión', () => {
     expect(textoRecuentoLote(250, 3, 247)).toBe('250 filas · 3 altas y 247 cambios de precio');
     expect(textoAceptarMasivo(247, 0)).toBe('Aceptar 247 filas sin incidencias');
+    expect(textoAceptarMasivo(1, 0)).toBe('Aceptar 1 fila sin incidencia');
+    expect(textoAceptarMasivo(2, 0)).toBe('Aceptar 2 filas sin incidencias');
     expect(textoAceptarMasivo(0, 247)).toBe('247 filas aceptadas');
     expect(textoAceptarMasivo(0, 1)).toBe('1 fila aceptada');
     expect(textoPieRevision(247, 3, 0)).toBe('247 listas para publicar · 3 pendientes');

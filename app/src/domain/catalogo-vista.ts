@@ -200,7 +200,7 @@ export function textosPublicacion(d: DesglosePublicacion, version: number): Text
 
 /** Rótulo del botón de aceptación masiva: la acción mientras haya filas por aceptar y, después, el estado. */
 export function textoAceptarMasivo(porAceptar: number, aceptadas: number): string {
-  if (porAceptar > 0) return `Aceptar ${plural(porAceptar, 'fila', 'filas')} sin incidencias`;
+  if (porAceptar > 0) return `Aceptar ${plural(porAceptar, 'fila sin incidencia', 'filas sin incidencias')}`;
   return aceptadas > 0 ? plural(aceptadas, 'fila aceptada', 'filas aceptadas') : 'Sin filas por aceptar';
 }
 

@@ -1,5 +1,5 @@
-import { ArrowLeft, CheckCircle2, MessageSquare, Repeat } from 'lucide-react';
-import { useMemo } from 'react';
+import { ArrowLeft, CheckCircle2, ChevronDown, MessageSquare, Repeat } from 'lucide-react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { formatEuros } from '../../domain/dinero';
 import { formatFecha, formatFechaHora } from '../../domain/fechas';
@@ -36,6 +36,11 @@ export function DetalleSolicitud() {
   const solicitudes = useDemo((s) => s.estado.solicitudes);
   const repetir = useDemo((s) => s.repetirPedido);
   const navigate = useNavigate();
+  const tituloAcuse = useRef<HTMLHeadingElement>(null);
+  const hayAcuse = params.get('acuse') === '1';
+  useEffect(() => {
+    if (hayAcuse) tituloAcuse.current?.focus({ preventScroll: true });
+  }, [hayAcuse]);
   // El aislamiento lo da el selector: una solicitud de otro garden responde igual que una inexistente.
   const s = useMemo(() => (garden ? solicitudDeGarden({ solicitudes }, garden.id, id) : null), [solicitudes, garden, id]);
 
@@ -53,7 +58,7 @@ export function DetalleSolicitud() {
     );
   }
 
-  const acuse = params.get('acuse') === '1';
+  const acuse = hayAcuse;
   const resumen = resumenSolicitud(s);
   const lineas = s.bloques.reduce((a, b) => a + b.lineas.length, 0);
   const ajustes = lineasAjustadas(s);
@@ -63,70 +68,15 @@ export function DetalleSolicitud() {
     navigate('/socio/pedido', { state: { repetido: { numero: s.numero, avisos: r.avisos } } });
   };
 
-  return (
-    <div>
-      {acuse && (
-        <section aria-label="Acuse de recibo" className="aparecer mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-marca-oscuro to-marca p-6 text-white shadow-lg shadow-marca/20 md:p-8">
-          <div className="flex flex-wrap items-start gap-4">
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-lima text-marca-oscuro">
-              <CheckCircle2 size={30} aria-hidden="true" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-2xl text-white">Solicitud enviada a Jardinarium</h2>
-              <p className="mt-1 text-sm text-white/80">
-                Central de compras la ha recibido el <span className="cifras">{formatFechaHora(s.creadaEl)}</span>. Te avisaremos aquí de cada cambio de estado.
-              </p>
-              <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
-                <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Número de solicitud</div>
-                  <div data-testid="numero-solicitud" className="cifras text-2xl font-bold tracking-wide text-lima">{s.numero}</div>
-                  <div className="text-[11px] text-white/80">Numeración a validar el 10/12</div>
-                </div>
-                <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Resumen</div>
-                  <div className="cifras text-sm">
-                    {lineas} {lineas === 1 ? 'línea' : 'líneas'} · {s.bloques.length} {s.bloques.length === 1 ? 'proveedor' : 'proveedores'} ·{' '}
-                    <span className="whitespace-nowrap">{etiquetaTotal(resumen)}: <strong className="text-base">{formatEuros(resumen.total)}</strong></span>
-                  </div>
-                  {resumen.portesPendientes > 0 && <div className="text-[11px] text-white/80">{textoPortesPendientes(resumen.proveedoresPortePendiente)}: lo confirma Central</div>}
-                </div>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <Link to="/socio/solicitudes" className="inline-flex items-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-marca-oscuro hover:bg-planta-soft">
-                  Ir a mis solicitudes
-                </Link>
-                <Link to="/socio" className="inline-flex items-center rounded-md border border-white/40 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">
-                  Seguir comprando
-                </Link>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+  const seguimiento = (
+    <section aria-label="Seguimiento" className="rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
+      <h2 className="mb-4 text-base text-marca-oscuro">Seguimiento</h2>
+      <LineaTiempo eventos={s.eventos} />
+    </section>
+  );
 
-      <Cabecera
-        titulo={s.numero}
-        migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: 'Mis solicitudes', to: '/socio/solicitudes' }, { etiqueta: s.numero }]}
-        descripcion={
-          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
-            <EstadoYPorte solicitud={s} />
-            <span className="cifras">Enviada el {formatFecha(s.creadaEl)}</span>
-            <span>{garden?.nombre}</span>
-          </span>
-        }
-        acciones={
-          <>
-            <Link to={`/socio/solicitudes${s.estado === 'tramitada' ? '?pestana=historico' : ''}`} className={clasesBoton('fantasma')}>
-              <ArrowLeft size={15} aria-hidden="true" /> Mis solicitudes
-            </Link>
-            <Boton variante="secundario" onClick={repetirPedido}>
-              <Repeat size={15} aria-hidden="true" /> Repetir pedido
-            </Boton>
-          </>
-        }
-      />
-
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+  const detalle = (
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
           {s.notaSocio && (
             <section className="flex items-start gap-3 rounded-2xl border border-borde bg-superficie p-4 shadow-ambiental">
@@ -199,12 +149,87 @@ export function DetalleSolicitud() {
             titulo="Importes de la solicitud"
             detalle={ajustes > 0 ? `Con ${ajustes === 1 ? '1 ajuste' : `${ajustes} ajustes`} de Central` : `${lineas} ${lineas === 1 ? 'línea' : 'líneas'}`}
           />
-          <section aria-label="Seguimiento" className="rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
-            <h2 className="mb-4 text-base text-marca-oscuro">Seguimiento</h2>
-            <LineaTiempo eventos={s.eventos} />
-          </section>
+          {!acuse && seguimiento}
         </aside>
+    </div>
+  );
+
+  if (acuse) {
+    return (
+      <div>
+        <section aria-label="Acuse de recibo" className="mb-6 overflow-hidden rounded-2xl bg-gradient-to-br from-marca-oscuro to-marca p-6 text-white shadow-lg shadow-marca/20 md:p-8">
+          <div className="flex flex-wrap items-start gap-4">
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-lima text-marca-oscuro">
+              <CheckCircle2 size={30} aria-hidden="true" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <h1 ref={tituloAcuse} tabIndex={-1} className="text-2xl text-white outline-none md:text-3xl">Solicitud recibida</h1>
+              <p className="mt-1 text-sm text-white/80">Central de compras ha recibido tu solicitud. Te avisaremos aquí de cada cambio de estado.</p>
+              <div className="mt-4 flex flex-wrap items-end gap-x-8 gap-y-3">
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Número de solicitud</div>
+                  <div data-testid="numero-solicitud" className="cifras text-2xl font-bold tracking-wide text-lima">{s.numero}</div>
+                  <div className="cifras text-[11px] text-white/80">Enviada el {formatFechaHora(s.creadaEl)}</div>
+                </div>
+                <div>
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-white/80">Resumen</div>
+                  <div className="cifras text-sm">
+                    {lineas} {lineas === 1 ? 'línea' : 'líneas'} · {s.bloques.length} {s.bloques.length === 1 ? 'proveedor' : 'proveedores'} ·{' '}
+                    <span className="whitespace-nowrap">{etiquetaTotal(resumen)}: <strong className="text-base">{formatEuros(resumen.total)}</strong></span>
+                  </div>
+                  {resumen.portesPendientes > 0 && <div className="text-[11px] text-white/80">{textoPortesPendientes(resumen.proveedoresPortePendiente)}: lo confirma Central</div>}
+                </div>
+              </div>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Link to={`/socio/solicitudes/${encodeURIComponent(s.id)}`} replace className="inline-flex items-center rounded-md bg-white px-4 py-2 text-sm font-semibold text-marca-oscuro hover:bg-planta-soft">
+                  Ver seguimiento
+                </Link>
+                <Link to="/socio" className="inline-flex items-center rounded-md border border-white/40 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">
+                  Seguir comprando
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div className="space-y-5">
+          {seguimiento}
+          <details className="group rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-marca-oscuro [&::-webkit-details-marker]:hidden">
+              Detalle de la solicitud
+              <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-texto-suave transition-transform group-open:rotate-180" />
+            </summary>
+            <div className="mt-4">{detalle}</div>
+          </details>
+        </div>
       </div>
+    );
+  }
+
+  return (
+    <div>
+      <Cabecera
+        titulo={s.numero}
+        migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: 'Mis solicitudes', to: '/socio/solicitudes' }, { etiqueta: s.numero }]}
+        descripcion={
+          <span className="inline-flex flex-wrap items-center gap-x-3 gap-y-1">
+            <EstadoYPorte solicitud={s} />
+            <span className="cifras">Enviada el {formatFecha(s.creadaEl)}</span>
+            <span>{garden?.nombre}</span>
+          </span>
+        }
+        acciones={
+          <>
+            <Link to={`/socio/solicitudes${s.estado === 'tramitada' ? '?pestana=historico' : ''}`} className={clasesBoton('fantasma')}>
+              <ArrowLeft size={15} aria-hidden="true" /> Mis solicitudes
+            </Link>
+            <Boton variante="secundario" onClick={repetirPedido}>
+              <Repeat size={15} aria-hidden="true" /> Repetir pedido
+            </Boton>
+          </>
+        }
+      />
+
+      {detalle}
     </div>
   );
 }
