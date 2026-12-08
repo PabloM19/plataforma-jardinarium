@@ -4,7 +4,7 @@ import type { SemillaProveedor } from '../data/esquema-semilla';
 import { aCentimos, formatEuros, sumar, totalLinea } from './dinero';
 import { formatFecha } from './fechas';
 import { badgesProducto } from './selectores';
-import type { DesglosePublicacion } from './catalogo';
+import { versionVigente, type DesglosePublicacion } from './catalogo';
 import type { Cent, CatalogoProveedor, Producto, VersionCatalogo } from './tipos';
 
 export interface FamiliaConRecuento {
@@ -100,8 +100,7 @@ export function tarifasActualizadas(
   const lista: TarifaActualizada[] = [];
   for (const proveedor of Object.values(proveedores)) {
     if (!proveedor.conArticulos) continue;
-    const versiones = catalogos[proveedor.id]?.versiones;
-    const version = versiones?.[versiones.length - 1];
+    const version = versionVigente(catalogos, proveedor.id);
     if (!version?.publicadaEl) continue;
     lista.push({ proveedor, area: areaDeProveedor(proveedor), version, publicadaEl: version.publicadaEl, conNovedades: version.numero > 1 });
   }

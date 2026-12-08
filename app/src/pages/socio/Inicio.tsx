@@ -1,4 +1,4 @@
-import { ArrowRight, Leaf, Package, Sofa } from 'lucide-react';
+import { ArrowRight, Leaf, Package, ScanBarcode, Sofa } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { AREAS } from '../../domain/areas';
@@ -55,6 +55,18 @@ export function Inicio() {
               </li>
             );
           })}
+          <li>
+            <Link to="/socio/escaner" className="group flex min-h-14 items-center gap-4 px-4 py-3 hover:bg-planta-soft md:px-5">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-planta-soft text-marca">
+                <ScanBarcode size={20} aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1 truncate font-marca text-base font-bold text-marca-oscuro">Pedido por escáner</span>
+              <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-marca">
+                Brico y Deco
+                <ArrowRight size={16} aria-hidden="true" className="transition group-hover:translate-x-1" />
+              </span>
+            </Link>
+          </li>
         </ul>
       </section>
 

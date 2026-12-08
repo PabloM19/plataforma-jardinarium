@@ -16,6 +16,8 @@ describe('estado inicial y selectores', () => {
     expect(e.solicitudes.map((s) => s.numero)).toEqual(['SOL-2026-0001', 'SOL-2026-0002', 'SOL-2026-0003', 'SOL-2026-0004', 'SOL-2026-0005']);
     expect(Object.keys(e.carritos).sort()).toEqual(gardens.map((g) => g.id).sort());
     expect(Object.values(e.carritos).every((c) => c.length === 0)).toBe(true);
+    expect(Object.keys(e.borradoresEscaner).sort()).toEqual(gardens.map((g) => g.id).sort());
+    expect(Object.values(e.borradoresEscaner).every((b) => b.length === 0)).toBe(true);
   });
   it('el histórico usa artículos y precios de la semilla, múltiplos enteros y totales derivados de las líneas', () => {
     for (const s of estadoMinimo().solicitudes) {

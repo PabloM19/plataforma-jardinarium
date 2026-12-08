@@ -10,6 +10,7 @@ import {
   reconocerPrecios,
 } from '../domain/carrito';
 import { productosVigentes, publicarLote as publicarLoteDominio } from '../domain/catalogo';
+import { acumular, fijarEnBorrador, pasarAPedido, resolverCodigo, type ResultadoCodigo } from '../domain/escaner';
 import { construirBaseDemo, ESQUEMA_ESTADO, estadoInicialDesdeBase, estadoVacio } from '../domain/estado-inicial';
 import {
   aceptarSinIncidencia,
@@ -68,6 +69,14 @@ export interface StoreDemo {
   reconocerPrecios: () => void;
   enviarSolicitud: (nota: string | null, preciosRevisados?: HuellaPrecios) => Solicitud;
   repetirPedido: (solicitudId: string) => { avisos: string[] };
+
+  // Pedido por escáner (borrador por garden; solo socios)
+  /** Lee un código: un artículo único se suma al borrador; con varios, `elegido` decide cuál. Solo Brico y Deco. */
+  leerCodigo: (codigo: string, elegido?: string) => { resultado: ResultadoCodigo; aviso: string | null };
+  fijarBorrador: (productoId: string, formatos: number) => { aviso: string | null };
+  quitarDeBorrador: (productoId: string) => void;
+  vaciarBorrador: () => void;
+  pasarBorradorAPedido: () => { avisos: string[] };
 
   // Central
   cambiarEstadoSolicitud: (id: string, nuevo: EstadoSolicitud) => void;
@@ -138,6 +147,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             return { ...e, lotes: e.lotes.map((l) => (l.id === id ? f(l) : l)) };
           });
         const carritoActual = (e: EstadoDemo, gardenId: string) => e.carritos[gardenId] ?? [];
+        const borradorActual = (e: EstadoDemo, gardenId: string) => e.borradoresEscaner[gardenId] ?? [];
         const producto = (id: string) => {
           const p = productos()[id];
           if (!p || !p.publicado) throw new Error('Producto no disponible en el catálogo');
@@ -247,6 +257,62 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
                 carrito = res.carrito.map((x) => (x.productoId === l.productoId ? { ...x, precioAlAnadir: precio } : x));
               }
               return { ...e, carritos: { ...e.carritos, [gardenId]: carrito } };
+            });
+            return { avisos };
+          },
+
+          leerCodigo: (codigo, elegido) => {
+            const { gardenId } = socio();
+            const b = baseOError();
+            const resultado = resolverCodigo(codigo, productos(), b.proveedores);
+            const objetivo =
+              resultado.tipo === 'unico'
+                ? resultado.producto
+                : resultado.tipo === 'varios' && elegido
+                  ? resultado.productos.find((p) => p.id === elegido)
+                  : undefined;
+            if (!objetivo) return { resultado, aviso: null };
+            let aviso: string | null = null;
+            muta((e) => {
+              const r = acumular(borradorActual(e, gardenId), objetivo);
+              aviso = r.aviso;
+              return { ...e, borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: r.borrador } };
+            });
+            return { resultado: { tipo: 'unico', producto: objetivo }, aviso };
+          },
+          fijarBorrador: (productoId, formatos) => {
+            const { gardenId } = socio();
+            let aviso: string | null = null;
+            muta((e) => {
+              const r = fijarEnBorrador(borradorActual(e, gardenId), producto(productoId), formatos);
+              aviso = r.aviso;
+              return { ...e, borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: r.borrador } };
+            });
+            return { aviso };
+          },
+          quitarDeBorrador: (productoId) => {
+            const { gardenId } = socio();
+            muta((e) => ({
+              ...e,
+              borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: borradorActual(e, gardenId).filter((l) => l.productoId !== productoId) },
+            }));
+          },
+          vaciarBorrador: () => {
+            const { gardenId } = socio();
+            muta((e) => ({ ...e, borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: [] } }));
+          },
+          pasarBorradorAPedido: () => {
+            const { gardenId } = socio();
+            const ps = productos();
+            let avisos: string[] = [];
+            muta((e) => {
+              const r = pasarAPedido(carritoActual(e, gardenId), borradorActual(e, gardenId), ps);
+              avisos = r.avisos;
+              return {
+                ...e,
+                carritos: { ...e.carritos, [gardenId]: r.carrito },
+                borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: [] },
+              };
             });
             return { avisos };
           },

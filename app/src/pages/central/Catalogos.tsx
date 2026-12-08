@@ -1,7 +1,6 @@
 import { ArrowRight, FilePlus2, Library, Radio, Upload } from 'lucide-react';
-import { useState } from 'react';
 import { Link } from 'react-router';
-import { AREAS, areaDeProveedor, enAmbito, type AreaId } from '../../domain/areas';
+import { AREAS, areaDeProveedor, areaPorId, enAmbito } from '../../domain/areas';
 import { formatFecha, formatFechaHora, formatNumero } from '../../domain/fechas';
 import { etiquetaVersionCorta, recuentoPorProveedor, tarifaAntigua } from '../../domain/catalogo-vista';
 import { useDemo } from '../../store/demo';
@@ -12,6 +11,7 @@ import { clasesBoton } from '../../ui/Boton';
 import { AvisoSimulado } from '../../ui/AvisoSimulado';
 import { EtiquetaLote } from '../../ui/EtiquetaLote';
 import { useAhora } from '../../ui/useAhora';
+import { useParamsUrl } from '../../ui/useParamsUrl';
 import { versionVigente } from '../../domain/catalogo';
 import { loteEnCurso } from '../../domain/lote-simulado';
 
@@ -21,7 +21,9 @@ const COLUMNAS = 'xl:grid xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1.1fr)_130px_mi
 export function Catalogos() {
   const estado = useDemo((s) => s.estado);
   const todos = Object.values(useProveedores());
-  const [ambito, setAmbito] = useState<'todas' | AreaId>('todas');
+  // El filtro de área vive en la URL (`?area=`): sobrevive a ir a una carga y volver. Un valor desconocido es «Todas».
+  const [params, cambiarParams] = useParamsUrl(['todas']);
+  const ambito = areaPorId(params.get('area') ?? '')?.id ?? 'todas';
   const proveedores = todos.filter((p) => enAmbito(p, ambito));
   const productos = useProductos();
   const publicados = recuentoPorProveedor(productos);
@@ -50,7 +52,7 @@ export function Catalogos() {
               key={a.id}
               type="button"
               aria-pressed={ambito === a.id}
-              onClick={() => setAmbito(a.id)}
+              onClick={() => cambiarParams({ area: a.id })}
               className={`h-9 rounded-lg px-3.5 text-sm font-semibold transition ${ambito === a.id ? 'bg-central-oscuro text-white' : 'text-texto-suave hover:bg-fondo'}`}
             >
               {a.nombre}

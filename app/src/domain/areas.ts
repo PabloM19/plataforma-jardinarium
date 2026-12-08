@@ -14,6 +14,8 @@ export interface Area {
   tarifa: string;
   /** Descripción del directorio del área. */
   descripcion: string;
+  /** ¿Admite «Pedido por escáner»? Solo Brico y Deco: Planta Viva se pide por disponible. */
+  escaner: boolean;
 }
 
 /** Las tres entradas del portal: Brico, Deco y Planta Viva. */
@@ -25,6 +27,7 @@ export const AREAS: readonly Area[] = [
     verbo: 'Ver catálogos',
     tarifa: 'Tarifa Brico',
     descripcion: 'Proveedores de herramienta, jardinería y accesorios. Cada tarifa lleva su fecha de actualización.',
+    escaner: true,
   },
   {
     id: 'deco',
@@ -33,6 +36,7 @@ export const AREAS: readonly Area[] = [
     verbo: 'Ver catálogos',
     tarifa: 'Tarifa Deco',
     descripcion: 'Proveedores de macetas y decoración. Cada tarifa lleva su fecha de actualización.',
+    escaner: true,
   },
   {
     id: 'planta',
@@ -41,6 +45,7 @@ export const AREAS: readonly Area[] = [
     verbo: 'Ver disponibles',
     tarifa: 'Tarifa de vivero',
     descripcion: 'Viveros con disponible de planta. El disponible es una foto fechada del vivero; Central confirma al tramitar.',
+    escaner: false,
   },
 ];
 

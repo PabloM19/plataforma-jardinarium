@@ -1,4 +1,4 @@
-import { ArrowRight, CalendarClock, Info } from 'lucide-react';
+import { ArrowRight, CalendarClock, Info, ScanBarcode } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import type { SemillaProveedor } from '../../data/esquema-semilla';
@@ -8,6 +8,7 @@ import { formatNumero } from '../../domain/fechas';
 import { useProductos, useProveedores, useVersion } from '../../store/hooks';
 import { useHoy } from '../../ui/useAhora';
 import { Badge } from '../../ui/Badge';
+import { clasesBoton } from '../../ui/Boton';
 import { Cabecera } from '../../ui/Cabecera';
 import { EstadoVacio } from '../../ui/EstadoVacio';
 
@@ -77,7 +78,15 @@ export function Directorio({ area }: { area: AreaId }) {
   const t = areaPorId(area)!;
   return (
     <div>
-      <Cabecera titulo={t.nombre} descripcion={t.descripcion} migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: t.nombre }]} />
+      <Cabecera titulo={t.nombre} descripcion={t.descripcion} migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: t.nombre }]}
+        acciones={
+          t.escaner && (
+            <Link to="/socio/escaner" className={clasesBoton('secundario', 'min-h-11')}>
+              <ScanBarcode size={16} aria-hidden="true" /> Pedido por escáner
+            </Link>
+          )
+        }
+      />
       {lista.length === 0 ? (
         <EstadoVacio titulo="Sin proveedores" descripcion="No hay proveedores en este directorio." />
       ) : (

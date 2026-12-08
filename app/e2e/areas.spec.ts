@@ -79,6 +79,22 @@ test.describe('tres áreas: Brico, Deco y Planta Viva', () => {
     await expect(page.getByTestId('fila-proveedor')).toHaveCount(Object.keys(proveedores).length);
   });
 
+  test('el filtro de área de Central vive en la URL: sobrevive a abrir una carga y volver, y un valor desconocido es «Todas»', async ({ page }) => {
+    await entrarComo(page, 'central');
+    const area = AREAS[1]!;
+    await page.goto('/central/catalogos');
+    await page.getByRole('group', { name: 'Área' }).getByRole('button', { name: area.nombre, exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`\\?area=${area.id}$`));
+    await page.getByRole('link', { name: 'Nueva carga' }).first().click();
+    await expect(page).toHaveURL(/nueva-carga/);
+    await page.goBack();
+    await expect(page.getByTestId('fila-proveedor')).toHaveCount(deArea(area.id).length);
+    await expect(page.getByRole('group', { name: 'Área' }).getByRole('button', { name: area.nombre, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.goto('/central/catalogos?area=no-existe');
+    await expect(page.getByTestId('fila-proveedor')).toHaveCount(Object.keys(proveedores).length);
+    await expect(page.getByRole('group', { name: 'Área' }).getByRole('button', { name: 'Todas' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   test('NuevaCarga rotula el tipo de trabajo según el área del proveedor elegido', async ({ page }) => {
     await entrarComo(page, 'central');
     for (const p of conCatalogo.filter((x) => ['fansa-deroma', 'fiskars-gerber', 'coplant'].includes(x.id))) {

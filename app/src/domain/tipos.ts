@@ -51,6 +51,12 @@ export interface LineaCarrito {
   precioAlAnadir: number; // € por unidad que se vio al añadir
 }
 
+/** Línea del borrador del escáner: formatos leídos, todavía fuera del pedido. El precio se fija al pasar a «Mi pedido». */
+export interface LineaBorrador {
+  productoId: string;
+  formatos: number;
+}
+
 /** FOTO CONGELADA al enviar. */
 export interface LineaSolicitud {
   productoId: string;
@@ -151,6 +157,8 @@ export interface EstadoDemo {
   overrides: Record<string, OverrideProducto>;
   catalogos: Record<string, CatalogoProveedor>;
   carritos: Record<string, LineaCarrito[]>;
+  /** Borrador del «Pedido por escáner», por garden. */
+  borradoresEscaner: Record<string, LineaBorrador[]>;
   solicitudes: Solicitud[];
   contadorSolicitudes: number;
   lotes: Lote[];

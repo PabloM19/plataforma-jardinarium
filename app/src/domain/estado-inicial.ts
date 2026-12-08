@@ -13,10 +13,10 @@ import { maxFormatos } from './cantidades';
 import { catalogosIniciales, construirBase } from './catalogo';
 import { aCentimos } from './dinero';
 import { ajustarLinea, anadirNota, cambiarEstado, confirmarPorte, enviarCarrito } from './solicitudes';
-import type { BaseCatalogo, EstadoDemo, LineaCarrito, Producto } from './tipos';
+import type { BaseCatalogo, EstadoDemo, LineaBorrador, LineaCarrito, Producto } from './tipos';
 
 /** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
-export const ESQUEMA_ESTADO = 4;
+export const ESQUEMA_ESTADO = 5;
 
 export function construirBaseDemo(semilla: SemillaPortal): BaseCatalogo {
   return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}`);
@@ -32,6 +32,7 @@ export function estadoVacio(esquema = ESQUEMA_ESTADO, modo: EstadoDemo['modo'] =
     overrides: {},
     catalogos: {},
     carritos: {},
+    borradoresEscaner: {},
     solicitudes: [],
     contadorSolicitudes: 0,
     lotes: [],
@@ -62,6 +63,7 @@ export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['mod
     semillaHash: base.semillaHash,
     catalogos: catalogosIniciales(base),
     carritos: Object.fromEntries(gardens.map((g) => [g.id, [] as LineaCarrito[]])),
+    borradoresEscaner: Object.fromEntries(gardens.map((g) => [g.id, [] as LineaBorrador[]])),
   };
   const central = usuarios.find((u) => u.rol === 'central');
   const ordenadas = [...solicitudesHistoricas].sort((a, b) => a.creadaEl.localeCompare(b.creadaEl));
