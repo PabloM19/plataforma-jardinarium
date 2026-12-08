@@ -17,7 +17,7 @@ export function anadirAlCarrito(carrito: readonly LineaCarrito[], p: Producto, f
   const suma = (existente?.formatos ?? 0) + normalizarFormatos(formatos);
   const r = fijarFormatos(carrito, p, suma, existente?.precioAlAnadir);
   const ahora = r.carrito.find((l) => l.productoId === p.id)?.formatos ?? 0;
-  return { ...r, anadidos: ahora - (existente?.formatos ?? 0) };
+  return { ...r, anadidos: Math.max(0, ahora - (existente?.formatos ?? 0)) };
 }
 
 /** Fija los formatos (validados). 0 elimina la línea. */

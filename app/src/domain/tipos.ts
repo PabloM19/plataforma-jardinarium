@@ -59,6 +59,8 @@ export interface LineaSolicitud {
   nombre: string;
   imagen: string | null;
   formatoEtiqueta: string;
+  /** Tipo de formato congelado al enviar (caja, pack…): da nombre a la cantidad aunque cambie la tarifa. */
+  formatoTipo: Producto['formato']['tipo'];
   unidadesPorFormato: number;
   precioNetoUnidad: number; // € por unidad
   pvp: number | null;
@@ -67,6 +69,8 @@ export interface LineaSolicitud {
   formatosActuales: number; // = solicitados salvo ajuste de Central
   ajuste: { motivo: string; por: string; el: string } | null;
 }
+/** Qué pasa con el porte de un bloque: sin mercancía servida no aplica; si no, pendiente, gratis o con importe. */
+export type EstadoPorte = 'no_aplica' | 'pendiente' | 'gratis' | 'importe';
 export type PorteBloque =
   | { tipo: 'conocido'; importe: Cent; gratisDesde: Cent | null }
   | { tipo: 'pendiente' };

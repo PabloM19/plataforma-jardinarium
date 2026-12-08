@@ -1,4 +1,4 @@
-import { ajustarAPermitido, avisoRecorte, cantidadInicial, motivoSinCantidad, restoAnadible, puedeAnadir, textoAnadir, equivalencia, equivalenciaCompleta, referenciaLogistica, nombreFormato, maxFormatos, normalizarFormatos, textoDisponible, unidades } from './cantidades';
+import { ajustarAPermitido, ajustarCantidadCampo, campoBloqueado, avisoRecorte, cantidadInicial, motivoSinCantidad, restoAnadible, puedeAnadir, textoAnadir, equivalencia, equivalenciaCompleta, referenciaLogistica, nombreFormato, maxFormatos, normalizarFormatos, textoDisponible, unidades } from './cantidades';
 import { formatEuros, totalLinea } from './dinero';
 import { caja } from './fixtures';
 
@@ -128,5 +128,27 @@ describe('el pedido descuenta del tope', () => {
     expect(avisoRecorte(1, 1, p, null)).toBeNull();
     expect(avisoRecorte(2, 1, p, 'Solo caben 2.')).toBe('Solo se ha añadido 1 unidad. Solo caben 2.');
     expect(avisoRecorte(1, 0, p, null)).toBe('No se ha añadido nada al pedido.');
+  });
+});
+
+describe('cantidad del campo (recorte y bloqueo)', () => {
+  const f = '2026-12-02';
+  const con = (cantidad: number) => caja(1, { id: 'x:c', disponible: { cantidad, unidad: 'cajas', fecha: f, origen: 'simulado' } });
+  it.each([0, 3, 7])('con disponible %i: reducir una cantidad ya existente no se recorta ni se bloquea', (disp) => {
+    const p = con(disp);
+    expect(ajustarCantidadCampo(1, p, { actual: 5 })).toEqual({ formatos: 1, aviso: null });
+    expect(ajustarCantidadCampo(0, p, { actual: 5 })).toEqual({ formatos: 0, aviso: null });
+    expect(campoBloqueado(p, 5)).toBe(false);
+  });
+  it('subir por encima del resto se recorta y el aviso nombra lo que ya hay en el pedido', () => {
+    const p = con(5);
+    const r = ajustarCantidadCampo(9, p, { enPedido: 3, actual: 0 });
+    expect(r.formatos).toBe(2);
+    expect(r.aviso).toBe('Ya tienes 3 cajas en el pedido: puedes añadir 2 más.');
+  });
+  it('sin nada que reducir y sin resto, el campo se bloquea', () => {
+    expect(campoBloqueado(con(0), 0)).toBe(true);
+    expect(campoBloqueado(con(5), 0, 5)).toBe(true);
+    expect(campoBloqueado(con(5), 0, 2)).toBe(false);
   });
 });

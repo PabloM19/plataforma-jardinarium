@@ -1,7 +1,7 @@
 import { AlertTriangle, CheckCircle2, Truck } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import type { Cent, PorteBloque } from '../domain/tipos';
+import type { Cent, EstadoPorte, PorteBloque } from '../domain/tipos';
 import { Importe } from './Importe';
 
 interface Props {
@@ -15,6 +15,8 @@ interface Props {
   porte: PorteBloque;
   /** null = pendiente; 0 = gratis. */
   porteAplicado: Cent | null;
+  /** Decisión de dominio sobre el porte (`estadoPorte`). Sin ella, se deduce de `porte` y `porteAplicado`. */
+  estadoPorte?: EstadoPorte;
   children: ReactNode;
   /** Enlace al catálogo del proveedor (solo en el pedido editable). */
   enlaceCatalogo?: boolean;
@@ -32,6 +34,7 @@ export function BloqueProveedor({
   faltaParaMinimo,
   porte,
   porteAplicado,
+  estadoPorte,
   children,
   enlaceCatalogo = false,
   enviada = false,
@@ -56,7 +59,7 @@ export function BloqueProveedor({
       </header>
       <div>{children}</div>
       <footer className="border-t border-borde bg-fondo/60 px-4 py-3 text-sm md:px-5">
-        <CondicionesBloque pedidoMinimo={pedidoMinimo} faltaParaMinimo={faltaParaMinimo} porte={porte} porteAplicado={porteAplicado} enviada={enviada} />
+        <CondicionesBloque pedidoMinimo={pedidoMinimo} faltaParaMinimo={faltaParaMinimo} porte={porte} porteAplicado={porteAplicado} estadoPorte={estadoPorte} enviada={enviada} />
       </footer>
     </section>
   );
@@ -67,11 +70,20 @@ interface PropsCondiciones {
   faltaParaMinimo: Cent;
   porte: PorteBloque;
   porteAplicado: Cent | null;
+  estadoPorte?: EstadoPorte;
   enviada?: boolean;
 }
 
 /** Aviso de pedido mínimo (a validar) y porte de un bloque. Las condiciones son de demo y se rotulan. */
-export function CondicionesBloque({ pedidoMinimo, faltaParaMinimo, porte, porteAplicado, enviada = false }: PropsCondiciones) {
+export function CondicionesBloque({ pedidoMinimo, faltaParaMinimo, porte, porteAplicado, estadoPorte, enviada = false }: PropsCondiciones) {
+  if (estadoPorte === 'no_aplica') {
+    return (
+      <div className="flex items-start gap-2 text-texto-suave" data-testid="sin-mercancia">
+        <Truck size={16} className="mt-0.5 shrink-0" aria-hidden="true" />
+        <span>Sin mercancía servida: este proveedor no suma porte ni pedido mínimo a la solicitud.</span>
+      </div>
+    );
+  }
   return (
     <div className="space-y-2">
       {pedidoMinimo !== null &&

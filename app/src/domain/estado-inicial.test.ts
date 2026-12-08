@@ -28,6 +28,7 @@ describe('estado inicial y selectores', () => {
           expect(l.versionTarifa).toBe(1);
           expect(Number.isInteger(l.formatosActuales) && l.formatosActuales >= 1).toBe(true);
           expect(l.unidadesPorFormato).toBe(p.formato.unidades);
+          expect(l.formatoTipo).toBe(p.formato.tipo);
         }
         expect(subtotalBloque(b)).toBe(sumar(b.lineas.map((l) => totalLinea(l.precioNetoUnidad, l.unidadesPorFormato, l.formatosActuales))));
       }

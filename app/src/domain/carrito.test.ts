@@ -33,6 +33,13 @@ describe('carrito', () => {
       expect(anadirAlCarrito(previo, p, n)).toEqual({ carrito: previo, aviso: 'Elige una cantidad', anadidos: 0 });
     }
   });
+  it('anadidos nunca es negativo aunque la línea existente ya superara el tope', () => {
+    const cop = P('coplant:COP-3003'); // 36 cajas
+    const encima: LineaCarrito[] = [{ productoId: cop.id, formatos: 40, precioAlAnadir: cop.precioNeto }];
+    const r = anadirAlCarrito(encima, cop, 2);
+    expect(r.anadidos).toBe(0);
+    expect(r.carrito[0]?.formatos).toBe(36);
+  });
   it('anadidos cuenta lo que entró de verdad: recortado por el tope, entra menos; con el tope cubierto, 0', () => {
     const cop = P('coplant:COP-3003'); // 36 cajas
     expect(anadirAlCarrito([], cop, 30).anadidos).toBe(30);

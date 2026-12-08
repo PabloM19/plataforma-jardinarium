@@ -44,7 +44,7 @@ export function articuloConDisponible(proveedorId: string, formatos: number) {
   )!;
 }
 
-/** Total esperado de un pedido, calculado desde la semilla: suma de subtotales de bloque + portes conocidos. */
+/** Total esperado de un pedido, calculado desde la semilla: subtotales de bloque + portes conocidos (sin porte si el proveedor no tiene mercancía servida). */
 export function totalEsperado(lineas: { id: string; formatos: number }[]) {
   const porProveedor = new Map<string, number[]>();
   for (const l of lineas) {
@@ -56,7 +56,9 @@ export function totalEsperado(lineas: { id: string; formatos: number }[]) {
   for (const [pid, importes] of porProveedor) {
     const sub = sumar(importes);
     subtotales += sub;
-    portes += porteEfectivo(sub, porteDeProveedor(proveedores[pid]!)) ?? 0;
+    // Un proveedor con todas sus líneas a 0 no aporta porte.
+    const servido = lineas.some((l) => porId[l.id]!.proveedorId === pid && l.formatos > 0);
+    if (servido) portes += porteEfectivo(sub, porteDeProveedor(proveedores[pid]!)) ?? 0;
   }
   return { subtotales, total: subtotales + portes, bloques: [...porProveedor.entries()].map(([pid, i]) => ({ pid, sub: sumar(i) })) };
 }

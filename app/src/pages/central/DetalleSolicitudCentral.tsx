@@ -5,7 +5,9 @@ import { gardenPorId } from '../../data/escenario-demo';
 import { textoDisponible } from '../../domain/cantidades';
 import { formatFecha, formatFechaHora } from '../../domain/fechas';
 import {
+  estadoPorte,
   faltaParaMinimoBloque,
+  lineaNoServida,
   pedidoMinimoAplicable,
   lineasAjustadas,
   porteBloque,
@@ -167,6 +169,7 @@ export function DetalleSolicitudCentral() {
               faltaParaMinimo={faltaParaMinimoBloque(b)}
               porte={b.porte}
               porteAplicado={porteBloque(b)}
+              estadoPorte={estadoPorte(b)}
               enviada
             >
               <ul className="divide-y divide-borde">
@@ -182,6 +185,7 @@ export function DetalleSolicitudCentral() {
                       imagen={l.imagen}
                       formatoEtiqueta={l.formatoEtiqueta}
                       unidadesPorFormato={l.unidadesPorFormato}
+                      formatoTipo={l.formatoTipo}
                       precioNetoUnidad={l.precioNetoUnidad}
                       formatos={l.formatosActuales}
                       formatosSolicitados={l.formatosSolicitados}
@@ -190,7 +194,7 @@ export function DetalleSolicitudCentral() {
                       enlace={false}
                       extra={
                         <>
-                          {l.ajuste && <Badge tono="aviso">Ajustada</Badge>}
+                          {l.ajuste && <Badge tono="aviso">{lineaNoServida(l) ? 'No servida' : 'Ajustada'}</Badge>}
                           {disponible && <span className="text-xs text-texto-suave">{disponible}</span>}
                         </>
                       }
@@ -249,6 +253,7 @@ export function DetalleSolicitudCentral() {
       {ajustando && (
         <AjusteLineaModal
           linea={ajustando}
+          solicitud={s}
           producto={productos[ajustando.productoId]}
           onCerrar={() => setAjustando(null)}
           onGuardar={(formatos, motivo) => {

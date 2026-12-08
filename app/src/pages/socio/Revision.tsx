@@ -130,6 +130,7 @@ export function Revision() {
                     imagen={p.imagenes[0] ?? null}
                     formatoEtiqueta={p.formato.etiqueta}
                     unidadesPorFormato={p.formato.unidades}
+                    formatoTipo={p.formato.tipo}
                     precioNetoUnidad={p.precioNeto}
                     formatos={linea.formatos}
                     total={total}
