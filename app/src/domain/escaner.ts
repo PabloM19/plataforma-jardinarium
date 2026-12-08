@@ -62,11 +62,11 @@ export function fijarEnBorrador(borrador: readonly LineaBorrador[], p: Producto,
 }
 
 /** Una lectura suma 1 formato; si el artículo ya topó con su disponible, no pasa de ahí y avisa. */
-export function acumular(borrador: readonly LineaBorrador[], p: Producto): ResultadoBorrador {
+export function acumular(borrador: readonly LineaBorrador[], p: Producto): ResultadoBorrador & { anadido: boolean } {
   const antes = borrador.find((l) => l.productoId === p.id)?.formatos ?? 0;
   const r = fijarEnBorrador(borrador, p, antes + 1);
   const entro = (r.borrador.find((l) => l.productoId === p.id)?.formatos ?? 0) > antes;
-  return { borrador: r.borrador, aviso: entro ? null : (r.aviso ?? motivoSinCantidad(p, antes)) };
+  return { borrador: r.borrador, aviso: entro ? null : (r.aviso ?? motivoSinCantidad(p, antes)), anadido: entro };
 }
 
 /** Pasa el borrador al pedido con las mismas reglas de siempre (`anadirAlCarrito`): suma, recorta al máximo y avisa. */

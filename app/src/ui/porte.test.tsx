@@ -182,9 +182,10 @@ describe('estado y porte en pantalla', () => {
   });
 
   it('LineaTiempo pinta el evento de porte como «Porte confirmado»', () => {
-    render(<LineaTiempo eventos={[{ tipo: 'porte', el: EL, por: 'Laia', texto: 'Porte de COPLANT confirmado: 35,00 €' }]} />);
+    const texto = `Porte de COPLANT confirmado: ${formatEuros(3500)}`;
+    render(<LineaTiempo eventos={[{ tipo: 'porte', el: EL, por: 'Laia', texto }]} />);
     expect(screen.getByTestId('evento')).toHaveTextContent('Porte confirmado');
-    expect(screen.getByTestId('evento')).toHaveTextContent('Porte de COPLANT confirmado: 35,00 €');
+    expect(screen.getByTestId('evento')).toHaveTextContent(texto);
   });
 });
 
