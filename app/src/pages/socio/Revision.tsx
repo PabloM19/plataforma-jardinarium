@@ -1,4 +1,4 @@
-import { ArrowLeft, Building2, Info, Send } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Building2, ChevronDown, Info, Send } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { agruparPorProveedor, resumenCarrito } from '../../domain/carrito';
@@ -39,7 +39,7 @@ export function Revision() {
   if (bloques.length === 0 && !enviando) {
     return (
       <div>
-        <Cabecera titulo="Revisar y enviar" migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: 'Mi pedido', to: '/socio/pedido' }, { etiqueta: 'Revisión' }]} />
+        <Cabecera titulo="Revisar solicitud" migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: 'Mi pedido', to: '/socio/pedido' }, { etiqueta: 'Revisión' }]} />
         <EstadoVacio
           titulo="No hay nada que enviar"
           descripcion="Tu pedido está vacío. Añade artículos o consulta tus solicitudes."
@@ -71,33 +71,28 @@ export function Revision() {
   return (
     <div>
       <Cabecera
-        titulo="Revisar y enviar"
+        titulo="Revisar solicitud"
         migas={[{ etiqueta: 'Inicio', to: '/socio' }, { etiqueta: 'Mi pedido', to: '/socio/pedido' }, { etiqueta: 'Revisión' }]}
-        descripcion="Comprueba la solicitud. Al enviarla, Jardinarium la recibe con estos precios y no cambian aunque se publique una tarifa nueva."
+        descripcion="Comprueba qué pides, a quién y por cuánto. Importes sin IVA."
         acciones={
           <Link to="/socio/pedido" className={clasesBoton('secundario')}>
-            <ArrowLeft size={15} aria-hidden="true" /> Volver al pedido
+            <ArrowLeft size={15} aria-hidden="true" /> Volver a mi pedido
           </Link>
         }
       />
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-5">
-          <section aria-label="Datos de la solicitud" className="grid gap-4 rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental sm:grid-cols-2">
-            <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-planta-soft text-planta"><Building2 size={20} aria-hidden="true" /></span>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Garden</div>
-                <div className="font-semibold text-texto">{garden?.nombre}</div>
-                <div className="text-xs text-texto-suave">Solicita: {usuario?.nombre}</div>
+          <section aria-label="Datos de la solicitud" className="flex items-start gap-3 rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-planta-soft text-planta"><Building2 size={20} aria-hidden="true" /></span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-semibold text-texto">
+                <span>{garden?.nombre}</span>
+                <ArrowRight size={15} aria-hidden="true" className="text-texto-suave" />
+                <span>Central de compras de Jardinarium</span>
               </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-marca text-white"><Send size={18} aria-hidden="true" /></span>
-              <div>
-                <div className="text-xs font-semibold uppercase tracking-wide text-texto-suave">Destino</div>
-                <div className="font-semibold text-texto">Jardinarium · Central de compras</div>
-                <div className="text-xs text-texto-suave">{lineas} {lineas === 1 ? 'línea' : 'líneas'} · {bloques.length} {bloques.length === 1 ? 'proveedor' : 'proveedores'}</div>
+              <div className="text-xs text-texto-suave">
+                Solicita: {usuario?.cargo} · {lineas} {lineas === 1 ? 'línea' : 'líneas'} · {bloques.length} {bloques.length === 1 ? 'proveedor' : 'proveedores'}
               </div>
             </div>
           </section>
@@ -130,6 +125,7 @@ export function Revision() {
                     imagen={p.imagenes[0] ?? null}
                     formatoEtiqueta={p.formato.etiqueta}
                     unidadesPorFormato={p.formato.unidades}
+                    formatoTipo={p.formato.tipo}
                     precioNetoUnidad={p.precioNeto}
                     formatos={linea.formatos}
                     total={total}
@@ -140,8 +136,12 @@ export function Revision() {
             </BloqueProveedor>
           ))}
 
-          <section className="rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
-            <label htmlFor="nota-socio" className="text-base font-semibold text-marca-oscuro">Nota para Central <span className="text-sm font-normal text-texto-suave">(opcional)</span></label>
+          <details className="group rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-marca-oscuro [&::-webkit-details-marker]:hidden">
+              <span>Añadir una nota para Central <span className="text-sm font-normal text-texto-suave">{nota.trim() ? '· con texto' : '(opcional)'}</span></span>
+              <ChevronDown size={18} aria-hidden="true" className="shrink-0 text-texto-suave transition-transform group-open:rotate-180" />
+            </summary>
+            <label htmlFor="nota-socio" className="sr-only">Nota para Central</label>
             <textarea
               id="nota-socio"
               value={nota}
@@ -149,10 +149,10 @@ export function Revision() {
               onChange={(e) => setNota(e.target.value)}
               rows={3}
               placeholder="Por ejemplo: si no hay todo, servir lo que haya."
-              className="mt-2 w-full resize-y rounded-xl border border-borde-fuerte bg-white px-3 py-2 text-sm outline-none focus:border-marca"
+              className="mt-3 w-full resize-y rounded-xl border border-borde-fuerte bg-white px-3 py-2 text-sm outline-none focus:border-marca"
             />
             <div className="cifras mt-1 text-right text-xs text-texto-suave">{nota.length}/{MAX_NOTA}</div>
-          </section>
+          </details>
         </div>
 
         <aside className="space-y-3 lg:sticky lg:top-[calc(var(--alto-barra)+4.75rem)]">
@@ -176,11 +176,11 @@ export function Revision() {
             </Aviso>
           )}
           <Boton className="h-12 w-full rounded-xl text-base" disabled={enviando} onClick={confirmar}>
-            <Send size={17} aria-hidden="true" /> Enviar solicitud a Jardinarium
+            <Send size={17} aria-hidden="true" /> {enviando ? 'Enviando solicitud…' : 'Enviar solicitud a Jardinarium'}
           </Boton>
           <p className="flex items-start gap-1.5 px-1 text-xs text-texto-suave">
             <Info size={13} className="mt-0.5 shrink-0" aria-hidden="true" />
-            Numeración única por solicitud · a validar el 10/12. Importes sin IVA; pedido mínimo y portes son condiciones de demo.
+            Al enviar, guardaremos los precios que ves en esta revisión. Pedido mínimo y portes son condiciones de demo.
           </p>
         </aside>
       </div>

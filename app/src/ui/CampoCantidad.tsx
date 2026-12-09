@@ -1,6 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { useId, useState } from 'react';
-import { ajustarAPermitido, equivalenciaCompleta, maxFormatos, nombreFormato, normalizarFormatos } from '../domain/cantidades';
+import { ajustarCantidadCampo, campoBloqueado, equivalenciaCompleta, motivoSinCantidad, nombreFormato, normalizarFormatos, restoAnadible } from '../domain/cantidades';
 import type { Producto } from '../domain/tipos';
 
 interface Props {
@@ -14,21 +14,26 @@ interface Props {
   sinEquivalencia?: boolean;
   /** Mínimo que puede emitir (1 en el pedido: para quitar una línea hay un botón propio). */
   minimo?: number;
+  /** Formatos de este artículo que ya están en el pedido: el tope es lo que queda por añadir. */
+  enPedido?: number;
 }
 
 /** Selector de cantidad en FORMATOS de compra, con unidades y equivalencia en vivo y aviso de tope. */
-export function CampoCantidad({ producto, valor, onChange, compacto = false, sinEquivalencia = false, minimo = 0 }: Props) {
+export function CampoCantidad({ producto, valor, onChange, compacto = false, sinEquivalencia = false, minimo = 0, enPedido = 0 }: Props) {
   const [texto, setTexto] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
-  const tope = maxFormatos(producto);
+  const tope = restoAnadible(producto, enPedido);
+  const motivo = motivoSinCantidad(producto, enPedido);
   const actual = normalizarFormatos(valor);
 
   const aplicar = (n: number) => {
-    const r = ajustarAPermitido(Math.max(n, minimo), producto);
-    setAviso(r.aviso);
-    onChange(r.formatos);
-    return r.formatos;
+    const { formatos, aviso: avisoR } = ajustarCantidadCampo(n, producto, { enPedido, minimo, actual });
+    setAviso(avisoR);
+    onChange(formatos);
+    return formatos;
   };
+  // Nunca se bloquea reducir una cantidad que ya existe: solo se bloquea el campo si no hay nada que reducir.
+  const bloqueado = campoBloqueado(producto, actual, enPedido, minimo);
   const articulo = producto.formato.tipo === 'pack' ? 'un' : 'una';
   const equiv = sinEquivalencia ? null : equivalenciaCompleta(actual, producto);
   const nombre = nombreFormato(producto, actual === 1 ? 1 : 2);
@@ -53,6 +58,7 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
           </button>
           <input
             type="text"
+            disabled={bloqueado}
             inputMode="numeric"
             aria-label={`Cantidad de ${producto.nombre} (${nombreFormato(producto)})`}
             aria-describedby={aviso ? idAviso : undefined}
@@ -86,7 +92,7 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
               }
               aplicar(n);
             }}
-            className={`cifras ${compacto ? 'h-8 w-11' : 'h-9 w-12'} border-x border-borde bg-transparent text-center text-sm font-semibold text-texto outline-none focus:bg-planta-soft`}
+            className={`cifras ${compacto ? 'h-8 w-11' : 'h-9 w-12'} border-x border-borde bg-transparent text-center text-sm font-semibold text-texto outline-none focus:bg-planta-soft disabled:opacity-50`}
           />
           <button
             type="button"
@@ -103,6 +109,7 @@ export function CampoCantidad({ producto, valor, onChange, compacto = false, sin
         </div>
         <span className="text-xs text-texto-suave">{nombre}</span>
       </div>
+      {motivo && <div className="mt-1 text-xs text-texto-suave">{motivo}</div>}
       {equiv && actual > 0 && <div className="cifras mt-1 text-xs text-texto-suave">{equiv}</div>}
       {aviso && (
         <div id={idAviso} role="status" className="mt-1 rounded-md bg-aviso-soft px-2 py-1 text-xs text-aviso-texto">

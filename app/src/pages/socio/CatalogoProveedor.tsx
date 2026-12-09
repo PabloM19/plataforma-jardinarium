@@ -1,11 +1,14 @@
-import { Check, LayoutGrid, Rows3, Search, ShoppingCart, Sparkles, X } from 'lucide-react';
+import { AlertTriangle, Check, LayoutGrid, Rows3, Search, ShoppingCart, Sparkles, X } from 'lucide-react';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
+import { areaDeProveedor } from '../../domain/areas';
 import { buscar } from '../../domain/busqueda';
+import { cantidadInicial } from '../../domain/cantidades';
 import { avisoTarifaAntigua, etiquetaVersion, filtrarNovedades, familiasDeProveedor, importeSeleccion, textoCondiciones } from '../../domain/catalogo-vista';
 import { formatEuros } from '../../domain/dinero';
 import { PARAM_NOVEDADES } from '../../domain/guion';
 import { formatNumero } from '../../domain/fechas';
+import type { Producto } from '../../domain/tipos';
 import { useDemo } from '../../store/demo';
 import { useFormatosEnPedido, useProductos, useProveedores, useVersion } from '../../store/hooks';
 import { Aviso } from '../../ui/Aviso';
@@ -16,6 +19,8 @@ import { useHoy } from '../../ui/useAhora';
 import { useParamsUrl } from '../../ui/useParamsUrl';
 import { TablaPedidoRapido } from '../../ui/TablaPedidoRapido';
 import { TarjetaProducto } from '../../ui/TarjetaProducto';
+import { useCantidades } from '../../ui/useCantidades';
+import { Desplegable } from '../../ui/Desplegable';
 
 const PAGINA_CUADRICULA = 24;
 const PAGINA_TABLA = 40;
@@ -54,8 +59,8 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
   const [texto, setTexto] = useState(q);
   const qDiferido = useDeferredValue(q);
 
-  const [cantidades, setCantidades] = useState<Record<string, number>>({});
-  const [mensaje, setMensaje] = useState<{ ok: string; avisos: string[] } | null>(null);
+  const { cantidades, fijar, olvidar, vaciar } = useCantidades();
+  const [mensaje, setMensaje] = useState<{ ok: string; entro: boolean; avisos: string[] } | null>(null);
   const [mostrar, setMostrar] = useState({ clave: '', n: 0 });
 
   const cambiarParam = cambiarParams;
@@ -75,24 +80,26 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
   const visibles = mostrar.clave === clave ? mostrar.n : pagina;
   const slice = resultados.slice(0, visibles);
 
-  const fijar = (id: string, n: number) =>
-    setCantidades((c) => {
-      const resto = { ...c };
-      delete resto[id];
-      return n > 0 ? { ...resto, [id]: n } : resto;
-    });
+  /** La tarjeta no guarda su cantidad inicial: así solo cuenta como seleccionada la que se ha tocado. */
+  const fijarTarjeta = (p: Producto, n: number) => (n === cantidadInicial(p, enPedido[p.id] ?? 0) ? olvidar(p.id) : fijar(p.id, n));
   const anadirUno = (id: string) => (formatos: number) => anadir(id, formatos);
 
   const seleccion = Object.entries(cantidades).filter(([, n]) => n > 0);
   const importe = importeSeleccion(cantidades, productos);
   const anadirSeleccion = () => {
     const avisos: string[] = [];
+    let lineas = 0;
     for (const [id, n] of seleccion) {
       const r = anadir(id, n);
+      if (r.anadidos > 0) lineas += 1;
       if (r.aviso) avisos.push(`«${productos[id]?.nombre}»: ${r.aviso}`);
     }
-    setMensaje({ ok: `${seleccion.length} ${seleccion.length === 1 ? 'línea añadida' : 'líneas añadidas'} al pedido`, avisos });
-    setCantidades({});
+    setMensaje({
+      ok: lineas > 0 ? `${lineas} ${lineas === 1 ? 'línea añadida' : 'líneas añadidas'} al pedido` : 'No se ha añadido ninguna línea al pedido',
+      entro: lineas > 0,
+      avisos,
+    });
+    vaciar();
   };
 
   const cond = textoCondiciones(proveedor);
@@ -105,7 +112,7 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
         titulo={proveedor.nombre}
         migas={[
           { etiqueta: 'Inicio', to: '/socio' },
-          { etiqueta: proveedor.vertical === 'brico' ? 'Brico/Deco' : 'Planta Viva', to: `/socio/${proveedor.vertical}` },
+          { etiqueta: areaDeProveedor(proveedor).nombre, to: areaDeProveedor(proveedor).ruta },
           { etiqueta: proveedor.nombre },
         ]}
         descripcion={
@@ -142,19 +149,16 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
             className="h-10 w-full rounded-xl border border-borde bg-white pl-9 pr-3 text-sm outline-none focus:border-marca focus:ring-4 focus:ring-marca/10"
           />
         </div>
-        <select
-          aria-label="Familia"
-          value={familia}
-          onChange={(e) => cambiarParam({ familia: e.target.value || null })}
-          className="h-10 max-w-full rounded-xl border border-borde bg-white px-3 text-sm outline-none focus:border-marca focus:ring-4 focus:ring-marca/10"
-        >
-          <option value="">Todas las familias ({formatNumero(total)})</option>
-          {familias.map((f) => (
-            <option key={f.familia} value={f.familia}>
-              {f.familia} ({formatNumero(f.total)})
-            </option>
-          ))}
-        </select>
+        <Desplegable
+          etiqueta="Familia"
+          valor={familia}
+          onCambio={(v) => cambiarParam({ familia: v || null })}
+          opciones={[
+            { valor: '', etiqueta: `Todas las familias (${formatNumero(total)})` },
+            ...familias.map((f) => ({ valor: f.familia, etiqueta: `${f.familia} (${formatNumero(f.total)})` })),
+          ]}
+          className="w-full sm:w-72"
+        />
         {(novedades.length > 0 || soloNovedades) && (
           <button
             type="button"
@@ -205,8 +209,10 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
 
       {mensaje && (
         <div className="mb-4 space-y-2">
-          <Aviso tono="exito">
-            <span className="inline-flex items-center gap-2 font-semibold"><Check size={16} aria-hidden="true" /> {mensaje.ok}.</span>{' '}
+          <Aviso tono={mensaje.entro ? 'exito' : 'aviso'}>
+            <span className="inline-flex items-center gap-2 font-semibold" data-testid="mensaje-anadido">
+              {mensaje.entro ? <Check size={16} aria-hidden="true" /> : <AlertTriangle size={16} aria-hidden="true" />} {mensaje.ok}.
+            </span>{' '}
             <Link to="/socio/pedido" className="font-semibold underline">Ver el pedido</Link>
           </Aviso>
           {mensaje.avisos.map((a) => <Aviso key={a} tono="aviso">{a}</Aviso>)}
@@ -238,8 +244,8 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
                 producto={p}
                 proveedorNombre={proveedor.nombre}
                 version={version}
-                cantidad={cantidades[p.id] ?? 0}
-                onCantidad={(n) => fijar(p.id, n)}
+                cantidad={cantidades[p.id] ?? cantidadInicial(p, enPedido[p.id] ?? 0)}
+                onCantidad={(n) => fijarTarjeta(p, n)}
                 onAnadir={anadirUno(p.id)}
                 enPedido={enPedido[p.id] ?? 0}
               />
@@ -264,7 +270,7 @@ function Catalogo({ proveedorId }: { proveedorId: string }) {
               <strong className="text-texto">{seleccion.length}</strong> {seleccion.length === 1 ? 'seleccionado' : 'seleccionados'}
             </span>
             <div className="flex items-center gap-2">
-              <Boton variante="fantasma" className="whitespace-nowrap px-3" onClick={() => setCantidades({})}>Vaciar</Boton>
+              <Boton variante="fantasma" className="whitespace-nowrap px-3" onClick={() => vaciar()}>Vaciar</Boton>
               <Boton className="whitespace-nowrap" onClick={anadirSeleccion}>
                 <ShoppingCart size={16} aria-hidden="true" />
                 {`Añadir selección (${formatEuros(importe)})`}

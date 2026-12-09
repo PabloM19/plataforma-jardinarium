@@ -2,6 +2,7 @@ import { ArrowRight, CalendarDays, Layers3 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { loteEnCurso } from '../../domain/lote-simulado';
+import { areaDeProveedor } from '../../domain/areas';
 import { proveedorGuion } from '../../data/escenario-demo';
 import { useDemo } from '../../store/demo';
 import { useProveedores } from '../../store/hooks';
@@ -12,6 +13,7 @@ import { Cabecera } from '../../ui/Cabecera';
 import { Cajetin, type ArchivoPendiente } from '../../ui/Cajetin';
 import { PasosCarga } from '../../ui/PasosCarga';
 import type { Lote } from '../../domain/tipos';
+import { Desplegable } from '../../ui/Desplegable';
 
 const MAX_ARCHIVOS = 12;
 const CAMPO = 'mt-1.5 h-11 w-full rounded-xl border border-borde-fuerte bg-superficie px-3 text-sm font-medium text-texto outline-none focus:border-marca focus:ring-4 focus:ring-marca/10 disabled:bg-fondo';
@@ -38,6 +40,8 @@ export function NuevaCarga() {
   const contador = useRef(0);
 
   const enCurso = loteEnCurso(lotes, proveedorId);
+  const elegido = proveedores.find((p) => p.id === proveedorId);
+  const tipoTarifa = elegido ? areaDeProveedor(elegido).tarifa : 'Actualización de tarifa';
   const anadir = (nuevos: { nombre: string; tamano: number }[]) => {
     setError(null);
     const hueco = MAX_ARCHIVOS - archivos.length;
@@ -72,9 +76,9 @@ export function NuevaCarga() {
         <div aria-hidden="true" className="absolute -right-16 -top-24 h-72 w-72 rounded-full bg-oro/20 blur-3xl" />
         <div className="relative max-w-2xl">
           <p className="text-sm font-medium text-oro">Del documento al catálogo, sin teclear</p>
-          <h2 className="mt-1 text-2xl text-white md:text-3xl">Sube la tarifa y revisa solo lo que importa</h2>
+          <h2 className="mt-1 text-2xl text-white md:text-3xl">Reúne los originales y revisa solo lo que importa</h2>
           <p className="mt-2 text-sm text-white/75">
-            El sistema lee los documentos, detecta altas y cambios de precio y te avisa de lo dudoso. Tú decides qué se publica.
+            La demo simula la lectura del documento con datos de ejemplo: muestra altas y cambios de precio y señala lo dudoso. Tú decides qué se publica.
           </p>
         </div>
         <PasosCarga actual={0} className="relative mt-6" />
@@ -89,22 +93,22 @@ export function NuevaCarga() {
           </h2>
           <div className="mt-4 space-y-4">
             <div>
-              <label htmlFor="carga-proveedor" className="text-sm font-medium text-texto">Proveedor</label>
-              <select id="carga-proveedor" value={proveedorId} onChange={(e) => setProveedorId(e.target.value)} className={CAMPO}>
-                {proveedores.map((p) => (
-                  <option key={p.id} value={p.id} disabled={ocupado(p.id)}>
-                    {p.nombre}
-                    {ocupado(p.id) ? ' (carga en curso)' : ''}
-                  </option>
-                ))}
-              </select>
+              <Desplegable
+                etiqueta="Proveedor"
+                etiquetaVisible
+                id="carga-proveedor"
+                valor={proveedorId}
+                onCambio={setProveedorId}
+                opciones={proveedores.map((p) => ({ valor: p.id, etiqueta: `${p.nombre}${ocupado(p.id) ? ' (carga en curso)' : ''}`, deshabilitada: ocupado(p.id) }))}
+                claseBoton="h-11"
+              />
             </div>
             <fieldset>
               <legend className="text-sm font-medium text-texto">Tipo de carga</legend>
               <div className="mt-1.5 grid grid-cols-2 gap-1 rounded-xl bg-fondo p-1">
                 {(
                   [
-                    ['tarifa', 'Actualización de tarifa'],
+                    ['tarifa', tipoTarifa],
                     ['disponible', 'Disponible · pronto'],
                   ] as const
                 ).map(([valor, etiqueta]) => (

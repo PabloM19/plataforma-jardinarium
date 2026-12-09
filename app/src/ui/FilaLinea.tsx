@@ -1,9 +1,10 @@
 import { ArrowRight } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { formatEuros, formatPrecio, totalLinea } from '../domain/dinero';
+import { formatPrecio, textoPrecioFormato } from '../domain/dinero';
+import { textoLineaNoServida } from '../domain/cantidades';
 import { formatNumero } from '../domain/fechas';
-import type { Cent } from '../domain/tipos';
+import type { Cent, Producto } from '../domain/tipos';
 import { ImagenProducto } from './ImagenProducto';
 import { Importe } from './Importe';
 import { rutaProducto } from './TarjetaProducto';
@@ -15,12 +16,16 @@ interface Props {
   imagen: string | null;
   formatoEtiqueta: string;
   unidadesPorFormato: number;
+  /** Tipo de formato (para nombrar «cajas», «packs»…). */
+  formatoTipo: Producto['formato']['tipo'];
   /** € por unidad (el que se vio al enviar, o el vigente en la revisión). */
   precioNetoUnidad: number;
   formatos: number;
   /** Cantidad que pidió el socio, si Central la ha cambiado. */
   formatosSolicitados?: number;
   motivoAjuste?: string | null;
+  /** La línea queda a 0 por un ajuste de Central. Lo decide `lineaNoServida` (dominio): la página lo pasa. */
+  noServida?: boolean;
   total: Cent;
   /** Insignias o notas bajo el nombre. */
   extra?: ReactNode;
@@ -37,10 +42,12 @@ export function FilaLinea({
   imagen,
   formatoEtiqueta,
   unidadesPorFormato,
+  formatoTipo,
   precioNetoUnidad,
   formatos,
   formatosSolicitados,
   motivoAjuste,
+  noServida = false,
   total,
   extra,
   acciones,
@@ -63,9 +70,15 @@ export function FilaLinea({
         <div className="line-clamp-2 text-sm font-semibold leading-snug text-texto">{titulo}</div>
         <div className="cifras text-xs text-texto-suave">Ref. {referencia} · {formatoEtiqueta}</div>
         <div className="cifras text-xs text-texto-suave">
-          {formatEuros(totalLinea(precioNetoUnidad, unidadesPorFormato, 1))} / formato · {formatPrecio(precioNetoUnidad)} por unidad
+          {textoPrecioFormato(precioNetoUnidad, { unidades: unidadesPorFormato, etiqueta: formatoEtiqueta })}
+          {unidadesPorFormato > 1 && ` · ${formatPrecio(precioNetoUnidad)} por unidad`}
         </div>
         {extra && <div className="mt-1 flex flex-wrap items-center gap-2">{extra}</div>}
+        {noServida && formatosSolicitados !== undefined && (
+          <div className="mt-1.5 text-xs font-semibold text-aviso-texto" data-testid="linea-no-servida">
+            {textoLineaNoServida(formatosSolicitados, formatoTipo)}
+          </div>
+        )}
         {ajustada && motivoAjuste && (
           <div className="mt-1.5 rounded-md bg-aviso-soft px-2.5 py-1.5 text-xs text-aviso-texto">
             <span className="font-semibold">Ajustado por Central:</span> {motivoAjuste}

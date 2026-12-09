@@ -1,3 +1,4 @@
+import { formatEuros, totalLinea } from './dinero';
 import { formatFecha, formatNumero } from './fechas';
 import type { Producto } from './tipos';
 
@@ -26,6 +27,43 @@ export function maxFormatos(p: ConFormato): number {
   return disp === Infinity ? Infinity : Math.floor(disp / p.formato.unidades);
 }
 
+/** Formatos que aún se pueden añadir: el tope del artículo menos lo que ya hay en el pedido. */
+export function restoAnadible(p: ConFormato, enPedido = 0): number {
+  return Math.max(0, maxFormatos(p) - normalizarFormatos(enPedido));
+}
+
+/** Por qué no se puede añadir nada («Sin disponible» o máximo ya cubierto); null si se puede. */
+export function motivoSinCantidad(p: ConFormato, enPedido = 0): string | null {
+  if (maxFormatos(p) < 1) return 'Sin disponible';
+  if (restoAnadible(p, enPedido) < 1) return 'Ya tienes el máximo en tu pedido';
+  return null;
+}
+
+/** Cantidad con la que arrancan ficha y tarjeta: 1 formato si queda resto por añadir; si no, 0. */
+export function cantidadInicial(p: ConFormato, enPedido = 0): number {
+  return restoAnadible(p, enPedido) >= 1 ? 1 : 0;
+}
+
+/** Regla única para añadir: entero entre 1 y lo que queda por añadir del artículo. */
+export function puedeAnadir(formatos: number, p: ConFormato, enPedido = 0): boolean {
+  return Number.isInteger(formatos) && formatos >= 1 && formatos <= restoAnadible(p, enPedido);
+}
+
+/** Texto del botón de añadir: «Añadir 1 caja · 181,10 €», «Elige una cantidad», «Sin disponible» o el máximo ya cubierto. */
+export function textoAnadir(formatos: number, p: Pick<Producto, 'formato' | 'disponible' | 'equivalencias' | 'precioNeto'>, enPedido = 0): string {
+  const motivo = motivoSinCantidad(p, enPedido);
+  if (motivo) return motivo;
+  if (!puedeAnadir(formatos, p, enPedido)) return 'Elige una cantidad';
+  return `Añadir ${formatNumero(formatos)} ${nombreFormato(p, formatos)} · ${formatEuros(totalLinea(p.precioNeto, p.formato.unidades, formatos))}`;
+}
+
+/** Aviso tras añadir cuando entró menos de lo pedido (o nada); null si entró todo. */
+export function avisoRecorte(pedidos: number, anadidos: number, p: Pick<Producto, 'formato'>, avisoDominio: string | null): string | null {
+  if (anadidos >= pedidos) return avisoDominio;
+  const entro = anadidos > 0 ? `Solo se ha añadido ${formatNumero(anadidos)} ${nombreFormato(p, anadidos)}.` : 'No se ha añadido nada al pedido.';
+  return `${entro} ${avisoDominio ?? ''}`.trim();
+}
+
 /** «Disponible según vivero a DD/MM/AAAA. Central confirma al tramitar»; null si no hay dato. */
 export function textoDisponible(p: Pick<Producto, 'disponible'>): string | null {
   if (!p.disponible) return null;
@@ -38,6 +76,27 @@ export function ajustarAPermitido(n: number, p: ConFormato): { formatos: number;
   if (pedido <= tope) return { formatos: pedido, aviso: null };
   const aviso = `Solo caben ${formatNumero(tope)} ${nombreFormato(p, tope)}. ${textoDisponible(p) ?? ''}`.trim();
   return { formatos: tope, aviso };
+}
+
+/** Cantidad que sale de teclear o pulsar en el campo: entera, ≥ mínimo y ≤ lo que queda por añadir; con aviso si se recorta. */
+export function ajustarCantidadCampo(
+  n: number,
+  p: ConFormato,
+  { enPedido = 0, minimo = 0, actual = 0 }: { enPedido?: number; minimo?: number; actual?: number } = {},
+): { formatos: number; aviso: string | null } {
+  // Reducir una cantidad que ya existe nunca se recorta ni se bloquea, aunque el disponible haya bajado.
+  const pedido = Math.max(normalizarFormatos(n), minimo);
+  if (pedido <= normalizarFormatos(actual)) return { formatos: pedido, aviso: null };
+  const r = ajustarAPermitido(pedido, p);
+  const tope = restoAnadible(p, enPedido);
+  if (r.formatos <= tope) return r;
+  const ya = normalizarFormatos(enPedido);
+  return { formatos: tope, aviso: `Ya tienes ${formatNumero(ya)} ${nombreFormato(p, ya)} en el pedido: puedes añadir ${formatNumero(tope)} más.` };
+}
+
+/** El campo no admite escribir: no queda nada que añadir y tampoco hay una cantidad por encima del mínimo que reducir. */
+export function campoBloqueado(p: ConFormato, actual: number, enPedido = 0, minimo = 0): boolean {
+  return motivoSinCantidad(p, enPedido) !== null && normalizarFormatos(actual) <= minimo;
 }
 
 const NOMBRE_FORMATO = {
@@ -76,10 +135,20 @@ export function equivalencia(formatos: number, p: ConFormato): string | null {
   return partes.length ? partes.join(' · ') : null;
 }
 
+/** «caja» / «cajas» según el tipo de formato y la cantidad (por defecto, plural). */
+export function nombreFormatoTipo(tipo: Producto['formato']['tipo'], n = 2): string {
+  const [sing, pl] = NOMBRE_FORMATO[tipo];
+  return n === 1 ? sing : pl;
+}
+
 /** «caja» / «cajas» según la cantidad (por defecto, plural). */
 export function nombreFormato(p: Pick<Producto, 'formato'>, n = 2): string {
-  const [sing, pl] = NOMBRE_FORMATO[p.formato.tipo];
-  return n === 1 ? sing : pl;
+  return nombreFormatoTipo(p.formato.tipo, n);
+}
+
+/** «Línea no servida · 1 → 0 cajas»: lo que lee quien ve una línea que Central ha dejado a 0. */
+export function textoLineaNoServida(solicitados: number, tipo: Producto['formato']['tipo']): string {
+  return `Línea no servida · ${formatNumero(solicitados)} → 0 ${nombreFormatoTipo(tipo, 0)}`;
 }
 
 /** Referencia logística fija: «1 piso = 6 cajas · 1 carry = 7 pisos». null si no hay equivalencias. */

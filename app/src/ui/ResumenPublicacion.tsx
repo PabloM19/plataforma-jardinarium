@@ -1,5 +1,6 @@
 import { CheckCircle2, Info, PackagePlus, PencilLine, PauseCircle, XCircle } from 'lucide-react';
-import { resumenPublicacion } from '../domain/catalogo';
+import { desglosePublicacion } from '../domain/catalogo';
+import { textosPublicacion } from '../domain/catalogo-vista';
 import type { FilaLote } from '../domain/tipos';
 import { Aviso } from './Aviso';
 import { AvisoSimulado } from './AvisoSimulado';
@@ -15,13 +16,10 @@ interface Props {
   onCerrar: () => void;
 }
 
-export const textoPendientes = (n: number) =>
-  n === 0 ? 'No queda ninguna fila pendiente' : n === 1 ? '1 pendiente conserva su versión anterior' : `${n} pendientes conservan su versión anterior`;
-
-/** Resumen previo a publicar: lo que entra, lo que conserva su versión anterior y la versión resultante. */
+/** Resumen previo a publicar: lo que entra, lo que mantiene su precio o queda fuera y la versión resultante. */
 export function ResumenPublicacion({ filas, proveedorNombre, versionResultante, error, onConfirmar, onCerrar }: Props) {
-  const r = resumenPublicacion(filas);
-  const parcial = r.pendientes + r.excluidas > 0;
+  const r = desglosePublicacion(filas);
+  const t = textosPublicacion(r, versionResultante);
   const lineas = [
     { icono: PackagePlus, texto: 'Altas', n: r.altas, tono: 'bg-lima text-marca-oscuro', id: 'resumen-altas' },
     { icono: PencilLine, texto: 'Cambios de precio', n: r.cambios, tono: 'bg-info-soft text-info-texto', id: 'resumen-cambios' },
@@ -30,14 +28,14 @@ export function ResumenPublicacion({ filas, proveedorNombre, versionResultante, 
   ];
   return (
     <Modal
-      titulo={`Publicar la versión v${versionResultante}`}
+      titulo={t.titulo}
       descripcion={`Tarifa de ${proveedorNombre}`}
       onCerrar={onCerrar}
       pie={
         <>
           <Boton variante="secundario" onClick={onCerrar}>Seguir revisando</Boton>
           <Boton onClick={onConfirmar}>
-            <CheckCircle2 size={16} aria-hidden="true" /> Confirmar publicación
+            <CheckCircle2 size={16} aria-hidden="true" /> {t.boton}
           </Boton>
         </>
       }
@@ -53,11 +51,18 @@ export function ResumenPublicacion({ filas, proveedorNombre, versionResultante, 
             </div>
           ))}
         </dl>
-        <p data-testid="resumen-pendientes-texto" className="text-sm font-medium text-texto">{textoPendientes(r.pendientes)}.</p>
-        {parcial && (
+        <p data-testid="resumen-incluye" className="text-sm font-medium text-texto">{t.incluye}</p>
+        {t.pendientes && (
           <Aviso tono="aviso">
-            <strong>Publicación parcial.</strong> Las filas pendientes o excluidas conservan su versión anterior. Podrás cargar otra tarifa para resolverlas.
+            <span data-testid="resumen-pendientes-texto">{t.pendientes}</span>
           </Aviso>
+        )}
+        {t.desglose.length > 0 && (
+          <ul data-testid="resumen-desglose" className="list-disc space-y-0.5 pl-5 text-sm text-texto">
+            {t.desglose.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
         )}
         <p className="flex items-start gap-2 text-xs text-texto-suave">
           <Info size={14} aria-hidden="true" className="mt-0.5 shrink-0" />

@@ -27,7 +27,7 @@ export function Modal({ titulo, descripcion, onCerrar, children, pie }: Props) {
 
   useEffect(() => {
     const previo = document.activeElement as HTMLElement | null;
-    const primero = caja.current?.querySelector<HTMLElement>('[data-autofoco]') ?? caja.current?.querySelector<HTMLElement>(FOCALIZABLES);
+    const primero = caja.current?.querySelector<HTMLElement>('[data-autofoco]:not([disabled])') ?? caja.current?.querySelector<HTMLElement>(FOCALIZABLES);
     (primero ?? caja.current)?.focus();
     const alPulsar = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -50,7 +50,9 @@ export function Modal({ titulo, descripcion, onCerrar, children, pie }: Props) {
     document.addEventListener('keydown', alPulsar);
     return () => {
       document.removeEventListener('keydown', alPulsar);
-      previo?.focus?.();
+      // Si el botón que abrió el modal ya no existe (p. ej. «Marcar como Tramitada» tras tramitar), el foco va al título.
+      if (previo?.isConnected) previo.focus();
+      else document.querySelector<HTMLElement>('main h1')?.focus();
     };
   }, []);
 
@@ -70,7 +72,7 @@ export function Modal({ titulo, descripcion, onCerrar, children, pie }: Props) {
             <h2 id={idTitulo} className="text-lg text-marca-oscuro">{titulo}</h2>
             {descripcion && <div className="mt-0.5 text-sm text-texto-suave">{descripcion}</div>}
           </div>
-          <button type="button" onClick={onCerrar} aria-label="Cerrar diálogo" className="-mr-1 grid h-8 w-8 shrink-0 place-items-center rounded-lg text-texto-suave hover:bg-fondo">
+          <button type="button" onClick={onCerrar} aria-label="Cerrar diálogo" className="-mr-2 -my-2 grid h-11 w-11 shrink-0 place-items-center rounded-lg text-texto-suave hover:bg-fondo">
             <X size={18} aria-hidden="true" />
           </button>
         </header>

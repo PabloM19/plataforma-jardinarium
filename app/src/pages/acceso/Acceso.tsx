@@ -1,25 +1,15 @@
-import { ArrowRight, Link2, Lock, Mail, ShieldCheck, Sprout, Tag } from 'lucide-react';
+import { ArrowRight, ChevronDown, Lock, Mail, Sprout } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { gardenPorId, usuarios, type UsuarioDemo } from '../../data/escenario-demo';
+import { organizacionDe, usuarios, type UsuarioDemo } from '../../data/escenario-demo';
 import { useSemilla } from '../../layout/Preparacion';
 import { useDemo } from '../../store/demo';
 import { useUsuario } from '../../store/hooks';
 import { Aviso } from '../../ui/Aviso';
 
-const PUNTOS = [
-  { icono: Tag, titulo: 'Tarifa neta de socio', texto: 'Los precios de tus proveedores, por formato de compra y sin IVA.' },
-  { icono: Link2, titulo: 'Todo conectado', texto: 'Lo que envías llega a Central, y cada cambio de estado lo ves tú.' },
-  { icono: ShieldCheck, titulo: 'Precio congelado', texto: 'Una solicitud enviada conserva el precio que viste al pedir.' },
-];
-
 const inicioDe = (u: UsuarioDemo) => (u.rol === 'central' ? '/central' : '/socio');
-const organizacionDe = (u: UsuarioDemo) => (u.gardenId ? (gardenPorId(u.gardenId)?.nombre ?? '') : 'Jardinarium · Central de compras');
 
-/** Contraseña que rellena la lista de usuarios de la demo; en realidad vale cualquiera. */
-const CLAVE_DEMO = 'demo';
-
-/** Pantalla de acceso simulada: formulario de correo y contraseña, y lista de usuarios de la demo (cualquier contraseña vale). */
+/** Pantalla de acceso simulada: formulario de correo y contraseña; los accesos directos a la demo van en un desplegable cerrado. */
 export function Acceso() {
   const navigate = useNavigate();
   const { listo, error, reintentar } = useSemilla();
@@ -29,21 +19,17 @@ export function Acceso() {
   const [correo, setCorreo] = useState('');
   const [clave, setClave] = useState('');
   const [fallo, setFallo] = useState<string | null>(null);
+  const [verDemo, setVerDemo] = useState(false);
 
   const acceder = (u: UsuarioDemo) => {
     entrar(u.id);
     navigate(inicioDe(u));
   };
-  const rellenar = (u: UsuarioDemo) => {
-    setCorreo(u.email);
-    setClave(CLAVE_DEMO);
-    setFallo(null);
-  };
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     const u = usuarios.find((x) => x.email === correo.trim().toLowerCase());
     if (!u) {
-      setFallo('No reconocemos ese correo. Usa uno de los usuarios de la demo de abajo.');
+      setFallo('No reconocemos ese correo. Prueba con «Entrar en la demo».');
       return;
     }
     setFallo(null);
@@ -58,32 +44,14 @@ export function Acceso() {
         <div aria-hidden="true" className="absolute bottom-24 right-10 h-40 w-40 rounded-full border-[18px] border-lima/10" />
         <Sprout aria-hidden="true" size={340} strokeWidth={0.6} className="absolute -bottom-10 -right-10 text-white/[0.06]" />
 
-        <div className="relative self-start rounded-2xl bg-white px-6 py-4 shadow-lg shadow-black/20">
-          <img src="/img/marca/logo-jardinarium.webp" alt="Jardinarium · Centros de jardinería y decoración" width={760} height={274} className="h-20 w-auto" />
+        <div className="relative my-auto max-w-md">
+          <span className="grid h-28 w-28 place-items-center rounded-full bg-white shadow-lg shadow-black/25">
+            <img src="/img/marca/emblema-jardinarium.png" alt="Emblema de Jardinarium" width={96} height={96} className="h-24 w-24 rounded-full" />
+          </span>
+          <h1 className="mt-8 text-5xl text-white">Jardinarium</h1>
+          <p className="mt-3 text-lg text-white/80">Central de compras para gardens</p>
+          <span aria-hidden="true" className="mt-6 block h-1 w-16 rounded-full bg-lima" />
         </div>
-
-        <div className="relative max-w-xl">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.18em] text-lima">Central de compras para gardens</p>
-          <h1 className="text-4xl leading-tight text-white xl:text-5xl">Compra a tus proveedores como un socio de la casa.</h1>
-          <p className="mt-4 max-w-md text-base text-white/75">
-            Busca, pide y sigue cada solicitud hasta que Central la tramita. Todo en un solo portal.
-          </p>
-          <ul className="mt-9 space-y-5">
-            {PUNTOS.map((p) => (
-              <li key={p.titulo} className="flex items-start gap-4">
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white/10 text-lima ring-1 ring-white/15">
-                  <p.icono size={19} aria-hidden="true" />
-                </span>
-                <div>
-                  <div className="font-semibold text-white">{p.titulo}</div>
-                  <div className="text-sm text-white/75">{p.texto}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <p className="relative text-xs text-white/75">Wireframe navegable · propuesta GD-JAR-01 · datos de producto reales, stock y condiciones simulados.</p>
       </section>
 
       <section aria-labelledby="t-acceso" className="flex items-center justify-center bg-fondo px-5 py-10 sm:px-10">
@@ -92,8 +60,7 @@ export function Acceso() {
             <img src="/img/marca/logo-jardinarium.webp" alt="Jardinarium · Centros de jardinería y decoración" width={760} height={274} className="h-14 w-auto" />
           </div>
 
-          <h2 id="t-acceso" className="text-3xl text-marca-oscuro">Accede al portal</h2>
-          <p className="mt-1.5 text-sm text-texto-suave">Entra con tu correo y tu contraseña.</p>
+          <h2 id="t-acceso" className="text-3xl text-marca-oscuro">Acceder al portal</h2>
 
           {sesion && (
             <div role="status" className="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-marca/20 bg-planta-soft px-4 py-3 text-sm text-marca-oscuro">
@@ -165,38 +132,38 @@ export function Acceso() {
             </p>
           )}
 
-          <p className="mt-4 flex items-start gap-2 rounded-xl bg-lima/25 px-3.5 py-2.5 text-xs font-medium text-marca-oscuro">
-            <span aria-hidden="true" className="mt-1 h-2 w-2 shrink-0 rounded-full bg-marca" />
-            Demo: cualquier contraseña. No hay seguridad real ni se guardan datos fuera de este navegador.
-          </p>
-
-          <section aria-labelledby="t-usuarios-demo" className="mt-4 rounded-xl border border-borde bg-superficie">
-            <h3 id="t-usuarios-demo" className="border-b border-borde px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-texto-suave">
-              Usuarios de la demo
-            </h3>
-            <ul aria-label="Usuarios de la demo" className="divide-y divide-borde">
-              {usuarios.map((u) => (
-                <li key={u.id} className="flex items-center gap-3 px-4 py-3">
-                  <div className="min-w-0 flex-1">
-                    <div className="text-sm font-semibold text-texto">{u.cargo}</div>
-                    <div className="truncate text-xs text-texto-suave">{organizacionDe(u)}</div>
-                    <div className="mt-0.5 truncate font-mono text-xs text-marca-oscuro">{u.email}</div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => rellenar(u)}
-                    aria-label={`Rellenar con ${u.cargo}, ${organizacionDe(u)}`}
-                    className="shrink-0 rounded-lg border border-borde-fuerte px-3 py-1.5 text-xs font-semibold text-marca transition hover:border-marca hover:bg-planta-soft"
-                  >
-                    Rellenar
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <p className="border-t border-borde px-4 py-2.5 text-xs text-texto-suave">
-              Contraseña: <span className="font-mono text-marca-oscuro">{CLAVE_DEMO}</span> (o cualquier otra).
-            </p>
-          </section>
+          <div className="mt-5">
+            <button
+              type="button"
+              onClick={() => setVerDemo((v) => !v)}
+              aria-expanded={verDemo}
+              aria-controls="accesos-demo"
+              className="flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-borde-fuerte bg-white text-sm font-semibold text-marca-oscuro transition hover:border-marca hover:bg-planta-soft"
+            >
+              Entrar en la demo
+              <ChevronDown size={16} aria-hidden="true" className={`transition-transform ${verDemo ? 'rotate-180' : ''}`} />
+            </button>
+            {verDemo && (
+              <ul id="accesos-demo" aria-label="Usuarios de la demo" className="aparecer mt-2 space-y-2">
+                {usuarios.map((u) => (
+                  <li key={u.id}>
+                    <button
+                      type="button"
+                      disabled={!listo}
+                      onClick={() => acceder(u)}
+                      className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-borde-fuerte bg-superficie px-4 py-2.5 text-left transition hover:border-marca hover:bg-planta-soft disabled:cursor-wait disabled:opacity-60"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-marca-oscuro">Entrar como {u.etiqueta}</span>
+                        <span className="block truncate text-xs text-texto-suave">{u.cargo} · {organizacionDe(u)}</span>
+                      </span>
+                      <ArrowRight size={16} aria-hidden="true" className="shrink-0 text-marca" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
 
           <p className="mt-6 text-center text-[11px] text-texto-suave">Datos reales de centrojardineria.eu · stock y condiciones simulados</p>
         </div>

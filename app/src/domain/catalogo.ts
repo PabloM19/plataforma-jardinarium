@@ -118,6 +118,31 @@ export function resumenPublicacion(filas: readonly FilaLote[]): VersionCatalogo[
   };
 }
 
+export interface DesglosePublicacion {
+  altas: number;
+  cambios: number;
+  /** Cambios de precio no aplicados (pendientes o excluidos): la referencia mantiene su precio vigente. */
+  mantienenPrecio: number;
+  /** Altas no aplicadas (pendientes o excluidas): siguen fuera del catálogo. */
+  altasSinPublicar: number;
+  pendientes: number;
+  excluidas: number;
+}
+
+/** Qué entra, qué mantiene su precio y qué queda fuera al publicar, derivado de las filas del lote. */
+export function desglosePublicacion(filas: readonly FilaLote[]): DesglosePublicacion {
+  const r = resumenPublicacion(filas);
+  const aplicada = (f: FilaLote) => f.decision === 'aceptada' || f.decision === 'corregida';
+  return {
+    altas: r.altas,
+    cambios: r.cambios,
+    mantienenPrecio: filas.filter((f) => f.tipo === 'cambio' && !aplicada(f)).length,
+    altasSinPublicar: filas.filter((f) => f.tipo === 'alta' && !aplicada(f)).length,
+    pendientes: r.pendientes,
+    excluidas: r.excluidas,
+  };
+}
+
 /**
  * Publica el lote: aplica SOLO las filas aceptadas/corregidas, deja las pendientes en su versión anterior
  * y crea la versión n+1. No toca `solicitudes` (están congeladas).

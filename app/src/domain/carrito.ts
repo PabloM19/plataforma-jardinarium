@@ -6,13 +6,18 @@ import type { SemillaProveedor } from '../data/esquema-semilla';
 export interface ResultadoCarrito {
   carrito: LineaCarrito[];
   aviso: string | null;
+  /** Formatos que han entrado de verdad (puede ser menos de los pedidos si hay recorte por disponible). */
+  anadidos?: number;
 }
 
-/** Suma formatos a la línea (si existe) y vuelve a validar el máximo. 0 formatos no hace nada. */
+/** Suma formatos a la línea (si existe) y vuelve a validar el máximo. Con menos de 1 formato no añade nada. */
 export function anadirAlCarrito(carrito: readonly LineaCarrito[], p: Producto, formatos: number): ResultadoCarrito {
+  if (!(normalizarFormatos(formatos) >= 1)) return { carrito: [...carrito], aviso: 'Elige una cantidad', anadidos: 0 };
   const existente = carrito.find((l) => l.productoId === p.id);
   const suma = (existente?.formatos ?? 0) + normalizarFormatos(formatos);
-  return fijarFormatos(carrito, p, suma, existente?.precioAlAnadir);
+  const r = fijarFormatos(carrito, p, suma, existente?.precioAlAnadir);
+  const ahora = r.carrito.find((l) => l.productoId === p.id)?.formatos ?? 0;
+  return { ...r, anadidos: Math.max(0, ahora - (existente?.formatos ?? 0)) };
 }
 
 /** Fija los formatos (validados). 0 elimina la línea. */
@@ -144,6 +149,7 @@ export interface ResumenImportes {
   mercancia: Cent; // suma de subtotales de bloque
   portes: Cent; // suma de portes conocidos
   portesPendientes: number; // bloques cuyo porte lo confirma Central
+  proveedoresPortePendiente: string[]; // sus nombres
   total: Cent; // mercancía + portes conocidos
 }
 
@@ -151,5 +157,30 @@ export interface ResumenImportes {
 export function resumenCarrito(bloques: readonly BloqueCarrito[]): ResumenImportes {
   const mercancia = subtotalCarrito(bloques);
   const portes = sumar(bloques.map((b) => b.porteAplicado ?? 0));
-  return { mercancia, portes, portesPendientes: portesPendientes(bloques), total: mercancia + portes };
+  const proveedoresPortePendiente = bloques.filter((b) => b.porteAplicado === null).map((b) => b.proveedorNombre);
+  return { mercancia, portes, portesPendientes: portesPendientes(bloques), proveedoresPortePendiente, total: mercancia + portes };
+}
+
+/** Base en minúscula: «porte de COPLANT pendiente» (uno) o «2 portes pendientes» (varios); null si no hay ninguno. */
+export function descripcionPortesPendientes(nombres: readonly string[]): string | null {
+  if (nombres.length === 0) return null;
+  return nombres.length === 1 ? `porte de ${nombres[0]} pendiente` : `${nombres.length} portes pendientes`;
+}
+
+/** La misma frase con mayúscula inicial: «Porte de COPLANT pendiente». */
+export function textoPortesPendientes(nombres: readonly string[]): string | null {
+  const d = descripcionPortesPendientes(nombres);
+  return d === null ? null : d.charAt(0).toUpperCase() + d.slice(1);
+}
+
+/** Concordancia de las frases sobre portes pendientes con 1 o varios: una sola fuente para resumen, acuse y modal. */
+export function frasesPortePendiente(n: number): { confirma: string; noSumado: string; confirmarlo: string } {
+  return n > 1
+    ? { confirma: 'los confirma Central', noSumado: 'no están sumados', confirmarlo: 'confirmarlos' }
+    : { confirma: 'lo confirma Central', noSumado: 'no está sumado', confirmarlo: 'confirmarlo' };
+}
+
+/** Rótulo del total: con algún porte pendiente el importe es parcial. Regla única de Central y del socio. */
+export function etiquetaTotal(r: Pick<ResumenImportes, 'portesPendientes'>): string {
+  return r.portesPendientes > 0 ? 'Importe parcial sin IVA' : 'Total sin IVA';
 }

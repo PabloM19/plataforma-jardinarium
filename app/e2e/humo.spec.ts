@@ -1,15 +1,19 @@
 import { expect, test } from '@playwright/test';
-import { entrarComo } from './ayudas';
+import { abrirAccesosDemo, entrarComo } from './ayudas';
 
 test('sin sesión, /socio y /central llevan a /acceso, que muestra el formulario y los usuarios de la demo', async ({ page }) => {
   for (const ruta of ['/socio', '/central', '/']) {
     await page.goto(ruta);
     await expect(page).toHaveURL(/\/acceso$/);
   }
-  await expect(page.getByRole('heading', { name: 'Accede al portal' })).toBeVisible();
-  await expect(page.getByRole('list', { name: 'Usuarios de la demo' }).getByRole('button', { name: /^Rellenar con/ })).toHaveCount(3);
-  await expect(page.getByAltText(/^Jardinarium · Centros de jardinería/).first()).toBeVisible();
-  await expect(page.getByText(/Demo: cualquier contraseña/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Acceder al portal' })).toBeVisible();
+  // Los accesos de la demo van plegados hasta que se pulsa «Entrar en la demo».
+  await expect(page.getByRole('button', { name: 'Entrar en la demo' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('list', { name: 'Usuarios de la demo' })).toHaveCount(0);
+  await abrirAccesosDemo(page);
+  await expect(page.getByRole('list', { name: 'Usuarios de la demo' }).getByRole('button', { name: /^Entrar como/ })).toHaveCount(3);
+  await expect(page.getByAltText('Emblema de Jardinarium').first()).toBeVisible();
+  await expect(page.getByText(/Datos reales de centrojardineria\.eu/).first()).toBeVisible();
 });
 
 test('/socio renderiza el shell con emblema y menú del socio', async ({ page }) => {
@@ -23,7 +27,7 @@ test('/central renderiza el shell con emblema y menú de Central', async ({ page
   await entrarComo(page, 'central');
   await expect(page.getByAltText('Emblema de Jardinarium')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Menú de Central' })).toBeVisible();
-  await expect(page.getByTestId('sidebar').getByText('Central de compras')).toBeVisible();
+  await expect(page.getByTestId('sidebar').getByText('Central de compras', { exact: true })).toBeVisible();
 });
 
 test('/socio/inexistente muestra «No encontrado»', async ({ page }) => {
@@ -41,4 +45,16 @@ test('la app no hace peticiones a otros orígenes', async ({ page, baseURL }) =>
   await expect(page.getByRole('heading', { name: 'Destacados de la tarifa' })).toBeVisible({ timeout: 15_000 });
   await page.waitForLoadState('networkidle');
   expect(externas).toEqual([]);
+});
+
+test('en /acceso, «Entrar como Berroa» y «Entrar como Central» entran sin teclear; el formulario sigue valiendo', async ({ page }) => {
+  await page.goto('/acceso');
+  await abrirAccesosDemo(page);
+  await page.getByRole('button', { name: /Entrar como Berroa/ }).click();
+  await expect(page).toHaveURL(/\/socio$/);
+  await page.goto('/acceso');
+  await abrirAccesosDemo(page);
+  await page.getByRole('button', { name: /Entrar como Central/ }).click();
+  await expect(page).toHaveURL(/\/central$/);
+  await entrarComo(page, 'cornella');
 });

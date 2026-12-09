@@ -51,6 +51,12 @@ export interface LineaCarrito {
   precioAlAnadir: number; // € por unidad que se vio al añadir
 }
 
+/** Línea del borrador del escáner: formatos leídos, todavía fuera del pedido. El precio se fija al pasar a «Mi pedido». */
+export interface LineaBorrador {
+  productoId: string;
+  formatos: number;
+}
+
 /** FOTO CONGELADA al enviar. */
 export interface LineaSolicitud {
   productoId: string;
@@ -59,6 +65,8 @@ export interface LineaSolicitud {
   nombre: string;
   imagen: string | null;
   formatoEtiqueta: string;
+  /** Tipo de formato congelado al enviar (caja, pack…): da nombre a la cantidad aunque cambie la tarifa. */
+  formatoTipo: Producto['formato']['tipo'];
   unidadesPorFormato: number;
   precioNetoUnidad: number; // € por unidad
   pvp: number | null;
@@ -67,6 +75,8 @@ export interface LineaSolicitud {
   formatosActuales: number; // = solicitados salvo ajuste de Central
   ajuste: { motivo: string; por: string; el: string } | null;
 }
+/** Qué pasa con el porte de un bloque: sin mercancía servida no aplica; si no, pendiente, gratis o con importe. */
+export type EstadoPorte = 'no_aplica' | 'pendiente' | 'confirmado' | 'gratis' | 'importe';
 export type PorteBloque =
   | { tipo: 'conocido'; importe: Cent; gratisDesde: Cent | null }
   | { tipo: 'pendiente' };
@@ -76,9 +86,11 @@ export interface BloqueSolicitud {
   lineas: LineaSolicitud[];
   pedidoMinimo: Cent | null;
   porte: PorteBloque;
+  /** Importe que Central ha confirmado para un porte pendiente (no sobrescribe la condición que vio el socio). */
+  porteConfirmado: { importe: Cent; por: string; el: string } | null;
 }
 export interface EventoSolicitud {
-  tipo: 'creada' | 'estado' | 'ajuste' | 'nota';
+  tipo: 'creada' | 'estado' | 'ajuste' | 'nota' | 'porte';
   el: string;
   por: string;
   estado?: EstadoSolicitud;
@@ -133,10 +145,37 @@ export interface Lote {
   versionResultante: number | null;
 }
 
+/** Estados de un pedido a proveedor (de demo; el portal real usa los de WooCommerce). */
+export type EstadoPedidoProveedor = 'enviado' | 'confirmado' | 'servido';
+export interface EventoPedido {
+  tipo: 'estado' | 'reenvio';
+  estado?: EstadoPedidoProveedor;
+  el: string;
+  por: string;
+}
+
 /**
  * Estado MUTABLE y persistido. El catálogo base (4.759 artículos) NO está aquí: sale de la semilla
  * (`BaseCatalogo`) y el estado derivado = base + `overrides`.
  */
+/** Línea de un pedido de campaña: formato elegido, cantidad y el precio que se vio (`null` = importe a confirmar). */
+export interface LineaPedidoCampana {
+  propuestaId: string;
+  formato: string;
+  cantidad: number;
+  precio: Cent | null;
+}
+
+/** Pedido que un garden envía a Central desde una campaña (`CAM-AAAA-NNNN`). */
+export interface PedidoCampana {
+  id: string;
+  numero: string;
+  gardenId: string;
+  campanaId: string;
+  creadoEl: string;
+  lineas: LineaPedidoCampana[];
+}
+
 export interface EstadoDemo {
   esquemaVersion: number;
   semillaHash: string; // '' = todavía sin construir contra una semilla
@@ -145,10 +184,19 @@ export interface EstadoDemo {
   overrides: Record<string, OverrideProducto>;
   catalogos: Record<string, CatalogoProveedor>;
   carritos: Record<string, LineaCarrito[]>;
-  vistaCarrito: 'producto' | 'proveedor';
+  /** Borrador del «Pedido por escáner», por garden. */
+  borradoresEscaner: Record<string, LineaBorrador[]>;
   solicitudes: Solicitud[];
   contadorSolicitudes: number;
   lotes: Lote[];
+  /** Seguimiento de cada pedido a proveedor (clave `PED-2026-0002-1`). El pedido en sí se deriva de la solicitud. */
+  seguimientoPedidos: Record<string, EventoPedido[]>;
+  /** Última vez que cada garden tocó su carrito (ISO), por gardenId. */
+  carritosActualizadosEl: Record<string, string>;
+  /** Pedidos de campaña enviados por los gardens, en orden de envío. */
+  pedidosCampana: PedidoCampana[];
+  /** Última actualización del disponible de cada vivero (ISO), por id de origen. */
+  disponiblesActualizadosEl: Record<string, string>;
 }
 
 /** Catálogo base derivado de la semilla (no persistido). */

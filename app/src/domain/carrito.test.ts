@@ -1,4 +1,7 @@
 import {
+  etiquetaTotal,
+  frasesPortePendiente,
+  textoPortesPendientes,
   agruparPorProveedor,
   anadirAlCarrito,
   fijarFormatos,
@@ -24,6 +27,29 @@ describe('carrito', () => {
     const b = anadirAlCarrito(a.carrito, cop, 10);
     expect(b.carrito[0]?.formatos).toBe(36);
     expect(b.aviso).toContain('Central confirma al tramitar');
+  });
+  it('añadir con menos de 1 formato deja el carrito intacto y avisa «Elige una cantidad»', () => {
+    const p = P('fansa-deroma:DER-1001');
+    const previo = anadirAlCarrito([], p, 2).carrito;
+    for (const n of [0, -3, Number.NaN, 0.9]) {
+      expect(anadirAlCarrito([], p, n)).toEqual({ carrito: [], aviso: 'Elige una cantidad', anadidos: 0 });
+      expect(anadirAlCarrito(previo, p, n)).toEqual({ carrito: previo, aviso: 'Elige una cantidad', anadidos: 0 });
+    }
+  });
+  it('anadidos nunca es negativo aunque la línea existente ya superara el tope', () => {
+    const cop = P('coplant:COP-3003'); // 36 cajas
+    const encima: LineaCarrito[] = [{ productoId: cop.id, formatos: 40, precioAlAnadir: cop.precioNeto }];
+    const r = anadirAlCarrito(encima, cop, 2);
+    expect(r.anadidos).toBe(0);
+    expect(r.carrito[0]?.formatos).toBe(36);
+  });
+  it('anadidos cuenta lo que entró de verdad: recortado por el tope, entra menos; con el tope cubierto, 0', () => {
+    const cop = P('coplant:COP-3003'); // 36 cajas
+    expect(anadirAlCarrito([], cop, 30).anadidos).toBe(30);
+    const a = anadirAlCarrito([], cop, 30).carrito;
+    expect(anadirAlCarrito(a, cop, 10).anadidos).toBe(6);
+    const lleno = anadirAlCarrito(a, cop, 10).carrito;
+    expect(anadirAlCarrito(lleno, cop, 1).anadidos).toBe(0);
   });
   it('fijar a 0 elimina la línea y quitar la elimina', () => {
     const p = P('fansa-deroma:DER-1001');
@@ -87,6 +113,30 @@ describe('resumenCarrito', () => {
     expect(r.total).toBe(totalCarrito(bloques));
     expect(r.mercancia + r.portes).toBe(r.total);
     expect(r.portesPendientes).toBe(portesPendientes(bloques));
-    expect(resumenCarrito([])).toEqual({ mercancia: 0, portes: 0, portesPendientes: 0, total: 0 });
+    expect(resumenCarrito([])).toEqual({ mercancia: 0, portes: 0, portesPendientes: 0, proveedoresPortePendiente: [], total: 0 });
+    expect(r.proveedoresPortePendiente).toEqual([]);
+  });
+});
+
+describe('rótulos de porte pendiente', () => {
+  it('textoPortesPendientes nombra al proveedor o cuenta los portes', () => {
+    expect(textoPortesPendientes([])).toBeNull();
+    expect(textoPortesPendientes(['COPLANT'])).toBe('Porte de COPLANT pendiente');
+    expect(textoPortesPendientes(['COPLANT', 'FISKARS - GERBER'])).toBe('2 portes pendientes');
+  });
+  it('frasesPortePendiente concuerda en singular y plural', () => {
+    expect(frasesPortePendiente(1)).toEqual({ confirma: 'lo confirma Central', noSumado: 'no está sumado', confirmarlo: 'confirmarlo' });
+    expect(frasesPortePendiente(2)).toEqual({ confirma: 'los confirma Central', noSumado: 'no están sumados', confirmarlo: 'confirmarlos' });
+  });
+  it('etiquetaTotal es «Importe parcial sin IVA» solo con algún porte pendiente', () => {
+    expect(etiquetaTotal({ portesPendientes: 0 })).toBe('Total sin IVA');
+    expect(etiquetaTotal({ portesPendientes: 1 })).toBe('Importe parcial sin IVA');
+    expect(etiquetaTotal({ portesPendientes: 3 })).toBe('Importe parcial sin IVA');
+  });
+  it('el carrito con un proveedor de porte pendiente lo nombra', () => {
+    const carrito = anadirAlCarrito(anadirAlCarrito([], P('fansa-deroma:DER-1001'), 1).carrito, P('fiskars-gerber:FIS-2001'), 1).carrito;
+    const r = resumenCarrito(agruparPorProveedor(carrito, base.productos, base.proveedores));
+    expect(r.proveedoresPortePendiente).toEqual([base.proveedores['fiskars-gerber']!.nombre]);
+    expect(r.portesPendientes).toBe(1);
   });
 });

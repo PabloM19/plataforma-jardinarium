@@ -1,10 +1,12 @@
 import { proveedorGuion } from '../data/escenario-demo';
 import { semillaMinima } from '../data/semilla-minima';
 import { versionVigente } from '../domain/catalogo';
-import { estadoInicial } from '../domain/estado-inicial';
+import { ESQUEMA_ESTADO, estadoInicial } from '../domain/estado-inicial';
 import { procesarArchivos } from '../domain/lote-simulado';
 import { contadoresCentral, pasoGuion, solicitudesDeGarden } from '../domain/selectores';
-import { totalSolicitud } from '../domain/solicitudes';
+import { estadoPorte, textoEstadoSolicitud, totalSolicitud } from '../domain/solicitudes';
+import { carritosGuardados } from '../domain/carritos-guardados';
+import { pedidosAProveedor } from '../domain/pedidos-proveedor';
 import { crearStoreDemo, selectProductos } from './demo';
 
 const NOMBRE = 'jardinarium-demo-test';
@@ -48,6 +50,16 @@ describe('store: persistencia y reinicio', () => {
     b.getState().iniciar(semillaMinima);
     expect(b.getState().estado).toEqual({ ...estadoInicial(semillaMinima), esquemaVersion: 2 });
     expect(b.getState().estado.sesion).toBeNull();
+  });
+  it('un localStorage del esquema anterior no rompe la demo: se reinicia al inicial con el esquema actual', () => {
+    const vieja = nuevo({ esquema: ESQUEMA_ESTADO - 1 });
+    vieja.getState().iniciar(semillaMinima);
+    vieja.getState().entrar('usr-berroa');
+    const actual = nuevo();
+    actual.getState().iniciar(semillaMinima);
+    expect(actual.getState().estado).toEqual(estadoInicial(semillaMinima));
+    expect(actual.getState().estado.esquemaVersion).toBe(ESQUEMA_ESTADO);
+    expect(actual.getState().estado.sesion).toBeNull();
   });
   it('si cambia la semilla (semillaHash) se reinicia lo persistido', () => {
     const a = nuevo();
@@ -131,6 +143,32 @@ describe('store: recorrido socio ↔ Central', () => {
     expect(totalSolicitud(vista)).toBeLessThan(totalSolicitud(sol));
     expect(() => s.getState().anadirNotaSolicitud(sol.id, 'tarde')).toThrow(/tramitada/);
   });
+  it('Central confirma un porte; un socio y una sesión sin abrir no pueden, y el dominio rechaza el resto', () => {
+    const s = preparado();
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito('fiskars-gerber:FIS-2001', 1);
+    const sol = s.getState().enviarSolicitud(null);
+    s.getState().salir();
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 3500)).toThrow(/sesión/);
+    s.getState().entrar('usr-berroa');
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 3500)).toThrow(/Central/);
+    s.getState().entrar('usr-central');
+    // Recibida: todavía no se confirma.
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 3500)).toThrow(/revisión o tramitada/);
+    s.getState().cambiarEstadoSolicitud(sol.id, 'en_revision');
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', -100)).toThrow();
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 12.5)).toThrow();
+    s.getState().cambiarEstadoSolicitud(sol.id, 'tramitada');
+    const pendiente = s.getState().estado.solicitudes.find((x) => x.id === sol.id)!;
+    expect(textoEstadoSolicitud(pendiente)).toMatch(/^Tramitada · porte de .+ pendiente$/);
+    s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 3500);
+    s.getState().entrar('usr-berroa');
+    const vista = solicitudesDeGarden(s.getState().estado, 'berroa').find((x) => x.id === sol.id)!;
+    expect(estadoPorte(vista.bloques[0]!)).toBe('confirmado');
+    expect(textoEstadoSolicitud(vista)).toBe('Tramitada');
+    expect(vista.eventos.at(-1)).toMatchObject({ tipo: 'porte', por: 'Central de compras' });
+    expect(() => s.getState().confirmarPorteSolicitud(sol.id, 'fiskars-gerber', 100)).toThrow(/Central/);
+  });
   it('hilo completo: carga, revisión, publicación, pedido con precio nuevo y tramitación recorren los 4 pasos del guion', () => {
     const s = preparado();
     const paso = () => pasoGuion(s.getState().estado, proveedorGuion).map((p) => p.hecho);
@@ -183,7 +221,12 @@ describe('store: recorrido socio ↔ Central', () => {
     const carrito = s.getState().estado.carritos.berroa!;
     const lineas = tramitada.bloques.flatMap((b) => b.lineas);
     expect(carrito.map((l) => l.productoId).sort()).toEqual(lineas.map((l) => l.productoId).sort());
-    expect(r.avisos).toEqual([]);
+    // Solo avisa de las líneas que Central ajustó (se añade la cantidad tramitada, no la solicitada).
+    const ajustadas = lineas.filter((l) => l.formatosActuales !== l.formatosSolicitados && l.formatosActuales > 0);
+    expect(ajustadas.length).toBeGreaterThan(0);
+    expect(r.avisos).toEqual(
+      ajustadas.map((l) => `${l.nombre}: se añade la cantidad tramitada (${l.formatosActuales}), no la solicitada (${l.formatosSolicitados}).`),
+    );
     const ps = selectProductos(s.getState());
     for (const l of carrito) expect(l.precioAlAnadir).toBe(ps[l.productoId]!.precioNeto);
   });
@@ -219,5 +262,184 @@ describe('store: recorrido socio ↔ Central', () => {
     const linea = s.getState().estado.carritos.berroa!.find((l) => l.productoId === 'fansa-deroma:DER-1001')!;
     expect(linea.formatos).toBe(2);
     expect(linea.precioAlAnadir).toBe(0.5);
+  });
+});
+
+describe('store: pedido por escáner', () => {
+  function preparado() {
+    const s = nuevo();
+    s.getState().iniciar(semillaMinima);
+    s.getState().entrar('usr-berroa');
+    return s;
+  }
+  it('leer suma 1 formato al borrador del garden y pasar lo lleva al pedido y lo vacía', () => {
+    const s = preparado();
+    s.getState().leerCodigo('der-1001');
+    const r = s.getState().leerCodigo('DER-1001');
+    expect(r.resultado.tipo).toBe('unico');
+    expect(s.getState().estado.borradoresEscaner.berroa).toEqual([{ productoId: 'fansa-deroma:DER-1001', formatos: 2 }]);
+    expect(s.getState().estado.carritos.berroa).toEqual([]);
+    s.getState().pasarBorradorAPedido();
+    expect(s.getState().estado.carritos.berroa!.map((l) => [l.productoId, l.formatos])).toEqual([['fansa-deroma:DER-1001', 2]]);
+    expect(s.getState().estado.borradoresEscaner.berroa).toEqual([]);
+  });
+  it('un código de vivero o inexistente no toca el borrador', () => {
+    const s = preparado();
+    expect(s.getState().leerCodigo('COP-3001').resultado.tipo).toBe('fuera_de_area');
+    expect(s.getState().leerCodigo('zzzz').resultado.tipo).toBe('ninguno');
+    expect(s.getState().estado.borradoresEscaner.berroa).toEqual([]);
+  });
+  it('el borrador es por garden y se reinicia con reiniciar()', () => {
+    const s = preparado();
+    s.getState().leerCodigo('DER-1001');
+    s.getState().entrar('usr-cornella');
+    expect(s.getState().estado.borradoresEscaner.cornella).toEqual([]);
+    s.getState().leerCodigo('FIS-2001');
+    expect(s.getState().estado.borradoresEscaner.berroa).toHaveLength(1);
+    s.getState().vaciarBorrador();
+    expect(s.getState().estado.borradoresEscaner.cornella).toEqual([]);
+    expect(s.getState().estado.borradoresEscaner.berroa).toHaveLength(1);
+    s.getState().entrar('usr-berroa');
+    s.getState().reiniciar();
+    expect(Object.values(s.getState().estado.borradoresEscaner).every((b) => b.length === 0)).toBe(true);
+  });
+  it('con perfil de Central o sin sesión, las acciones fallan y no tocan ningún borrador', () => {
+    const s = preparado();
+    s.getState().leerCodigo('DER-1001');
+    const antes = s.getState().estado.borradoresEscaner;
+    s.getState().entrar('usr-central');
+    for (const f of [
+      () => s.getState().leerCodigo('DER-1002'),
+      () => s.getState().fijarBorrador('fansa-deroma:DER-1001', 5),
+      () => s.getState().quitarDeBorrador('fansa-deroma:DER-1001'),
+      () => s.getState().vaciarBorrador(),
+      () => s.getState().pasarBorradorAPedido(),
+    ])
+      expect(f).toThrow();
+    s.getState().salir();
+    expect(() => s.getState().leerCodigo('DER-1002')).toThrow();
+    expect(s.getState().estado.borradoresEscaner).toEqual(antes);
+  });
+  it('fijar a otra cantidad, quitar y elegir entre varios', () => {
+    const s = preparado();
+    s.getState().leerCodigo('DER-1001');
+    s.getState().fijarBorrador('fansa-deroma:DER-1001', 4);
+    expect(s.getState().estado.borradoresEscaner.berroa![0]!.formatos).toBe(4);
+    s.getState().quitarDeBorrador('fansa-deroma:DER-1001');
+    expect(s.getState().estado.borradoresEscaner.berroa).toEqual([]);
+    // Un id que no casa con el código no se acepta como elección.
+    const r = s.getState().leerCodigo('DER-1001', 'fiskars-gerber:FIS-2001');
+    expect(r.resultado.tipo).toBe('unico');
+    expect(s.getState().estado.borradoresEscaner.berroa!.map((l) => l.productoId)).toEqual(['fansa-deroma:DER-1001']);
+  });
+});
+
+describe('store: carritos guardados y pedidos a proveedores', () => {
+  function preparado() {
+    const s = nuevo();
+    s.getState().iniciar(semillaMinima);
+    return s;
+  }
+  it('cada acción que toca el carrito guarda cuándo lo hizo el garden; reiniciar lo borra y enviar no deja carrito', () => {
+    const s = preparado();
+    expect(s.getState().estado.carritosActualizadosEl).toEqual({});
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 1);
+    expect(s.getState().estado.carritosActualizadosEl).toEqual({ berroa: reloj });
+    reloj = '2026-12-05T11:00:00.000Z';
+    s.getState().fijarFormatos('fansa-deroma:DER-1001', 2);
+    expect(s.getState().estado.carritosActualizadosEl.berroa).toBe(reloj);
+    reloj = '2026-12-05T12:00:00.000Z';
+    s.getState().quitarDelCarrito('fansa-deroma:DER-1001');
+    expect(s.getState().estado.carritosActualizadosEl.berroa).toBe(reloj);
+    // El garden de al lado no se toca.
+    expect(s.getState().estado.carritosActualizadosEl.cornella).toBeUndefined();
+    s.getState().reiniciar();
+    expect(s.getState().estado.carritosActualizadosEl).toEqual({});
+  });
+  it('lo que Berroa deja a medias lo lee Central y desaparece al enviarlo', () => {
+    const s = preparado();
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 1);
+    const productos = selectProductos(s.getState());
+    const proveedores = s.getState().base!.proveedores;
+    const filas = () => carritosGuardados(s.getState().estado, productos, proveedores);
+    expect(filas()).toHaveLength(1);
+    expect(filas()[0]).toMatchObject({ gardenId: 'berroa', proveedorId: 'fansa-deroma', area: 'deco' });
+    s.getState().enviarSolicitud(null);
+    expect(filas()).toEqual([]);
+  });
+  it('tramitar una solicitud crea sus pedidos en «Enviado al proveedor»; Central cambia el estado y reenvía, el socio no', () => {
+    const s = preparado();
+    s.getState().entrar('usr-berroa');
+    s.getState().anadirAlCarrito('fansa-deroma:DER-1001', 2);
+    const sol = s.getState().enviarSolicitud(null);
+    const pedidos = () => pedidosAProveedor(s.getState().estado, s.getState().base!.proveedores).filter((p) => p.solicitudId === sol.id);
+    s.getState().entrar('usr-central');
+    expect(pedidos()).toEqual([]);
+    s.getState().cambiarEstadoSolicitud(sol.id, 'en_revision');
+    expect(pedidos()).toEqual([]);
+    s.getState().cambiarEstadoSolicitud(sol.id, 'tramitada');
+    const [p] = pedidos();
+    expect(p).toMatchObject({ estado: 'enviado', gardenId: 'berroa' });
+    s.getState().cambiarEstadoPedido(p!.numero, 'confirmado');
+    s.getState().reenviarPedido(p!.numero);
+    expect(pedidos()[0]).toMatchObject({ estado: 'confirmado' });
+    expect(pedidos()[0]!.eventos.map((e) => e.tipo)).toEqual(['estado', 'reenvio']);
+    // Un socio no puede ejecutar ninguna de las dos acciones, ni sin sesión.
+    s.getState().entrar('usr-berroa');
+    expect(() => s.getState().cambiarEstadoPedido(p!.numero, 'servido')).toThrow(/Central/);
+    expect(() => s.getState().reenviarPedido(p!.numero)).toThrow(/Central/);
+    s.getState().salir();
+    expect(() => s.getState().cambiarEstadoPedido(p!.numero, 'servido')).toThrow(/sesión/);
+    expect(pedidos()[0]!.estado).toBe('confirmado');
+  });
+  it('enviarPedidoCampana: el socio envía y aparece en el estado; Central no puede y reiniciar lo deja como al principio', () => {
+    const s = preparado();
+    const antes = s.getState().estado.pedidosCampana.length;
+    const lineas = [{ propuestaId: 'FEB 02', formato: '1 CC', cantidad: 2 }];
+    s.getState().entrar('usr-central');
+    expect(() => s.getState().enviarPedidoCampana('cc-primavera-verano-2027', lineas)).toThrow(/solo para socios/);
+    s.getState().entrar('usr-berroa');
+    const p = s.getState().enviarPedidoCampana('cc-primavera-verano-2027', lineas);
+    expect(p.numero).toBe(`CAM-2026-${String(antes + 1).padStart(4, '0')}`);
+    expect(p.gardenId).toBe('berroa');
+    expect(p.lineas[0]).toMatchObject({ precio: 71238, cantidad: 2 });
+    expect(s.getState().estado.pedidosCampana).toHaveLength(antes + 1);
+    s.getState().reiniciar();
+    expect(s.getState().estado.pedidosCampana).toHaveLength(antes);
+  });
+  it('actualizarDisponible: Central pone la fecha de ahora; un socio no puede, un origen desconocido falla y reiniciar lo restaura', () => {
+    const s = preparado();
+    const antes = s.getState().estado.disponiblesActualizadosEl.coplant;
+    expect(antes).toBe('2026-12-04T12:00:00.000Z');
+    s.getState().entrar('usr-berroa');
+    expect(() => s.getState().actualizarDisponible('coplant')).toThrow(/Central/);
+    s.getState().entrar('usr-central');
+    expect(() => s.getState().actualizarDisponible('inexistente')).toThrow(/desconocido/);
+    s.getState().actualizarDisponible('coplant');
+    expect(s.getState().estado.disponiblesActualizadosEl.coplant).toBe(reloj);
+    expect(s.getState().estado.disponiblesActualizadosEl.corma).toBe('2026-12-05T12:00:00.000Z');
+    s.getState().reiniciar();
+    expect(s.getState().estado.disponiblesActualizadosEl.coplant).toBe(antes);
+  });
+  it('cambiarEstadoPedido lanza con un número inexistente y con una transición hacia atrás', () => {
+    const s = preparado();
+    s.getState().entrar('usr-central');
+    expect(() => s.getState().cambiarEstadoPedido('PED-9999-0001-1', 'servido')).toThrow(/no encontrado/);
+    expect(() => s.getState().cambiarEstadoPedido('PED-2026-0001-1', 'enviado')).toThrow(/Transición/);
+    expect(() => s.getState().reenviarPedido('PED-9999-0001-1')).toThrow(/no encontrado/);
+  });
+  it('el seguimiento y la hora de los carritos sobreviven a recargar y se pierden al cambiar de esquema', () => {
+    const a = nuevo();
+    a.getState().iniciar(semillaMinima);
+    a.getState().entrar('usr-central');
+    a.getState().cambiarEstadoPedido('PED-2026-0005-1', 'confirmado');
+    const b = nuevo();
+    b.getState().iniciar(semillaMinima);
+    expect(b.getState().estado.seguimientoPedidos['PED-2026-0005-1']).toHaveLength(1);
+    const c = nuevo({ esquema: ESQUEMA_ESTADO + 1 });
+    c.getState().iniciar(semillaMinima);
+    expect(c.getState().estado.seguimientoPedidos['PED-2026-0005-1']).toBeUndefined();
   });
 });

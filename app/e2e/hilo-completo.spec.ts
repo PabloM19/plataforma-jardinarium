@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { formatPrecio } from '../src/domain/dinero';
-import { anadirAlPedido, enviarPedido, entrarComo, filasEsperadas, porId, urlProducto, type Perfil } from './ayudas';
+import { desplegable, elegirOpcion, anadirAlPedido, enviarPedido, entrarComo, filasEsperadas, porId, tramitar, urlProducto, type Perfil } from './ayudas';
 
 const FIXTURES = resolve('e2e/fixtures');
 const ARCHIVOS = [`${FIXTURES}/tarifa-prueba.xlsx`, `${FIXTURES}/tarifa-prueba.pdf`];
@@ -28,7 +28,7 @@ const esperarPasos = async (page: Page, esperado: string[]) => {
 /** Cambia de perfil como lo haría una persona: selector de la barra (guiado) o salir y entrar por /acceso (libre). */
 async function cambiarA(page: Page, perfil: Perfil, guiado: boolean) {
   if (guiado) {
-    await page.getByRole('combobox', { name: 'Perfil de la demo' }).selectOption({ label: PERFIL_SELECTOR[perfil] });
+    await elegirOpcion(page, 'Perfil de la demo', PERFIL_SELECTOR[perfil]);
     await expect(page).toHaveURL(perfil === 'central' ? /\/central$/ : /\/socio$/);
   } else {
     await page.getByRole('button', { name: 'Cerrar sesión' }).click();
@@ -57,10 +57,10 @@ async function centralCargaYPublica(page: Page, guiado: boolean) {
   const revisar = page.getByRole('button', { name: 'Revisar', exact: true });
   await expect(revisar).toBeEnabled(PLAZO);
   await revisar.click();
-  await page.getByRole('button', { name: /Aceptar todas las filas sin incidencia/ }).click();
-  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
-  await page.getByRole('dialog', { name: /Publicar la versión v2/ }).getByRole('button', { name: 'Confirmar publicación' }).click();
-  await expect(page.getByTestId('version-publicada')).toHaveText('Versión v2 publicada');
+  await page.getByRole('button', { name: /^Aceptar \d+ filas sin incidencias$/ }).click();
+  await page.getByRole('button', { name: 'Revisar publicación' }).click();
+  await page.getByRole('dialog', { name: 'Publicar tarifa v2' }).getByRole('button', { name: 'Publicar v2' }).click();
+  await expect(page.getByTestId('version-publicada')).toHaveText('Tarifa v2 publicada');
   if (guiado) await esperarPasos(page, ['hecho', 'hecho', 'actual', 'pendiente']);
 }
 
@@ -84,7 +84,7 @@ async function hiloCompleto(page: Page, guiado: boolean) {
 
   // Central entra: en guiado ve el guion con los 4 pasos pendientes; en libre, ni guion ni selector de perfil.
   if (guiado) {
-    await page.getByRole('combobox', { name: 'Perfil de la demo' }).selectOption({ label: 'Central' });
+    await elegirOpcion(page, 'Perfil de la demo', 'Central');
     await expect(page).toHaveURL(/\/central$/);
     await expect(page.getByTestId('panel-guion')).toHaveAttribute('data-plegado', 'true'); // compacto por defecto
     await expect(page.getByTestId('paso-guion')).toHaveCount(0);
@@ -94,7 +94,7 @@ async function hiloCompleto(page: Page, guiado: boolean) {
   } else {
     await entrarComo(page, 'central');
     await expect(page.getByTestId('panel-guion')).toHaveCount(0);
-    await expect(page.getByRole('combobox', { name: 'Perfil de la demo' })).toHaveCount(0);
+    await expect(desplegable(page, 'Perfil de la demo')).toHaveCount(0);
   }
   const inicial = await contadorCentral(page);
   expect(inicial).toBe(2); // 1 recibida (Cornellà) + 1 en revisión (Berroa) del escenario
@@ -126,7 +126,7 @@ async function hiloCompleto(page: Page, guiado: boolean) {
   await page.getByTestId('solicitud-central').filter({ hasText: numero }).getByRole('link').click();
   await page.getByRole('button', { name: 'Pasar a En revisión' }).click();
   if (guiado) await esperarPasos(page, ['hecho', 'hecho', 'hecho', 'actual']);
-  await page.getByRole('button', { name: 'Marcar como Tramitada' }).click();
+  await tramitar(page);
   await expect(page.getByRole('button', { name: 'Marcar como Tramitada' })).toHaveCount(0);
   if (guiado) {
     await esperarPasos(page, ['hecho', 'hecho', 'hecho', 'hecho']);

@@ -70,3 +70,22 @@ export function textoPrecioFormato(precioNetoUnidad: number, formato: { unidades
 export function precioPorFormato(precioNetoUnidad: number, unidades: number): Cent {
   return totalLinea(precioNetoUnidad, Math.max(1, unidades), 1);
 }
+
+/** Tope de un importe tecleado (10.000,00 €): un porte mayor es casi seguro un error de tecleo. */
+export const IMPORTE_MAXIMO_CENT: Cent = 1_000_000;
+
+const IMPORTE_TEXTO = /^(\d{1,7})(?:,(\d{1,2}))?$/;
+
+/**
+ * Importe tecleado en euros («35», «35,5», «35,50») → céntimos enteros, sin coma flotante. Estricto: solo dígitos
+ * y una coma decimal con 1 o 2 cifras. Lanza un `Error` con el motivo si el texto no es válido o supera el máximo.
+ */
+export function importeDesdeTexto(texto: string, maximo: Cent = IMPORTE_MAXIMO_CENT): Cent {
+  const t = texto.trim();
+  if (t === '') throw new Error('Escribe un importe en euros.');
+  const m = IMPORTE_TEXTO.exec(t);
+  if (!m) throw new Error('Escribe el importe con cifras y, como mucho, dos decimales con coma, sin puntos de miles. Ej.: 35,00');
+  const cent = Number(m[1]) * 100 + Number((m[2] ?? '').padEnd(2, '0'));
+  if (cent > maximo) throw new Error(`El importe no puede superar ${formatEuros(maximo)}.`);
+  return cent;
+}

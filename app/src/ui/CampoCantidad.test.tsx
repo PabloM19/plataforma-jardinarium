@@ -106,4 +106,22 @@ describe('CampoCantidad', () => {
     expect(ids).toHaveLength(2);
     expect(new Set(ids).size).toBe(2);
   });
+
+  it('sin disponible, una cantidad que ya existe se puede reducir con el «–» y con el campo', async () => {
+    const agotado = caja(24, { id: 'x:0', nombre: 'Agotado', disponible: { cantidad: 0, unidad: 'unidades', fecha: '2026-12-02', origen: 'simulado' } });
+    const emitidos: number[] = [];
+    function Con() {
+      const [v, setV] = useState(2);
+      return <CampoCantidad producto={agotado} valor={v} onChange={(n) => { emitidos.push(n); setV(n); }} />;
+    }
+    render(<Con />);
+    const u = userEvent.setup();
+    expect(screen.getByRole('textbox')).toBeEnabled();
+    expect(screen.getByRole('button', { name: /Añadir una? / })).toBeDisabled();
+    await u.click(screen.getByRole('button', { name: /Reducir en una? / }));
+    expect(emitidos.at(-1)).toBe(1);
+    await u.clear(screen.getByRole('textbox'));
+    expect(emitidos.at(-1)).toBe(0);
+    expect(screen.getByRole('textbox')).toBeDisabled();
+  });
 });

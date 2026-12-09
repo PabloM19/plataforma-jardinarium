@@ -6,33 +6,59 @@ import type { EstadoSolicitud } from '../domain/tipos';
  * criterio determinista y sus precios/totales se calculan al construir el estado.
  * Subir este número al cambiar el escenario fuerza el reinicio de lo persistido.
  */
-export const VERSION_ESCENARIO = 2;
+export const VERSION_ESCENARIO = 5;
 
+/** Dirección de envío FICTICIA de un garden (dato de escenario: la demo no usa direcciones reales). */
+export interface DireccionEnvio {
+  id: string;
+  etiqueta: string;
+  linea: string;
+  predeterminada: boolean;
+}
 export interface Garden {
   id: string;
   nombre: string;
+  direcciones: DireccionEnvio[];
 }
 export interface UsuarioDemo {
   id: string;
-  nombre: string; // ficticio
   rol: 'socio' | 'central';
   gardenId: string | null;
   /** Correo ficticio (dominio .example) para el formulario de acceso de la demo. */
   email: string;
-  /** Cargo ficticio, solo para dar contexto en la pantalla de acceso. */
+  /** Etiqueta corta del perfil (selector de la barra de demo y botones de acceso). */
+  etiqueta: string;
+  /** Cargo del usuario en su organización (los usuarios se identifican por organización y cargo, no por nombre). */
   cargo: string;
 }
 
 export const gardens: Garden[] = [
-  { id: 'berroa', nombre: 'Berroa Garden' },
-  { id: 'cornella', nombre: 'Jardinarium Garden Cornellà' },
+  {
+    id: 'berroa',
+    nombre: 'Berroa Garden',
+    direcciones: [
+      { id: 'tienda', etiqueta: 'Tienda', linea: 'Calle de la Demo 12 · 00001 Ciudad de Ejemplo', predeterminada: true },
+      { id: 'almacen', etiqueta: 'Almacén', linea: 'Polígono Ficticio, nave 4 · 00001 Ciudad de Ejemplo', predeterminada: false },
+    ],
+  },
+  {
+    id: 'cornella',
+    nombre: 'Jardinarium Garden Cornellà',
+    direcciones: [{ id: 'tienda', etiqueta: 'Tienda', linea: 'Avenida de Prueba 3 · 00002 Villa de Muestra', predeterminada: true }],
+  },
 ];
 
 export const usuarios: UsuarioDemo[] = [
-  { id: 'usr-berroa', nombre: 'Marta Ferrer', rol: 'socio', gardenId: 'berroa', email: 'compras@berroagarden.example', cargo: 'Responsable de compras' },
-  { id: 'usr-cornella', nombre: 'Jordi Vidal', rol: 'socio', gardenId: 'cornella', email: 'planta@gardencornella.example', cargo: 'Jefe de sección de planta' },
-  { id: 'usr-central', nombre: 'Laia Soler', rol: 'central', gardenId: null, email: 'central@jardinarium.example', cargo: 'Compras y tramitación' },
+  { id: 'usr-berroa', etiqueta: 'Berroa', rol: 'socio', gardenId: 'berroa', email: 'compras@berroagarden.example', cargo: 'Responsable de compras' },
+  { id: 'usr-cornella', etiqueta: 'Cornellà', rol: 'socio', gardenId: 'cornella', email: 'planta@gardencornella.example', cargo: 'Jefe de sección de planta' },
+  { id: 'usr-central', etiqueta: 'Central', rol: 'central', gardenId: null, email: 'central@jardinarium.example', cargo: 'Compras y tramitación' },
 ];
+
+/**
+ * Proveedores que el portal real publica en Deco (el resto de los que no son viveros va a Brico). A validar con Jardinarium:
+ * la semilla solo distingue «brico» y «planta», así que la pertenencia a Deco es un dato del escenario.
+ */
+export const proveedoresDeco: readonly string[] = ['fansa-deroma'];
 
 /** Proveedor de la tarifa del guion (modo guiado). */
 export const proveedorGuion = 'fansa-deroma';
@@ -61,6 +87,10 @@ export interface PlantillaSolicitud {
   ajustes?: { linea: number; formatos: number; motivo: string; el: string }[];
   /** Notas de Central al socio durante la revisión. */
   notasCentral?: { texto: string; el: string }[];
+  /** Portes que Central confirma en la revisión (importe en `porteConfirmadoDemo`). */
+  portesConfirmados?: { proveedorId: string; el: string }[];
+  /** Seguimiento del pedido a proveedor de cada bloque, una vez tramitada (el pedido nace «Enviado al proveedor»). */
+  seguimientoPedidos?: { proveedorId: string; estado: 'confirmado' | 'servido'; el: string }[];
 }
 
 /** Fechas fijas de noviembre/diciembre de 2026, ordenadas en el tiempo: fijan la numeración SOL-2026-000N. */
@@ -76,6 +106,8 @@ export const solicitudesHistoricas: PlantillaSolicitud[] = [
       { proveedorId: 'fiskars-gerber', indice: 1, formatos: 1 },
     ],
     nota: 'Reposición de herramienta de primavera.',
+    portesConfirmados: [{ proveedorId: 'fiskars-gerber', el: '2026-11-06T09:40:00.000Z' }],
+    seguimientoPedidos: [{ proveedorId: 'fiskars-gerber', estado: 'servido', el: '2026-11-12T09:00:00.000Z' }],
   },
   {
     gardenId: 'berroa',
@@ -99,6 +131,11 @@ export const solicitudesHistoricas: PlantillaSolicitud[] = [
     ],
     notasCentral: [
       { texto: 'Te enviamos la tercera caja con el siguiente pedido, sin coste de porte adicional.', el: '2026-11-12T13:10:00.000Z' },
+    ],
+    portesConfirmados: [{ proveedorId: 'coplant', el: '2026-11-12T15:30:00.000Z' }],
+    seguimientoPedidos: [
+      { proveedorId: 'fansa-deroma', estado: 'servido', el: '2026-11-20T10:00:00.000Z' },
+      { proveedorId: 'coplant', estado: 'confirmado', el: '2026-11-14T09:30:00.000Z' },
     ],
   },
   {
@@ -136,6 +173,37 @@ export const solicitudesHistoricas: PlantillaSolicitud[] = [
   },
 ];
 
+export interface PlantillaPedidoCampana {
+  gardenId: string;
+  campanaId: string;
+  creadoEl: string;
+  lineas: { propuestaId: string; formato: string; cantidad: number }[];
+}
+
+/** Pedidos de campaña ya enviados. Sin importes: el precio de cada línea sale de `data/campanas.ts` al crearlos. */
+export const pedidosCampanaHistoricos: PlantillaPedidoCampana[] = [
+  {
+    gardenId: 'cornella',
+    campanaId: 'mesas-tematicas-2027',
+    creadoEl: '2026-11-19T10:05:00.000Z',
+    lineas: [
+      { propuestaId: 'MESA 03', formato: 'Mesa', cantidad: 2 },
+      { propuestaId: 'MESA 01', formato: 'Mesa', cantidad: 1 },
+      { propuestaId: 'MESA 02', formato: 'Mesa', cantidad: 1 },
+    ],
+  },
+  {
+    gardenId: 'cornella',
+    campanaId: 'cc-primavera-verano-2027',
+    creadoEl: '2026-12-04T09:40:00.000Z',
+    lineas: [
+      { propuestaId: 'FEB 01', formato: '1 CC', cantidad: 2 },
+      { propuestaId: 'FEB 07', formato: '1 CC', cantidad: 2 },
+      { propuestaId: 'FEB 04', formato: 'CC doble', cantidad: 1 },
+    ],
+  },
+];
+
 /**
  * CONDICIONES DE DEMO: el portal no publica pedido mínimo ni portes. Solo se aplican donde la semilla
  * no los trae (null / pendiente), y la UI los rotula como «condiciones de demo».
@@ -148,6 +216,15 @@ export const condicionesDemo: Record<string, Pick<SemillaProveedor['condiciones'
   sidipal: { pedidoMinimo: 150, porte: { tipo: 'pendiente' } },
   coplant: { pedidoMinimo: 400, porte: { tipo: 'pendiente' } },
   poleplants: { pedidoMinimo: 500, porte: { tipo: 'conocido', importe: 60, gratisDesde: 1200 } },
+};
+
+/**
+ * PORTES CONFIRMADOS DE DEMO (en euros): importe que Central confirma en el histórico para los proveedores con
+ * porte pendiente. La solicitud de COPLANT que no los lista (SOL-2026-0005) queda «Tramitada · porte pendiente».
+ */
+export const porteConfirmadoDemo: Record<string, number> = {
+  'fiskars-gerber': 25,
+  coplant: 35,
 };
 
 export function aplicarCondicionesDemo(proveedores: SemillaProveedor[]): SemillaProveedor[] {
@@ -165,6 +242,14 @@ export function aplicarCondicionesDemo(proveedores: SemillaProveedor[]): Semilla
   });
 }
 
+/** Organización del usuario: su garden, o la Central de compras. */
+export function organizacionDe(u: UsuarioDemo): string {
+  return u.gardenId ? (gardenPorId(u.gardenId)?.nombre ?? '') : 'Jardinarium · Central de compras';
+}
+/** Cómo consta el usuario en los historiales («por …»): su garden, o «Central de compras». */
+export function actorDe(u: UsuarioDemo): string {
+  return u.gardenId ? (gardenPorId(u.gardenId)?.nombre ?? u.gardenId) : 'Central de compras';
+}
 export function usuarioPorId(id: string): UsuarioDemo | undefined {
   return usuarios.find((u) => u.id === id);
 }

@@ -1,6 +1,9 @@
-import type { EstadoDemo, EstadoSolicitud, EventoSolicitud, Producto, Solicitud, VersionCatalogo } from './tipos';
+import type { SemillaProveedor } from '../data/esquema-semilla';
+import type { EstadoDemo, EstadoSolicitud, EventoSolicitud, Lote, Producto, Solicitud, VersionCatalogo } from './tipos';
+import { gardenPorId } from '../data/escenario-demo';
+import { normalizarTexto, terminosBusqueda } from './busqueda';
 import { versionVigente } from './catalogo';
-import { esLoteEnCurso } from './lote-simulado';
+import { esLoteEnCurso, recuentosLote } from './lote-simulado';
 
 export { versionVigente };
 
@@ -24,15 +27,53 @@ export function solicitudDeGarden(estado: Pick<EstadoDemo, 'solicitudes'>, garde
 }
 
 export interface FiltroCentral {
-  estado?: EstadoSolicitud | 'todas';
+  /** `pendientes` = recibida o en revisión (lo que Central tiene por tramitar). */
+  estado?: EstadoSolicitud | 'pendientes' | 'todas';
   gardenId?: string | 'todos';
+  /** Texto libre: número, garden o proveedor, sin tildes ni mayúsculas y con coincidencia parcial. */
+  texto?: string;
 }
 
-/** Bandeja de Central: todas las solicitudes (la más reciente primero), filtradas por estado y garden. */
+/** Texto en el que busca el filtro de Central: número, garden y proveedores de la solicitud. */
+function textoSolicitud(s: Solicitud): string {
+  return [s.numero, gardenPorId(s.gardenId)?.nombre ?? '', ...s.bloques.map((b) => b.proveedorNombre)].join(' ');
+}
+
+function coincideEstado(s: Pick<Solicitud, 'estado'>, estado: FiltroCentral['estado']): boolean {
+  if (!estado || estado === 'todas') return true;
+  return estado === 'pendientes' ? esAbierta(s) : s.estado === estado;
+}
+
+/** Bandeja de Central: todas las solicitudes (la más reciente primero), filtradas por estado, garden y texto. */
 export function solicitudesCentral(estado: Pick<EstadoDemo, 'solicitudes'>, filtro: FiltroCentral = {}): Solicitud[] {
+  const terminos = terminosBusqueda(filtro.texto ?? '');
   return estado.solicitudes
-    .filter((s) => (!filtro.estado || filtro.estado === 'todas' || s.estado === filtro.estado) && (!filtro.gardenId || filtro.gardenId === 'todos' || s.gardenId === filtro.gardenId))
+    .filter((s) => coincideEstado(s, filtro.estado) && (!filtro.gardenId || filtro.gardenId === 'todos' || s.gardenId === filtro.gardenId))
+    .filter((s) => {
+      if (terminos.length === 0) return true;
+      // El tope de longitud es de la consulta, no del texto en que se busca: una solicitud con muchos proveedores no pierde el último.
+      const texto = normalizarTexto(textoSolicitud(s));
+      return terminos.every((t) => texto.includes(t));
+    })
     .sort((a, b) => b.creadaEl.localeCompare(a.creadaEl) || b.numero.localeCompare(a.numero));
+}
+
+export interface TarifaPorRevisar {
+  lote: Lote;
+  proveedorNombre: string;
+  incidenciasPendientes: number;
+}
+
+/** Cargas de tarifa en curso (procesando o en revisión) con su proveedor y las incidencias que faltan por decidir. */
+export function tarifasPorRevisar(
+  estado: Pick<EstadoDemo, 'lotes'>,
+  proveedores: Readonly<Record<string, Pick<SemillaProveedor, 'nombre'>>>,
+): TarifaPorRevisar[] {
+  return estado.lotes.filter(esLoteEnCurso).map((lote) => ({
+    lote,
+    proveedorNombre: proveedores[lote.proveedorId]?.nombre ?? lote.proveedorId,
+    incidenciasPendientes: recuentosLote(lote.filas).incidenciasPendientes,
+  }));
 }
 
 /** Recuento por estado de TODA la bandeja (no depende del filtro de garden). */

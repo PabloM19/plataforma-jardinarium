@@ -2,7 +2,7 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { formatFecha } from '../src/domain/fechas';
 import { formatEuros, formatPrecio } from '../src/domain/dinero';
-import { anadirAlPedido, enviarPedido, entrarComo, filasEsperadas, porId, totalEsperado, urlProducto } from './ayudas';
+import { desplegable, elegirOpcion, anadirAlPedido, enviarPedido, entrarComo, filasEsperadas, porId, totalEsperado, urlProducto } from './ayudas';
 
 const FIXTURES = resolve('e2e/fixtures');
 const XLSX = `${FIXTURES}/tarifa-prueba.xlsx`;
@@ -93,14 +93,15 @@ test('«Sustituir y reintentar» cambia el archivo erróneo por uno válido', as
   await expect(page.getByRole('button', { name: 'Revisar', exact: true })).toBeEnabled();
 });
 
-test('el contador «Catálogos por revisar» cuenta los lotes en procesamiento o revisión', async ({ page }) => {
+test('el contador «Tarifas por revisar» cuenta los lotes en procesamiento o revisión', async ({ page }) => {
   await entrarComo(page, 'central');
   expect(await contadorCatalogos(page)).toBe(0);
   await subir(page, GUION, [XLSX]);
   expect(await contadorCatalogos(page)).toBe(1);
   await expect(page.getByTestId('menu-catalogos')).toHaveText('1');
+  await page.goto('/central');
+  await expect(page.getByRole('list', { name: 'Tarifas por revisar' }).getByRole('link')).toHaveCount(1);
   await page.goto('/central/catalogos');
-  await expect(page.getByTestId('catalogos-en-curso')).toHaveText('1');
   await page.getByRole('link', { name: /Abrir la carga en curso de/ }).click();
   await expect(page.getByRole('button', { name: 'Revisar', exact: true })).toBeEnabled(PLAZO);
   await page.getByRole('button', { name: 'Revisar', exact: true }).click();
@@ -108,7 +109,9 @@ test('el contador «Catálogos por revisar» cuenta los lotes en procesamiento o
   await page.getByRole('link', { name: /Nueva carga/ }).first().click();
   await expect(page).toHaveURL(/nueva-carga/);
   // El proveedor con carga en curso no admite otra.
-  await expect(page.getByRole('option', { name: /Fansa|FANSA/ })).toBeDisabled();
+  await desplegable(page, 'Proveedor').click();
+  await expect(page.getByRole('option', { name: /Fansa|FANSA/ })).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Escape');
 });
 
 test('un lote vacío se descarta y libera al proveedor', async ({ page }) => {
@@ -135,9 +138,16 @@ test('revisión: recuentos = generarFilas, «aceptar sin incidencia» respeta la
   const cambios = esperadas.filter((f) => f.tipo === 'cambio').length;
   expect(esperadas.filter((f) => f.incidencia).length).toBe(3);
 
+  // Abre en «Incidencias» con la frase única de los recuentos y el aviso de datos de ejemplo.
+  await expect(page.getByRole('tab', { name: /^Incidencias/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByTestId('fila-lote')).toHaveCount(3);
+  await expect(page.getByTestId('frase-lote')).toHaveText(`${esperadas.length} filas · ${altas} altas y ${cambios} cambios de precio`);
+  await expect(page.getByRole('main')).toContainText('Datos de ejemplo · Lectura de archivos simulada');
+  await expect(page.getByRole('main')).not.toContainText(/Valor leído|lee los documentos/);
   await expect(page.getByTestId('recuento-altas')).toHaveText(String(altas));
   await expect(page.getByTestId('recuento-cambios')).toHaveText(String(cambios));
   await expect(page.getByTestId('recuento-incidencias')).toHaveText('3');
+  expect(await page.getByRole('tab').evaluateAll((els) => els.map((e) => e.firstChild?.textContent?.trim()))).toEqual(['Incidencias', 'Todas', 'Altas', 'Cambios']);
   await expect(page.getByRole('tab', { name: /^Todas/ })).toContainText(String(esperadas.length));
   await expect(page.getByRole('tab', { name: /^Altas/ })).toContainText(String(altas));
   await expect(page.getByRole('tab', { name: /^Cambios/ })).toContainText(String(cambios));
@@ -145,9 +155,12 @@ test('revisión: recuentos = generarFilas, «aceptar sin incidencia» respeta la
   await expect(page.getByTestId('panel-original')).toBeVisible();
 
   // Sin nada aceptado, publicar está desactivado.
-  await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeDisabled();
-  await page.getByRole('button', { name: /Aceptar todas las filas sin incidencia/ }).click();
-  await expect(page.getByRole('button', { name: 'Publicar', exact: true })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Revisar publicación' })).toBeDisabled();
+  const limpias = esperadas.filter((f) => !f.incidencia).length;
+  await page.getByRole('button', { name: `Aceptar ${limpias} filas sin incidencias` }).click();
+  await expect(page.getByRole('button', { name: `${limpias} filas aceptadas` })).toBeDisabled();
+  await expect(page.getByTestId('barra-decision')).toHaveText(`${limpias} listas para publicar · 3 pendientes`);
+  await expect(page.getByRole('button', { name: 'Revisar publicación' })).toBeEnabled();
 
   await page.getByRole('tab', { name: /^Incidencias/ }).click();
   const filas = page.getByTestId('fila-lote');
@@ -183,16 +196,28 @@ test('publicar: el resumen muestra N pendientes, v2 con la fecha de hoy, el soci
   // 2. Central carga, acepta lo limpio y publica con 3 pendientes.
   await entrarComo(page, 'central');
   await llegarARevision(page, GUION);
-  await page.getByRole('button', { name: /Aceptar todas las filas sin incidencia/ }).click();
-  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
-  const dialogo = page.getByRole('dialog', { name: /Publicar la versión v2/ });
+  await page.getByRole('button', { name: /^Aceptar \d+ filas sin incidencias$/ }).click();
+  await page.getByRole('button', { name: 'Revisar publicación' }).click();
+  const dialogo = page.getByRole('dialog', { name: 'Publicar tarifa v2' });
   await expect(dialogo.getByTestId('resumen-pendientes')).toHaveText('3');
-  await expect(dialogo).toContainText('3 pendientes conservan su versión anterior');
+  // El desglose sale de las filas: las altas y cambios aplicados, y lo que queda fuera.
+  const aplicadas = esperadas.filter((f) => !f.incidencia);
+  const nAltas = aplicadas.filter((f) => f.tipo === 'alta').length;
+  const nCambios = aplicadas.filter((f) => f.tipo === 'cambio').length;
+  const sinAplicar = esperadas.filter((f) => f.incidencia);
+  const mantienen = sinAplicar.filter((f) => f.tipo === 'cambio').length;
+  const sinPublicar = sinAplicar.filter((f) => f.tipo === 'alta').length;
+  await expect(dialogo).toContainText(`La tarifa v2 incluye ${nAltas} ${nAltas === 1 ? 'alta' : 'altas'} y ${nCambios} cambios de precio.`);
+  await expect(dialogo).toContainText('Quedan 3 filas pendientes.');
+  await expect(dialogo).toContainText(mantienen === 1 ? '1 referencia mantiene su precio' : `${mantienen} referencias mantienen su precio`);
+  await expect(dialogo).toContainText(sinPublicar === 1 ? '1 alta queda sin publicar' : `${sinPublicar} altas quedan sin publicar`);
+  await expect(dialogo).not.toContainText('conservan su versión anterior');
   await expect(dialogo.getByTestId('aviso-simulado')).toBeVisible();
   await expect(dialogo.getByTestId('resumen-cambios')).toHaveText(String(esperadas.filter((f) => f.tipo === 'cambio' && !f.incidencia).length));
-  await dialogo.getByRole('button', { name: 'Confirmar publicación' }).click();
-  await expect(page.getByTestId('version-publicada')).toHaveText('Versión v2 publicada');
-  await expect(page.getByRole('button', { name: 'Ver la referencia como socio' })).toBeVisible();
+  await dialogo.getByRole('button', { name: 'Publicar v2' }).click();
+  await expect(page.getByTestId('version-publicada')).toHaveText('Tarifa v2 publicada');
+  await expect(page.getByRole('button', { name: 'Ver como socio (Berroa Garden)', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Lo que ven los socios' })).toBeVisible();
 
   // 3. Historial y catálogo vigente de Central.
   await page.goto(`/central/catalogos/${GUION}?pestana=historial`);
@@ -211,7 +236,7 @@ test('publicar: el resumen muestra N pendientes, v2 con la fecha de hoy, el soci
   await expect(page.locator('main')).toContainText(`Tarifa v2 · vigente desde ${hoy}`);
 
   // La fecha que ve el socio en el directorio y en la cabecera del catálogo es la de la versión, no la de la semilla.
-  await page.goto('/socio/brico');
+  await page.goto('/socio/deco');
   const tarjeta = page.getByRole('link', { name: /FANSA - DEROMA/ });
   await expect(tarjeta).toContainText('Tarifa v2');
   await expect(tarjeta).toContainText(`Actualizado el ${hoy}`);
@@ -230,16 +255,43 @@ test('publicar: el resumen muestra N pendientes, v2 con la fecha de hoy, el soci
   await expect(page.getByText(/tarifa v1/).first()).toBeVisible();
 });
 
-test('«Ver la referencia como socio» cambia a Berroa y abre la ficha publicada', async ({ page }) => {
+test('«Ver como socio» abre la ficha como Berroa y «Volver a la publicación» vuelve al lote como Central, también tras recargar', async ({ page }) => {
   await entrarComo(page, 'central');
   await llegarARevision(page, GUION);
-  await page.getByRole('button', { name: /Aceptar todas las filas sin incidencia/ }).click();
-  await page.getByRole('button', { name: 'Publicar', exact: true }).click();
-  await page.getByRole('button', { name: 'Confirmar publicación' }).click();
-  await page.getByRole('button', { name: 'Ver la referencia como socio' }).click();
+  await page.getByRole('button', { name: /^Aceptar \d+ filas sin incidencias$/ }).click();
+  await page.getByRole('button', { name: 'Revisar publicación' }).click();
+  await page.getByRole('button', { name: 'Publicar v2' }).click();
+  const lote = new URL(page.url()).pathname;
+  await page.getByRole('button', { name: 'Ver como socio (Berroa Garden)', exact: true }).click();
   await expect(page).toHaveURL(/\/socio\/producto\//);
-  await expect(page.getByTestId('usuario-sesion')).toContainText('Marta Ferrer');
+  await expect(page.getByTestId('usuario-sesion')).toContainText('Berroa Garden');
   await expect(page.locator('main')).toContainText('Tarifa v2');
+  await expect(page.getByTestId('vista-previa')).toContainText('Vista del socio · Berroa Garden');
+
+  // Recargar la ficha conserva la vista previa.
+  await page.reload();
+  await expect(page.getByTestId('vista-previa')).toContainText('Vista del socio');
+  await page.getByRole('button', { name: 'Volver a la publicación' }).click();
+  await expect(page).toHaveURL(new RegExp(`${lote}$`));
+  await expect(page.getByText('Esta sección es de otro perfil')).toHaveCount(0);
+  await expect(page.getByTestId('version-publicada')).toHaveText('Tarifa v2 publicada');
+  await expect(page.getByTestId('usuario-sesion')).toContainText('Jardinarium · Central de compras');
+
+  // Cambiar de perfil con el selector de la barra desde la ficha en vista previa también devuelve a la publicación.
+  await page.getByRole('button', { name: 'Ver como socio (Berroa Garden)', exact: true }).click();
+  await expect(page.getByTestId('vista-previa')).toBeVisible();
+  await elegirOpcion(page, 'Perfil de la demo', 'Central');
+  await expect(page).toHaveURL(new RegExp(`${lote}$`));
+  await expect(page.getByTestId('version-publicada')).toBeVisible();
+});
+
+test('en modo guiado, abrir una sección de otro perfil ofrece «Cambiar a Central» sin perder la página', async ({ page }) => {
+  await entrarComo(page, 'berroa');
+  await page.goto('/central/solicitudes');
+  await expect(page.getByText('Esta sección es de otro perfil')).toBeVisible();
+  await page.getByRole('button', { name: 'Cambiar a Central' }).click();
+  await expect(page).toHaveURL(/\/central\/solicitudes$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Solicitudes de compra' })).toBeVisible();
 });
 
 // Misma secuencia con otro vertical (planta, sin EAN): sin parches por proveedor.
@@ -250,7 +302,7 @@ for (const proveedor of ['coplant', 'catral-nortene']) {
     expect(esperadas.filter((f) => f.tipo === 'cambio').length).toBeGreaterThanOrEqual(1);
     await entrarComo(page, 'central');
     await llegarARevision(page, proveedor);
-    await page.getByRole('button', { name: /Aceptar todas las filas sin incidencia/ }).click();
+    await page.getByRole('button', { name: /^Aceptar \d+ filas sin incidencias$/ }).click();
 
     // Formato incompleto: completa lo que falta según el vertical.
     const incompleto = page.locator('[data-testid=fila-lote][data-incidencia=formato_incompleto]');
@@ -277,13 +329,17 @@ for (const proveedor of ['coplant', 'catral-nortene']) {
     await page.locator('[data-testid=fila-lote][data-incidencia=variacion_precio]').getByRole('button', { name: /^Validar precio/ }).click();
     await expect(page.locator('[data-testid=fila-lote][data-decision=pendiente]')).toHaveCount(0);
 
-    await page.getByRole('button', { name: 'Publicar', exact: true }).click();
-    const dialogo = page.getByRole('dialog', { name: /Publicar la versión v2/ });
+    // Sin incidencias por decidir, la revisión vuelve a abrir en «Todas».
+    await page.reload();
+    await expect(page.getByRole('tab', { name: /^Todas/ })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('button', { name: 'Revisar publicación' }).click();
+    const dialogo = page.getByRole('dialog', { name: 'Publicar tarifa v2' });
     await expect(dialogo.getByTestId('resumen-altas')).toHaveText(String(esperadas.filter((f) => f.tipo === 'alta').length));
     await expect(dialogo.getByTestId('resumen-cambios')).toHaveText(String(esperadas.filter((f) => f.tipo === 'cambio').length));
-    await expect(dialogo).toContainText('No queda ninguna fila pendiente');
-    await dialogo.getByRole('button', { name: 'Confirmar publicación' }).click();
-    await expect(page.getByTestId('version-publicada')).toHaveText('Versión v2 publicada');
+    await expect(dialogo).not.toContainText('Quedan');
+    await expect(dialogo.getByTestId('resumen-desglose')).toHaveCount(0);
+    await dialogo.getByRole('button', { name: 'Publicar v2' }).click();
+    await expect(page.getByTestId('version-publicada')).toHaveText('Tarifa v2 publicada');
     await expect(page.getByTestId('fila-publicada').first()).toBeVisible();
 
     // La alta corregida es una novedad en el catálogo del socio.

@@ -1,15 +1,17 @@
 import { LogOut, Menu, PanelLeft } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router';
+import { NavLink, Outlet, matchPath, useLocation, useNavigate } from 'react-router';
 import type { Rol } from '../domain/tipos';
 import { useDemo } from '../store/demo';
-import { useGarden, useUsuario } from '../store/hooks';
+import { organizacionDe } from '../data/escenario-demo';
+import { useUsuario } from '../store/hooks';
 import { Avatar } from '../ui/Avatar';
-import { BuscadorGlobal } from './BuscadorGlobal';
+import { BuscadorCatalogo } from './BuscadorCatalogo';
 import { IndicadorPedido } from './IndicadorPedido';
 import { MenuCentral } from './MenuCentral';
 import { MenuSocio } from './MenuSocio';
 import { PanelGuion } from './PanelGuion';
+import { PestanasSeccion } from './PestanasSeccion';
 
 /**
  * Por debajo de `md` el sidebar es un cajón superpuesto (se abre con el botón de la barra superior).
@@ -18,6 +20,9 @@ import { PanelGuion } from './PanelGuion';
  */
 export function Shell({ rol }: { rol: Rol }) {
   const modo = useDemo((s) => s.estado.modo);
+  // El inicio del socio lleva su propio buscador (con o sin barra final) y Central no tiene buscador de catálogo.
+  const { pathname } = useLocation();
+  const buscadorEnCabecera = rol !== 'central' && !matchPath({ path: '/socio', end: true }, pathname);
   const [plegado, setPlegado] = useState(false);
   const [abierto, setAbierto] = useState(false);
   const central = rol === 'central';
@@ -61,7 +66,9 @@ export function Shell({ rol }: { rol: Rol }) {
       >
         <div className="flex h-full flex-col md:sticky md:top-(--alto-barra) md:h-[calc(100vh-var(--alto-barra))]">
           <div className={`flex h-16 shrink-0 items-center gap-3 border-b border-white/10 px-4 ${plegadoEfectivo ? 'justify-center' : ''}`}>
-            <img src="/img/marca/emblema-jardinarium.png" alt="Emblema de Jardinarium" className="h-9 w-9 rounded-full ring-2 ring-white/20" />
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white shadow-md shadow-black/20">
+              <img src="/img/marca/emblema-jardinarium.png" alt="Emblema de Jardinarium" className="h-9 w-9 rounded-full" />
+            </span>
             {!plegadoEfectivo && (
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="font-marca text-sm font-bold tracking-[0.16em] text-white">JARDINARIUM</div>
@@ -101,7 +108,7 @@ export function Shell({ rol }: { rol: Rol }) {
             <Menu size={20} aria-hidden="true" />
           </button>
           <div className="min-w-0 flex-1">
-            <BuscadorGlobal rol={rol} />
+            {buscadorEnCabecera && <BuscadorCatalogo variante="cabecera" />}
           </div>
           {central ? (
             <span className="hidden shrink-0 items-center gap-2 rounded-full bg-central-soft px-3 py-1.5 text-xs font-semibold text-central sm:inline-flex">
@@ -114,6 +121,7 @@ export function Shell({ rol }: { rol: Rol }) {
             </div>
           )}
         </header>
+        {central && <PestanasSeccion />}
         {modo === 'guiado' && <PanelGuion />}
         <main className="mx-auto w-full min-w-0 max-w-[1400px] flex-1 p-4 md:p-8">
           <Outlet />
@@ -126,7 +134,6 @@ export function Shell({ rol }: { rol: Rol }) {
 /** Quién ha entrado y cómo salir. «Cerrar sesión» vuelve a `/acceso`. */
 function UsuarioSesion({ plegado, central }: { plegado: boolean; central: boolean }) {
   const usuario = useUsuario();
-  const garden = useGarden();
   const salir = useDemo((s) => s.salir);
   const navigate = useNavigate();
   if (!usuario) return null;
@@ -136,13 +143,32 @@ function UsuarioSesion({ plegado, central }: { plegado: boolean; central: boolea
   };
   return (
     <div className={`mx-3 mb-2 flex items-center gap-3 rounded-xl bg-white/6 p-2.5 ${plegado ? 'flex-col' : ''}`}>
-      <Avatar nombre={usuario.nombre} tono={central ? 'oro' : 'lima'} className="h-9 w-9 text-sm" />
-      {!plegado && (
-        <div data-testid="usuario-sesion" className="min-w-0 flex-1 leading-tight">
-          <div className="truncate text-sm font-semibold text-white">{usuario.nombre}</div>
-          <div className="truncate text-xs text-white/60">{garden?.nombre ?? 'Jardinarium · Central'}</div>
-        </div>
-      )}
+      {(() => {
+        const ficha = (
+          <>
+            <Avatar nombre={organizacionDe(usuario)} tono={central ? 'oro' : 'lima'} className="h-9 w-9 shrink-0 text-sm" />
+            {!plegado && (
+              <div data-testid="usuario-sesion" className="min-w-0 flex-1 leading-tight">
+                <div className="line-clamp-2 text-[13px] font-semibold leading-snug text-white">{organizacionDe(usuario)}</div>
+                <div className="mt-0.5 line-clamp-2 text-xs leading-snug text-white/70">{usuario.cargo}</div>
+              </div>
+            )}
+          </>
+        );
+        // En Central el bloque del usuario abre «Mi cuenta» (no es una entrada del menú).
+        return central ? (
+          <NavLink
+            to="/central/cuenta"
+            aria-label={`Mi cuenta: ${usuario.cargo}, ${organizacionDe(usuario)}`}
+            title="Mi cuenta"
+            className={`flex min-w-0 flex-1 items-center gap-3 rounded-lg ${plegado ? 'flex-col' : ''} hover:bg-white/10`}
+          >
+            {ficha}
+          </NavLink>
+        ) : (
+          <div className={`flex min-w-0 flex-1 items-center gap-3 ${plegado ? 'flex-col' : ''}`}>{ficha}</div>
+        );
+      })()}
       <button
         type="button"
         onClick={cerrar}

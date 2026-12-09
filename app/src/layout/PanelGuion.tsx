@@ -9,10 +9,10 @@ import { useProveedores } from '../store/hooks';
 import { Boton } from '../ui/Boton';
 
 const TITULO: Record<IdPasoGuion, string> = {
-  cargar: 'Cargar la tarifa',
-  publicar: 'Publicar una referencia',
-  pedir: 'Pedirla con el precio nuevo',
-  seguir: 'Tramitarla y seguirla',
+  cargar: 'Reunir los originales',
+  publicar: 'Revisar las excepciones y publicar la versión',
+  pedir: 'Pedir con el precio nuevo',
+  seguir: 'Tramitar y seguir la solicitud',
 };
 
 const PERFIL: Record<IdPasoGuion, PerfilGuion> = { cargar: 'central', publicar: 'central', pedir: 'socio', seguir: 'central' };
@@ -21,13 +21,13 @@ const ETIQUETA_PERFIL: Record<PerfilGuion, string> = { central: 'Central', socio
 function descripcion(id: IdPasoGuion, proveedor: string): string {
   switch (id) {
     case 'cargar':
-      return `Central sube la tarifa de ${proveedor} (simulada).`;
+      return `Central reúne en una carga los originales de ${proveedor}: Excel, PDF y fotos (simulada).`;
     case 'publicar':
-      return 'Revisa las filas y publica la versión nueva.';
+      return 'Central revisa solo las excepciones y publica una versión que el socio ve al momento.';
     case 'pedir':
-      return 'El socio la ve con «Nuevo precio» y envía su solicitud.';
+      return 'El socio ve la referencia con «Nuevo precio» y envía su solicitud.';
     case 'seguir':
-      return 'Central la tramita y el socio ve el estado.';
+      return 'Central tramita la solicitud y el socio sigue su estado.';
   }
 }
 

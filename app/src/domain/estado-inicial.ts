@@ -1,8 +1,12 @@
+import { DISPONIBLES_INICIALES } from '../data/disponibles-vivero';
 import {
   aplicarCondicionesDemo,
   condicionesDemo,
   gardens,
+  pedidosCampanaHistoricos,
+  porteConfirmadoDemo,
   solicitudesHistoricas,
+  actorDe,
   usuarios,
   VERSION_ESCENARIO,
   type PlantillaLinea,
@@ -10,14 +14,17 @@ import {
 import type { SemillaPortal } from '../data/esquema-semilla';
 import { maxFormatos } from './cantidades';
 import { catalogosIniciales, construirBase } from './catalogo';
-import { ajustarLinea, anadirNota, cambiarEstado, enviarCarrito } from './solicitudes';
-import type { BaseCatalogo, EstadoDemo, LineaCarrito, Producto } from './tipos';
+import { aCentimos } from './dinero';
+import { crearPedidoCampana } from './pedidos-campana';
+import { cambiarEstadoPedido, numeroPedidoProveedor } from './pedidos-proveedor';
+import { ajustarLinea, anadirNota, cambiarEstado, confirmarPorte, enviarCarrito } from './solicitudes';
+import type { BaseCatalogo, EstadoDemo, LineaBorrador, LineaCarrito, Producto } from './tipos';
 
 /** Versión del esquema persistido: cualquier cambio de forma en `EstadoDemo` reinicia la demo. */
-export const ESQUEMA_ESTADO = 1;
+export const ESQUEMA_ESTADO = 9;
 
 export function construirBaseDemo(semilla: SemillaPortal): BaseCatalogo {
-  return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}`);
+  return construirBase(semilla, aplicarCondicionesDemo(semilla.proveedores), `esc${VERSION_ESCENARIO}|${JSON.stringify(condicionesDemo)}|${JSON.stringify(solicitudesHistoricas)}|${JSON.stringify(pedidosCampanaHistoricos)}`);
 }
 
 /** Estado todavía sin semilla (antes de cargarla o tras un reset de esquema). */
@@ -30,10 +37,14 @@ export function estadoVacio(esquema = ESQUEMA_ESTADO, modo: EstadoDemo['modo'] =
     overrides: {},
     catalogos: {},
     carritos: {},
-    vistaCarrito: 'proveedor',
+    borradoresEscaner: {},
     solicitudes: [],
     contadorSolicitudes: 0,
     lotes: [],
+    seguimientoPedidos: {},
+    carritosActualizadosEl: {},
+    pedidosCampana: [],
+    disponiblesActualizadosEl: {},
   };
 }
 
@@ -61,6 +72,8 @@ export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['mod
     semillaHash: base.semillaHash,
     catalogos: catalogosIniciales(base),
     carritos: Object.fromEntries(gardens.map((g) => [g.id, [] as LineaCarrito[]])),
+    borradoresEscaner: Object.fromEntries(gardens.map((g) => [g.id, [] as LineaBorrador[]])),
+    disponiblesActualizadosEl: { ...DISPONIBLES_INICIALES },
   };
   const central = usuarios.find((u) => u.rol === 'central');
   const ordenadas = [...solicitudesHistoricas].sort((a, b) => a.creadaEl.localeCompare(b.creadaEl));
@@ -80,10 +93,10 @@ export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['mod
       gardenId: t.gardenId,
       nota: t.nota,
       el: t.creadaEl,
-      por: socio?.nombre ?? t.gardenId,
+      por: socio ? actorDe(socio) : t.gardenId,
     });
     let s = enviado.solicitud;
-    const por = central?.nombre ?? 'Central';
+    const por = central ? actorDe(central) : 'Central';
     if (t.estadoFinal !== 'recibida') s = cambiarEstado(s, 'en_revision', t.revisionEl ?? t.creadaEl, por);
     // Ajustes y notas de Central durante la revisión (pasan por las mismas reglas que en la app).
     for (const a of t.ajustes ?? []) {
@@ -92,8 +105,21 @@ export function estadoInicialDesdeBase(base: BaseCatalogo, modo: EstadoDemo['mod
       s = ajustarLinea(s, base.productos, { productoId: elegirArticulo(base.productos, plantilla).id, formatos: a.formatos, motivo: a.motivo, el: a.el, por });
     }
     for (const n of t.notasCentral ?? []) s = anadirNota(s, n.texto, n.el, por);
+    for (const c of t.portesConfirmados ?? []) {
+      const euros = porteConfirmadoDemo[c.proveedorId];
+      if (euros === undefined) throw new Error(`El escenario confirma el porte de ${c.proveedorId} sin importe de demo`);
+      s = confirmarPorte(s, { proveedorId: c.proveedorId, importe: aCentimos(euros), el: c.el, por });
+    }
     if (t.estadoFinal === 'tramitada') s = cambiarEstado(s, 'tramitada', t.tramitadaEl ?? t.revisionEl ?? t.creadaEl, por);
     estado = { ...enviado.estado, solicitudes: [...enviado.estado.solicitudes.slice(0, -1), s] };
+    // Seguimiento de los pedidos a proveedor de la solicitud (pasa por las mismas reglas que en la app).
+    for (const seg of t.seguimientoPedidos ?? []) {
+      estado = cambiarEstadoPedido(estado, base.proveedores, numeroPedidoProveedor(s, seg.proveedorId), seg.estado, seg.el, por);
+    }
+  }
+  // Pedidos de campaña ya enviados por otro garden (pasan por la misma regla que el envío del socio).
+  for (const t of [...pedidosCampanaHistoricos].sort((a, b) => a.creadoEl.localeCompare(b.creadoEl))) {
+    estado = crearPedidoCampana(estado, { gardenId: t.gardenId, campanaId: t.campanaId, lineas: t.lineas, el: t.creadoEl }).estado;
   }
   return estado;
 }

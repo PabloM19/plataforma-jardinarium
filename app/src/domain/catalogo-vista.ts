@@ -1,9 +1,11 @@
+import { AREAS, areaDeProveedor, type Area } from './areas';
 import { maxFormatos } from './cantidades';
 import type { SemillaProveedor } from '../data/esquema-semilla';
 import { aCentimos, formatEuros, sumar, totalLinea } from './dinero';
 import { formatFecha } from './fechas';
 import { badgesProducto } from './selectores';
-import type { Cent, Producto, VersionCatalogo } from './tipos';
+import { versionVigente, type DesglosePublicacion } from './catalogo';
+import type { Cent, CatalogoProveedor, Producto, VersionCatalogo } from './tipos';
 
 export interface FamiliaConRecuento {
   familia: string;
@@ -77,6 +79,33 @@ export function etiquetaVersion(v: VersionCatalogo | null): string {
 /** «Tarifa v2» (o «Sin tarifa vigente»), para etiquetas cortas. */
 export function etiquetaVersionCorta(v: VersionCatalogo | null): string {
   return v ? `Tarifa v${v.numero}` : 'Sin tarifa vigente';
+}
+
+export interface TarifaActualizada {
+  proveedor: SemillaProveedor;
+  area: Area;
+  version: VersionCatalogo;
+  /** Fecha de la versión vigente (ISO). */
+  publicadaEl: string;
+  /** La versión vigente trae altas o cambios de precio que enseñar (toda versión posterior a la inicial). */
+  conNovedades: boolean;
+}
+
+/** Últimas tarifas publicadas (versión vigente con fecha), la más reciente primero; solo proveedores con catálogo. */
+export function tarifasActualizadas(
+  proveedores: Record<string, SemillaProveedor>,
+  catalogos: Record<string, CatalogoProveedor>,
+  max: number,
+): TarifaActualizada[] {
+  const lista: TarifaActualizada[] = [];
+  for (const proveedor of Object.values(proveedores)) {
+    if (!proveedor.conArticulos) continue;
+    const version = versionVigente(catalogos, proveedor.id);
+    if (!version?.publicadaEl) continue;
+    lista.push({ proveedor, area: areaDeProveedor(proveedor), version, publicadaEl: version.publicadaEl, conNovedades: version.numero > 1 });
+  }
+  lista.sort((a, b) => (a.publicadaEl < b.publicadaEl ? 1 : a.publicadaEl > b.publicadaEl ? -1 : 0) || (a.proveedor.id < b.proveedor.id ? -1 : 1));
+  return lista.slice(0, max);
 }
 
 export interface TextoCondiciones {
@@ -155,4 +184,99 @@ export function avisoTarifaAntigua(v: VersionCatalogo | null, ahora: string): st
 /** Artículos con «Nuevo precio» o «Novedad» en la versión vigente (mantiene el orden recibido). */
 export function filtrarNovedades(productos: readonly Producto[], version: VersionCatalogo | null): Producto[] {
   return productos.filter((p) => badgesProducto(p, version).length > 0);
+}
+
+/** «3 altas y 247 cambios de precio»: omite la parte que vale cero. */
+export function textoAltasYCambios(altas: number, cambios: number): string {
+  const partes = [altas > 0 ? plural(altas, 'alta', 'altas') : null, cambios > 0 ? plural(cambios, 'cambio de precio', 'cambios de precio') : null];
+  return partes.filter((p) => p !== null).join(' y ') || 'ningún cambio';
+}
+
+/** «250 filas · 3 altas y 247 cambios de precio»: la frase única de los recuentos de una carga. */
+export function textoRecuentoLote(filas: number, altas: number, cambios: number): string {
+  return `${plural(filas, 'fila', 'filas')} · ${textoAltasYCambios(altas, cambios)}`;
+}
+
+export interface TextosPublicacion {
+  titulo: string;
+  boton: string;
+  incluye: string;
+  /** Solo si quedan filas pendientes. */
+  pendientes: string | null;
+  desglose: string[];
+}
+
+/** Frases del resumen previo a publicar y de la pantalla de resultado, todas derivadas del desglose. */
+export function textosPublicacion(d: DesglosePublicacion, version: number): TextosPublicacion {
+  const queda = d.pendientes === 1 ? 'Queda 1 fila pendiente.' : `Quedan ${d.pendientes} filas pendientes.`;
+  const efecto = [
+    d.mantienenPrecio > 0 ? 'Las referencias existentes mantienen su precio vigente' : null,
+    d.altasSinPublicar > 0 ? 'las nuevas siguen fuera del catálogo' : null,
+  ].filter((t) => t !== null);
+  const efectoTexto = efecto.length > 0 ? ` ${efecto.join(' y ').replace(/^./, (c) => c.toUpperCase())}.` : '';
+  return {
+    titulo: `Publicar tarifa v${version}`,
+    boton: `Publicar v${version}`,
+    incluye: `La tarifa v${version} incluye ${textoAltasYCambios(d.altas, d.cambios)}.`,
+    pendientes: d.pendientes > 0 ? `${queda}${efectoTexto}` : null,
+    desglose: [
+      d.mantienenPrecio > 0 ? plural(d.mantienenPrecio, 'referencia mantiene su precio', 'referencias mantienen su precio') : null,
+      d.altasSinPublicar > 0 ? plural(d.altasSinPublicar, 'alta queda sin publicar', 'altas quedan sin publicar') : null,
+    ].filter((t) => t !== null),
+  };
+}
+
+/** Rótulo del botón de aceptación masiva: la acción mientras haya filas por aceptar y, después, el estado. */
+export function textoAceptarMasivo(porAceptar: number, aceptadas: number): string {
+  if (porAceptar > 0) return `Aceptar ${plural(porAceptar, 'fila sin incidencia', 'filas sin incidencias')}`;
+  return aceptadas > 0 ? plural(aceptadas, 'fila aceptada', 'filas aceptadas') : 'Sin filas por aceptar';
+}
+
+/** Pie de la revisión: «247 listas para publicar · 3 pendientes» (y las excluidas, si las hay). */
+export function textoPieRevision(listas: number, pendientes: number, excluidas: number): string {
+  return [
+    plural(listas, 'lista para publicar', 'listas para publicar'),
+    plural(pendientes, 'pendiente', 'pendientes'),
+    excluidas > 0 ? plural(excluidas, 'excluida', 'excluidas') : null,
+  ]
+    .filter((t) => t !== null)
+    .join(' · ');
+}
+
+/** Artículos que enseña «Novedades»: tope de la rejilla. */
+export const MAX_NOVEDADES = 18;
+
+/** Reparte por turnos entre grupos (uno de cada grupo por vuelta), conservando el orden dentro de cada uno. */
+function repartir<T>(grupos: T[][]): T[] {
+  const salida: T[] = [];
+  for (let i = 0; grupos.some((g) => i < g.length); i++) for (const g of grupos) if (i < g.length) salida.push(g[i]!);
+  return salida;
+}
+
+/**
+ * Selección de demo para «Novedades»: primero los artículos que hoy llevan insignia «Novedad» o «Nuevo precio» y,
+ * hasta completar `max`, artículos con foto local. En ambos tramos se reparte por turnos entre las áreas y,
+ * dentro de cada área, entre proveedores. Todo se deriva del catálogo: no hay lista escrita a mano.
+ */
+export function seleccionNovedades(
+  productos: Record<string, Producto>,
+  proveedores: Record<string, SemillaProveedor>,
+  catalogos: Record<string, CatalogoProveedor>,
+  max: number = MAX_NOVEDADES,
+): Producto[] {
+  const aptos = Object.values(productos)
+    .filter((p) => p.publicado && maxFormatos(p) >= 1 && proveedores[p.proveedorId])
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const conInsignia = aptos.filter((p) => badgesProducto(p, versionVigente(catalogos, p.proveedorId)).length > 0);
+  const marcados = new Set(conInsignia.map((p) => p.id));
+  const conFoto = aptos.filter((p) => p.destacado && !marcados.has(p.id));
+  const porAreas = (lista: Producto[]) =>
+    repartir(
+      AREAS.map((a) => {
+        const deArea = lista.filter((p) => areaDeProveedor(proveedores[p.proveedorId]!).id === a.id);
+        const ids = [...new Set(deArea.map((p) => p.proveedorId))];
+        return repartir(ids.map((id) => deArea.filter((p) => p.proveedorId === id)));
+      }),
+    );
+  return [...porAreas(conInsignia), ...porAreas(conFoto)].slice(0, max);
 }

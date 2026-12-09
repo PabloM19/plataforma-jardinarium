@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
-import { maxFormatos, unidadesDisponibles } from '../domain/cantidades';
-import { formatPrecio, totalLinea } from '../domain/dinero';
+import { restoAnadible, unidadesDisponibles } from '../domain/cantidades';
+import { totalLinea } from '../domain/dinero';
 import { formatUnidades } from '../domain/fechas';
 import type { Producto, VersionCatalogo } from '../domain/tipos';
 import { BadgesProducto } from './BadgesProducto';
@@ -21,7 +21,7 @@ interface Props {
 
 /** Tabla de pedido rápido: densa, con selección múltiple y cantidades en formatos. */
 export function TablaPedidoRapido({ productos, version, cantidades, onCantidad, enPedido = {} }: Props) {
-  const seleccionables = productos.filter((p) => maxFormatos(p) >= 1);
+  const seleccionables = productos.filter((p) => restoAnadible(p, enPedido[p.id] ?? 0) >= 1);
   const todas = seleccionables.length > 0 && seleccionables.every((p) => (cantidades[p.id] ?? 0) > 0);
   const ancho = useAnchoMd();
   return (
@@ -29,7 +29,7 @@ export function TablaPedidoRapido({ productos, version, cantidades, onCantidad, 
     {!ancho && <ul className="space-y-3" aria-label="Pedido rápido">
       {productos.map((p) => {
         const n = cantidades[p.id] ?? 0;
-        const sinStock = maxFormatos(p) < 1;
+        const sinStock = restoAnadible(p, enPedido[p.id] ?? 0) < 1;
         const disp = unidadesDisponibles(p);
         return (
           <li key={p.id} className={`rounded-2xl border p-3 shadow-ambiental ${n > 0 ? 'border-marca/40 bg-planta-soft/60' : 'border-borde bg-superficie'}`}>
@@ -54,7 +54,7 @@ export function TablaPedidoRapido({ productos, version, cantidades, onCantidad, 
               <span>{Number.isFinite(disp) ? `Disponible ${formatUnidades(disp)}` : 'Disponibilidad a confirmar'}</span>
             </div>
             <div className="mt-3 flex items-start justify-between gap-3 border-t border-borde pt-3">
-              <CampoCantidad producto={p} valor={n} onChange={(v) => onCantidad(p.id, v)} compacto />
+              <CampoCantidad producto={p} valor={n} onChange={(v) => onCantidad(p.id, v)} enPedido={enPedido[p.id] ?? 0} compacto />
               <div className="text-right">
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-texto-suave">Importe</div>
                 <div className="text-base font-bold">{n > 0 ? <Importe cent={totalLinea(p.precioNeto, p.formato.unidades, n)} /> : <span className="text-texto-suave">—</span>}</div>
@@ -89,7 +89,7 @@ export function TablaPedidoRapido({ productos, version, cantidades, onCantidad, 
         <tbody>
           {productos.map((p) => {
             const n = cantidades[p.id] ?? 0;
-            const sinStock = maxFormatos(p) < 1;
+            const sinStock = restoAnadible(p, enPedido[p.id] ?? 0) < 1;
             const disp = unidadesDisponibles(p);
             return (
               <tr key={p.id} className={`border-b border-borde last:border-0 align-top transition-colors ${n > 0 ? 'bg-planta-soft/60' : 'hover:bg-fondo/60'}`}>
@@ -120,11 +120,10 @@ export function TablaPedidoRapido({ productos, version, cantidades, onCantidad, 
                 <td className="whitespace-nowrap px-3 py-3 pt-4 text-texto-suave">{p.formato.etiqueta}</td>
                 <td className="cifras whitespace-nowrap px-3 py-3 pt-4 text-right">{Number.isFinite(disp) ? formatUnidades(disp) : '—'}</td>
                 <td className="cifras whitespace-nowrap px-3 py-3 pt-4 text-right">
-                  <div className="font-semibold">{formatPrecio(p.precioNeto)}</div>
-                  <div className="text-xs text-texto-suave">por unidad</div>
+                  <Precio producto={p} compacto />
                 </td>
                 <td className="px-3 py-3">
-                  <CampoCantidad producto={p} valor={n} onChange={(v) => onCantidad(p.id, v)} compacto />
+                  <CampoCantidad producto={p} valor={n} onChange={(v) => onCantidad(p.id, v)} enPedido={enPedido[p.id] ?? 0} compacto />
                   {(enPedido[p.id] ?? 0) > 0 && <div className="cifras mt-1 text-xs font-medium text-planta">En pedido: {enPedido[p.id]}</div>}
                 </td>
                 <td className="px-4 py-3 pt-4 text-right font-semibold">

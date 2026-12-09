@@ -15,7 +15,7 @@ test('en solicitudes tramitadas no sale ningún aviso de pedido mínimo, ni en C
   const hrefs = await filas.getByRole('link').evaluateAll((els) => els.map((e) => e.getAttribute('href')!));
   for (const href of hrefs) {
     await page.goto(href);
-    await expect(page.getByText('Solicitud cerrada').first()).toBeVisible();
+    await expect(page.getByTestId('chapa-cierre')).toBeVisible(); // «Solicitud cerrada», o «falta confirmar el porte» si queda alguno
     await expect(page.locator('main')).not.toContainText(AVISO_MINIMO);
   }
   // Una abierta sí conserva el aviso de mínimo cuando no se alcanza (la recibida de Cornellà del escenario).
@@ -39,7 +39,7 @@ test('en solicitudes tramitadas no sale ningún aviso de pedido mínimo, ni en C
 test('el buscador global es un combobox con teclado: flechas, opción activa e Intro', async ({ page }) => {
   await entrarComo(page, 'berroa');
   await page.goto('/socio');
-  const buscador = page.getByRole('combobox', { name: /Buscar producto/ });
+  const buscador = page.getByRole('combobox', { name: /Producto, referencia, EAN o proveedor/ });
   await expect(buscador).toHaveAttribute('aria-expanded', 'false');
   await buscador.fill('balconera');
   await expect(buscador).toHaveAttribute('aria-expanded', 'true');

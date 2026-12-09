@@ -1,8 +1,10 @@
-/** Iniciales de un nombre («Marta Ferrer» → «MF»). */
+const NEXOS = new Set(['de', 'del', 'la', 'el', 'y']);
+
+/** Iniciales de una organización o un cargo («Berroa Garden» → «BG», «Dirección de compras» → «DC»). */
 export function iniciales(nombre: string): string {
   return nombre
     .split(/\s+/)
-    .filter(Boolean)
+    .filter((p) => /\p{L}/u.test(p) && !NEXOS.has(p.toLowerCase()))
     .slice(0, 2)
     .map((p) => p[0]!.toUpperCase())
     .join('');

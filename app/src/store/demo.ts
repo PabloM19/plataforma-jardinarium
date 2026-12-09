@@ -1,7 +1,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { cargarSemillaPortal } from '../data/cargar-semilla';
-import { usuarioPorId } from '../data/escenario-demo';
+import { DISPONIBLES_VIVERO } from '../data/disponibles-vivero';
+import { actorDe, usuarioPorId } from '../data/escenario-demo';
 import type { SemillaPortal } from '../data/esquema-semilla';
 import {
   anadirAlCarrito,
@@ -10,6 +11,7 @@ import {
   reconocerPrecios,
 } from '../domain/carrito';
 import { productosVigentes, publicarLote as publicarLoteDominio } from '../domain/catalogo';
+import { acumular, fijarEnBorrador, pasarAPedido, resolverCodigo, type ResultadoCodigo } from '../domain/escaner';
 import { construirBaseDemo, ESQUEMA_ESTADO, estadoInicialDesdeBase, estadoVacio } from '../domain/estado-inicial';
 import {
   aceptarSinIncidencia,
@@ -22,20 +24,27 @@ import {
   sustituirArchivo,
   type DatosArchivo,
 } from '../domain/lote-simulado';
+import { crearPedidoCampana, type SeleccionCampana } from '../domain/pedidos-campana';
+import { cambiarEstadoPedido as cambiarEstadoPedidoDominio, reenviarPedido as reenviarPedidoDominio } from '../domain/pedidos-proveedor';
 import {
   ajustarLinea,
   anadirNota,
   cambiarEstado,
+  confirmarPorte,
   enviarCarrito,
   repetirPedido,
   type HuellaPrecios,
 } from '../domain/solicitudes';
 import type {
   BaseCatalogo,
+  Cent,
   DecisionFila,
   EstadoDemo,
+  EstadoPedidoProveedor,
   EstadoSolicitud,
+  LineaCarrito,
   Lote,
+  PedidoCampana,
   Producto,
   Rol,
   Solicitud,
@@ -57,10 +66,9 @@ export interface StoreDemo {
   entrar: (usuarioId: string) => void;
   salir: () => void;
   setModo: (modo: EstadoDemo['modo']) => void;
-  setVistaCarrito: (vista: EstadoDemo['vistaCarrito']) => void;
 
   // Socio (el garden sale de la sesión)
-  anadirAlCarrito: (productoId: string, formatos: number) => { aviso: string | null };
+  anadirAlCarrito: (productoId: string, formatos: number) => { aviso: string | null; anadidos: number };
   fijarFormatos: (productoId: string, formatos: number) => { aviso: string | null };
   quitarDelCarrito: (productoId: string) => void;
   vaciarCarrito: () => void;
@@ -68,10 +76,24 @@ export interface StoreDemo {
   enviarSolicitud: (nota: string | null, preciosRevisados?: HuellaPrecios) => Solicitud;
   repetirPedido: (solicitudId: string) => { avisos: string[] };
 
+  /** El socio envía a Central un pedido de campaña (el precio de cada línea es el que muestra la campaña). */
+  enviarPedidoCampana: (campanaId: string, lineas: readonly SeleccionCampana[]) => PedidoCampana;
+
+  // Pedido por escáner (borrador por garden; solo socios)
+  /** Lee un código: un artículo único se suma al borrador; con varios, `elegido` decide cuál. Solo Brico y Deco. */
+  /** `anadido` es true solo si la lectura ha sumado un formato al borrador (con el artículo en su máximo, no). */
+  leerCodigo: (codigo: string, elegido?: string) => { resultado: ResultadoCodigo; aviso: string | null; anadido: boolean };
+  fijarBorrador: (productoId: string, formatos: number) => { aviso: string | null };
+  quitarDeBorrador: (productoId: string) => void;
+  vaciarBorrador: () => void;
+  pasarBorradorAPedido: () => { avisos: string[] };
+
   // Central
   cambiarEstadoSolicitud: (id: string, nuevo: EstadoSolicitud) => void;
   ajustarLineaSolicitud: (id: string, productoId: string, formatos: number, motivo: string) => void;
   anadirNotaSolicitud: (id: string, texto: string) => void;
+  /** Central confirma el porte pendiente de un proveedor (importe en céntimos; el dominio lo valida). */
+  confirmarPorteSolicitud: (id: string, proveedorId: string, importe: Cent) => void;
   crearLote: (p: { proveedorId: string; tipoCarga: Lote['tipoCarga']; fechaDocumento: string | null; archivos: DatosArchivo[] }) => Lote;
   retirarArchivo: (loteId: string, archivoId: string) => void;
   sustituirArchivo: (loteId: string, archivoId: string, nuevo: DatosArchivo) => void;
@@ -80,6 +102,12 @@ export interface StoreDemo {
   decidirFila: (loteId: string, filaId: string, decision: DecisionFila, correccion?: Partial<Producto> | null) => void;
   aceptarSinIncidencia: (loteId: string) => void;
   publicarLote: (loteId: string) => void;
+  /** Central cambia el estado de un pedido a proveedor (solo hacia delante). */
+  cambiarEstadoPedido: (numero: string, estado: EstadoPedidoProveedor) => void;
+  /** Central anota un reenvío al proveedor (en la demo no se envía correo). */
+  reenviarPedido: (numero: string) => void;
+  /** Central actualiza el disponible de un vivero (simulado): la fecha pasa a ser la de ahora. */
+  actualizarDisponible: (origenId: string) => void;
 }
 
 export interface OpcionesStore {
@@ -135,6 +163,13 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             return { ...e, lotes: e.lotes.map((l) => (l.id === id ? f(l) : l)) };
           });
         const carritoActual = (e: EstadoDemo, gardenId: string) => e.carritos[gardenId] ?? [];
+        /** Único punto que escribe un carrito: guarda también cuándo lo tocó el garden (lo que ve Central). */
+        const guardarCarrito = (e: EstadoDemo, gardenId: string, carrito: LineaCarrito[]): EstadoDemo => ({
+          ...e,
+          carritos: { ...e.carritos, [gardenId]: carrito },
+          carritosActualizadosEl: { ...e.carritosActualizadosEl, [gardenId]: reloj() },
+        });
+        const borradorActual = (e: EstadoDemo, gardenId: string) => e.borradoresEscaner[gardenId] ?? [];
         const producto = (id: string) => {
           const p = productos()[id];
           if (!p || !p.publicado) throw new Error('Producto no disponible en el catálogo');
@@ -175,17 +210,18 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
           },
           salir: () => muta((e) => ({ ...e, sesion: null })),
           setModo: (modo) => muta((e) => ({ ...e, modo })),
-          setVistaCarrito: (vistaCarrito) => muta((e) => ({ ...e, vistaCarrito })),
 
           anadirAlCarrito: (productoId, formatos) => {
             const { gardenId } = socio();
             let aviso: string | null = null;
+            let anadidos = 0;
             muta((e) => {
               const r = anadirAlCarrito(carritoActual(e, gardenId), producto(productoId), formatos);
               aviso = r.aviso;
-              return { ...e, carritos: { ...e.carritos, [gardenId]: r.carrito } };
+              anadidos = r.anadidos ?? 0;
+              return guardarCarrito(e, gardenId, r.carrito);
             });
-            return { aviso };
+            return { aviso, anadidos };
           },
           fijarFormatos: (productoId, formatos) => {
             const { gardenId } = socio();
@@ -193,22 +229,22 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             muta((e) => {
               const r = fijarFormatos(carritoActual(e, gardenId), producto(productoId), formatos);
               aviso = r.aviso;
-              return { ...e, carritos: { ...e.carritos, [gardenId]: r.carrito } };
+              return guardarCarrito(e, gardenId, r.carrito);
             });
             return { aviso };
           },
           quitarDelCarrito: (productoId) => {
             const { gardenId } = socio();
-            muta((e) => ({ ...e, carritos: { ...e.carritos, [gardenId]: quitarDelCarrito(carritoActual(e, gardenId), productoId) } }));
+            muta((e) => guardarCarrito(e, gardenId, quitarDelCarrito(carritoActual(e, gardenId), productoId)));
           },
           vaciarCarrito: () => {
             const { gardenId } = socio();
-            muta((e) => ({ ...e, carritos: { ...e.carritos, [gardenId]: [] } }));
+            muta((e) => guardarCarrito(e, gardenId, []));
           },
           reconocerPrecios: () => {
             const { gardenId } = socio();
             const ps = productos();
-            muta((e) => ({ ...e, carritos: { ...e.carritos, [gardenId]: reconocerPrecios(carritoActual(e, gardenId), ps) } }));
+            muta((e) => guardarCarrito(e, gardenId, reconocerPrecios(carritoActual(e, gardenId), ps)));
           },
           enviarSolicitud: (nota, preciosRevisados) => {
             const { u, gardenId } = socio();
@@ -219,7 +255,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
               gardenId,
               nota,
               el: reloj(),
-              por: u.nombre,
+              por: actorDe(u),
               preciosRevisados,
             });
             set({ estado: r.estado });
@@ -242,7 +278,68 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
                 const precio = previa?.precioAlAnadir ?? l.precioAlAnadir;
                 carrito = res.carrito.map((x) => (x.productoId === l.productoId ? { ...x, precioAlAnadir: precio } : x));
               }
-              return { ...e, carritos: { ...e.carritos, [gardenId]: carrito } };
+              return guardarCarrito(e, gardenId, carrito);
+            });
+            return { avisos };
+          },
+
+          enviarPedidoCampana: (campanaId, lineas) => {
+            const { gardenId } = socio();
+            const r = crearPedidoCampana(get().estado, { gardenId, campanaId, lineas, el: reloj() });
+            set({ estado: r.estado });
+            return r.pedido;
+          },
+
+          leerCodigo: (codigo, elegido) => {
+            const { gardenId } = socio();
+            const b = baseOError();
+            const resultado = resolverCodigo(codigo, productos(), b.proveedores);
+            const objetivo =
+              resultado.tipo === 'unico'
+                ? resultado.producto
+                : resultado.tipo === 'varios' && elegido
+                  ? resultado.productos.find((p) => p.id === elegido)
+                  : undefined;
+            if (!objetivo) return { resultado, aviso: null, anadido: false };
+            let aviso: string | null = null;
+            let anadido = false;
+            muta((e) => {
+              const r = acumular(borradorActual(e, gardenId), objetivo);
+              aviso = r.aviso;
+              anadido = r.anadido;
+              return { ...e, borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: r.borrador } };
+            });
+            return { resultado: { tipo: 'unico', producto: objetivo }, aviso, anadido };
+          },
+          fijarBorrador: (productoId, formatos) => {
+            const { gardenId } = socio();
+            let aviso: string | null = null;
+            muta((e) => {
+              const r = fijarEnBorrador(borradorActual(e, gardenId), producto(productoId), formatos);
+              aviso = r.aviso;
+              return { ...e, borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: r.borrador } };
+            });
+            return { aviso };
+          },
+          quitarDeBorrador: (productoId) => {
+            const { gardenId } = socio();
+            muta((e) => ({
+              ...e,
+              borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: borradorActual(e, gardenId).filter((l) => l.productoId !== productoId) },
+            }));
+          },
+          vaciarBorrador: () => {
+            const { gardenId } = socio();
+            muta((e) => ({ ...e, borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: [] } }));
+          },
+          pasarBorradorAPedido: () => {
+            const { gardenId } = socio();
+            const ps = productos();
+            let avisos: string[] = [];
+            muta((e) => {
+              const r = pasarAPedido(carritoActual(e, gardenId), borradorActual(e, gardenId), ps);
+              avisos = r.avisos;
+              return { ...guardarCarrito(e, gardenId, r.carrito), borradoresEscaner: { ...e.borradoresEscaner, [gardenId]: [] } };
             });
             return { avisos };
           },
@@ -250,20 +347,25 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
           cambiarEstadoSolicitud: (id, nuevo) => {
             const u = central();
             const el = reloj();
-            cambiarSolicitud(id, (s) => cambiarEstado(s, nuevo, el, u.nombre));
+            cambiarSolicitud(id, (s) => cambiarEstado(s, nuevo, el, actorDe(u)));
           },
           ajustarLineaSolicitud: (id, productoId, formatos, motivo) => {
             const u = central();
             const el = reloj();
             const ps = productos();
-            cambiarSolicitud(id, (s) => ajustarLinea(s, ps, { productoId, formatos, motivo, el, por: u.nombre }));
+            cambiarSolicitud(id, (s) => ajustarLinea(s, ps, { productoId, formatos, motivo, el, por: actorDe(u) }));
+          },
+          confirmarPorteSolicitud: (id, proveedorId, importe) => {
+            const u = central();
+            const el = reloj();
+            cambiarSolicitud(id, (s) => confirmarPorte(s, { proveedorId, importe, el, por: actorDe(u) }));
           },
           anadirNotaSolicitud: (id, texto) => {
             const u = usuario();
             const el = reloj();
             cambiarSolicitud(id, (s) => {
               if (u.rol === 'socio' && s.gardenId !== u.gardenId) throw new Error('Solicitud no encontrada');
-              return anadirNota(s, texto, el, u.nombre);
+              return anadirNota(s, texto, el, actorDe(u));
             });
           },
           crearLote: (p) => {
@@ -272,7 +374,7 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             const e = get().estado;
             if (!e.catalogos[p.proveedorId]) throw new Error('El proveedor no tiene catálogo vigente');
             exigirSinLoteEnCurso(e.lotes, p.proveedorId);
-            const lote = crearLote({ ...p, id: `lote-${e.lotes.length + 1}`, el, por: u.nombre });
+            const lote = crearLote({ ...p, id: `lote-${e.lotes.length + 1}`, el, por: actorDe(u) });
             muta((x) => ({ ...x, lotes: [...x.lotes, lote] }));
             return lote;
           },
@@ -305,11 +407,29 @@ export function crearStoreDemo(opciones: OpcionesStore = {}) {
             central();
             cambiarLote(loteId, aceptarSinIncidencia);
           },
+          cambiarEstadoPedido: (numero, nuevo) => {
+            const u = central();
+            const el = reloj();
+            const b = baseOError();
+            muta((e) => cambiarEstadoPedidoDominio(e, b.proveedores, numero, nuevo, el, actorDe(u)));
+          },
+          reenviarPedido: (numero) => {
+            const u = central();
+            const el = reloj();
+            const b = baseOError();
+            muta((e) => reenviarPedidoDominio(e, b.proveedores, numero, el, actorDe(u)));
+          },
+          actualizarDisponible: (origenId) => {
+            central();
+            if (!DISPONIBLES_VIVERO.some((d) => d.id === origenId)) throw new Error('Origen de disponible desconocido');
+            const el = reloj();
+            muta((e) => ({ ...e, disponiblesActualizadosEl: { ...e.disponiblesActualizadosEl, [origenId]: el } }));
+          },
           publicarLote: (loteId) => {
             const u = central();
             const ps = productos();
             const el = reloj();
-            muta((e) => publicarLoteDominio(e, ps, loteId, u.nombre, el));
+            muta((e) => publicarLoteDominio(e, ps, loteId, actorDe(u), el));
           },
         };
       },

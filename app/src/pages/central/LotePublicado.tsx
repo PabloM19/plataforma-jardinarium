@@ -1,17 +1,19 @@
 import { CheckCircle2, Eye, History, Library, UserRound } from 'lucide-react';
 import { Link, useNavigate } from 'react-router';
 import { formatEuros, precioPorFormato } from '../../domain/dinero';
-import { valoresEfectivos } from '../../domain/catalogo';
+import { desglosePublicacion, valoresEfectivos } from '../../domain/catalogo';
+import { textosPublicacion } from '../../domain/catalogo-vista';
 import { formatFechaHora } from '../../domain/fechas';
 import type { Lote } from '../../domain/tipos';
+import { gardenGuion, gardenPorId } from '../../data/escenario-demo';
 import { useDemo } from '../../store/demo';
+import { usuarioVistaPrevia } from '../../store/vista-previa';
 import { useProductos } from '../../store/hooks';
 import { Aviso } from '../../ui/Aviso';
 import { AvisoSimulado } from '../../ui/AvisoSimulado';
 import { Badge } from '../../ui/Badge';
 import { Boton, clasesBoton } from '../../ui/Boton';
 import { ImagenProducto } from '../../ui/ImagenProducto';
-import { textoPendientes } from '../../ui/ResumenPublicacion';
 import { CabeceraLote } from './CabeceraLote';
 
 const MAX_FILAS = 12;
@@ -28,19 +30,22 @@ export function LotePublicado({ lote, proveedorNombre }: { lote: Lote; proveedor
   // Primero los cambios de precio y después las altas, para que lo más visible para el socio salga arriba.
   const ordenadas = [...aplicadas].sort((a, b) => Number(a.tipo === 'alta') - Number(b.tipo === 'alta'));
   const primera = ordenadas[0];
+  const gardenVista = gardenPorId(gardenGuion)?.nombre ?? 'socio';
   const verComoSocio = (productoId: string) => {
-    entrar('usr-berroa');
-    navigate(`/socio/producto/${encodeURIComponent(productoId)}`);
+    const usuario = usuarioVistaPrevia();
+    if (!usuario) return;
+    entrar(usuario.id);
+    navigate(`/socio/producto/${encodeURIComponent(productoId)}`, { state: { vistaPrevia: { loteId: lote.id } } });
   };
+  const desglose = desglosePublicacion(lote.filas);
+  const textos = textosPublicacion(desglose, lote.versionResultante ?? 0);
 
-  const tarjetas = version
-    ? ([
-        ['Altas', version.resumen.altas, 'bg-lima text-marca-oscuro'],
-        ['Cambios de precio', version.resumen.cambios, 'bg-info-soft text-info-texto'],
-        ['Pendientes', version.resumen.pendientes, 'bg-fondo text-texto-suave'],
-        ['Excluidas', version.resumen.excluidas, 'bg-error-soft text-error-texto'],
-      ] as const)
-    : [];
+  const tarjetas = [
+    ['Altas', desglose.altas, 'bg-lima text-marca-oscuro'],
+    ['Cambios de precio', desglose.cambios, 'bg-info-soft text-info-texto'],
+    ['Pendientes', desglose.pendientes, 'bg-fondo text-texto-suave'],
+    ['Excluidas', desglose.excluidas, 'bg-error-soft text-error-texto'],
+  ] as const;
 
   return (
     <div className="space-y-6">
@@ -52,7 +57,7 @@ export function LotePublicado({ lote, proveedorNombre }: { lote: Lote; proveedor
             <CheckCircle2 size={28} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <h2 id="t-version" data-testid="version-publicada" className="text-2xl text-exito-texto">Versión v{lote.versionResultante} publicada</h2>
+            <h2 id="t-version" data-testid="version-publicada" className="text-2xl text-exito-texto">Tarifa v{lote.versionResultante} publicada</h2>
             <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-exito-texto/85">
               <span className="inline-flex items-center gap-1.5"><UserRound size={14} aria-hidden="true" /> {version?.publicadaPor ?? '—'}</span>
               <span className="cifras">{version?.publicadaEl ? formatFechaHora(version.publicadaEl) : '—'}</span>
@@ -62,7 +67,7 @@ export function LotePublicado({ lote, proveedorNombre }: { lote: Lote; proveedor
           <div className="flex flex-wrap gap-2">
             {primera && modo === 'guiado' && (
               <Boton onClick={() => verComoSocio(primera.productoId)} className="bg-central-oscuro hover:bg-marca-oscuro">
-                <Eye size={16} aria-hidden="true" /> Ver la referencia como socio
+                <Eye size={16} aria-hidden="true" /> Ver como socio ({gardenVista})
               </Boton>
             )}
             <Link to={`/central/catalogos/${lote.proveedorId}`} className={clasesBoton('secundario')}>
@@ -81,18 +86,17 @@ export function LotePublicado({ lote, proveedorNombre }: { lote: Lote; proveedor
             </div>
           ))}
         </dl>
-        {version && version.resumen.pendientes + version.resumen.excluidas > 0 && (
-          <p className="border-t border-borde px-6 py-3 text-sm text-texto-suave">
-            {textoPendientes(version.resumen.pendientes)}
-            {version.resumen.excluidas > 0 ? ` · ${version.resumen.excluidas} ${version.resumen.excluidas === 1 ? 'excluida' : 'excluidas'}` : ''}. Publicación parcial.
-          </p>
-        )}
+        <div className="space-y-1 border-t border-borde px-6 py-3 text-sm text-texto-suave" data-testid="desglose-publicado">
+          <p>{textos.incluye}</p>
+          {textos.pendientes && <p>{textos.pendientes}</p>}
+          {textos.desglose.length > 0 && <p>{textos.desglose.join(' · ')}.</p>}
+        </div>
       </section>
 
       {primera && modo === 'libre' && <Aviso tono="info">En modo libre no se puede cambiar de perfil desde aquí: cierra sesión y entra como socio para ver la referencia publicada.</Aviso>}
 
       <section aria-labelledby="t-publicado" className="rounded-2xl border border-borde bg-superficie p-5 shadow-ambiental">
-        <h2 id="t-publicado" className="mb-3 text-lg text-marca-oscuro">Lo que ven ahora los socios</h2>
+        <h2 id="t-publicado" className="mb-3 text-lg text-marca-oscuro">Lo que ven los socios</h2>
         <ul className="divide-y divide-borde">
           {ordenadas.slice(0, MAX_FILAS).map((f) => {
             const p = productos[f.productoId];
@@ -112,7 +116,7 @@ export function LotePublicado({ lote, proveedorNombre }: { lote: Lote; proveedor
                   <div className="text-[11px] text-texto-suave">{p.formato.unidades > 1 ? `por ${p.formato.etiqueta.toLowerCase()}` : 'por unidad'}</div>
                 </div>
                 {modo === 'guiado' && (
-                  <button type="button" onClick={() => verComoSocio(f.productoId)} aria-label={`Ver «${p.nombre}» como socio`} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-marca hover:bg-planta-soft">
+                  <button type="button" onClick={() => verComoSocio(f.productoId)} aria-label={`Ver «${p.nombre}» como socio (${gardenVista})`} className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-marca hover:bg-planta-soft">
                     Ver como socio
                   </button>
                 )}

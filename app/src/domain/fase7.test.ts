@@ -19,7 +19,7 @@ const PROV = 'fansa-deroma';
 const EL = '2026-12-05T10:00:00.000Z';
 
 const loteDe = (estado: Lote['estado'], id = 'lote-1'): Lote => ({
-  ...crearLote({ id, proveedorId: PROV, tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 'tarifa.xlsx', tamano: 10 }], el: EL, por: 'Laia' }),
+  ...crearLote({ id, proveedorId: PROV, tipoCarga: 'tarifa', fechaDocumento: null, archivos: [{ nombre: 'tarifa.xlsx', tamano: 10 }], el: EL, por: 'Central de compras' }),
   estado,
 });
 
@@ -89,7 +89,7 @@ describe('envío con precios cambiados desde la revisión', () => {
     gardenId: 'berroa',
     nota: null,
     el: EL,
-    por: 'Marta',
+    por: 'Berroa Garden',
     preciosRevisados,
   });
   const subido = (factor: number): Record<string, Producto> => ({ ...base.productos, [id]: { ...base.productos[id]!, precioNeto: base.productos[id]!.precioNeto * factor } });
